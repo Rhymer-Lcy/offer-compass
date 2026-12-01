@@ -290,8 +290,13 @@ def project(
         eq_real = pick(realization)
 
     years: list[Year] = []
-    for t in range(1, n_years + 1):
-        months = min(12, total_months - 12 * (t - 1))
+    pieces: list[_Piece] = []
+    # Income tax is settled per calendar year. When the job starts after January, the last
+    # calendar year of the horizon is completed with one more (discarded) job year, so that its
+    # annual deductions are not spread over a part-year of income.
+    n_internal = n_years + (1 if not stress and profile.start_month > 1 else 0)
+    for t in range(1, n_internal + 1):
+        months = 12 if t > n_years else min(12, total_months - 12 * (t - 1))
         cal_year = profile.start_year + t - 1
         y = Year(t=t, year=cal_year, months=months,
                  pv_factor=(1.0 + profile.discount_rate) ** -(t - 0.5))
@@ -311,8 +316,7 @@ def project(
         y.signing_bonus = signing if t == 1 else 0.0
         y.gross_cash = y.regular_wages + y.annual_bonus + y.signing_bonus
 
-        # ---------------- contributions and income tax
-        comp_taxable = 0.0
+        # ---------------- contributions (China income tax is settled per calendar year below)
         if offer.jurisdiction == "cn":
             assert rules is not None
             iit, warn = rules.iit_for(cal_year)
@@ -376,45 +380,15 @@ def project(
             annuity_deductible = min(
                 y.employee_annuity, months * si_base * iit.annuity_employee_deductible_cap
             )
-            deductions = (
-                iit.basic_deduction_annual * months / 12.0
-                + y.employee_si + y.employee_hf + annuity_deductible
-                + profile.tax.special_deductions_monthly * months
-                + profile.tax.other_deductions_annual * months / 12.0
-            )
+            pre_tax = y.employee_si + y.employee_hf + annuity_deductible
             if comp.income_type == "service_fee":
                 # Service fees enter comprehensive income at 80%; no separate bonus taxation.
-                taxable = 0.8 * y.gross_cash - deductions
-                y.income_tax = progressive(taxable, iit.annual_brackets)
-                y.bonus_method, comp_taxable = "service fee", taxable
+                income, sign_in, bonus = 0.8 * y.gross_cash - pre_tax, 0.8 * y.signing_bonus, 0.0
                 _add(used, f"{offer.id}: taxed as service fees (80% of income counted)")
             else:
-                taxable = y.regular_wages + y.signing_bonus - deductions
-                combined = progressive(taxable + y.annual_bonus, iit.annual_brackets)
-                bonus_pol = iit.policies.get("annual_bonus_separate")
-                y.income_tax, y.bonus_method, comp_taxable = combined, "combined", taxable + y.annual_bonus
-                if y.annual_bonus > 0 and bonus_pol is not None and bonus_pol.monthly_brackets:
-                    active = bonus_pol.active(cal_year)
-                    if not active and profile.tax.assume_expiring_policies_extended:
-                        active = True
-                        notes.year("{years}: assumed the separate annual-bonus taxation is "
-                                   f"extended beyond {bonus_pol.effective_to}", cal_year)
-                    elif not active:
-                        notes.year("{years}: separate annual-bonus taxation expired on "
-                                   f"{bonus_pol.effective_to}; bonus taxed with comprehensive income",
-                                   cal_year)
-                    if active:
-                        separate = progressive(taxable, iit.annual_brackets) + bonus_separate_tax(
-                            y.annual_bonus, bonus_pol.monthly_brackets)
-                        if separate < combined:
-                            y.income_tax, y.bonus_method, comp_taxable = separate, "separate", taxable
-                            if isinstance(pick.scenario, str) and pick.scenario == "base":
-                                notch = bonus_notch(y.annual_bonus, bonus_pol.monthly_brackets)
-                                if notch:
-                                    _add(notes, f"{offer.id} year {t}: bonus {y.annual_bonus:,.0f} "
-                                         f"is just above the {notch[0]:,.0f} separate-taxation "
-                                         f"threshold; it nets {notch[1]:,.0f} less than a bonus "
-                                         "at the threshold")
+                income = y.regular_wages + y.signing_bonus - pre_tax
+                sign_in, bonus = y.signing_bonus, y.annual_bonus
+            pieces.append(_Piece(t, _segments(profile, t, months), income, sign_in, bonus))
         else:
             ft = offer.flat_tax
             assert ft is not None
@@ -425,6 +399,15 @@ def project(
             y.employer_cost = y.gross_cash + y.enterprise_annuity
             _add(used, f"{offer.id}: flat effective rates supplied by the offer file")
 
+        years.append(y)
+
+    comp_taxable: dict[int, float] = {}
+    if offer.jurisdiction == "cn":
+        assert rules is not None
+        comp_taxable = _settle_china_tax(offer, profile, rules, pick, years, pieces, notes)
+    years = years[:n_years]  # drop the year projected only to complete a calendar year
+    for y in years:
+        t, months, cal_year = y.t, y.months, y.year
         y.employee_contributions = y.employee_si + y.employee_hf + y.employee_annuity
         y.disposable_cash = y.gross_cash - y.income_tax - y.employee_contributions
 
@@ -433,7 +416,8 @@ def project(
             frac = vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1) + months) \
                 - vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1))
             y.equity_vest_value = eq.units * frac * max(eq_price - eq.strike_price, 0.0)
-            y.equity_tax = _equity_tax(offer, rules, profile, y, comp_taxable, notes)
+            y.equity_tax = _equity_tax(offer, rules, profile, y, comp_taxable.get(t, 0.0),
+                                       notes)
             y.equity_valued = (y.equity_vest_value - y.equity_tax) * eq_real
 
         # ---------------- benefits and costs
@@ -477,10 +461,106 @@ def project(
                                + y.medical_account * v.medical_account)
         y.cash_savings = y.disposable_cash + y.in_kind_valued - y.living_costs - y.one_off_costs
         y.net_value = y.cash_savings + y.restricted_valued + y.equity_valued
-        years.append(y)
 
     return Projection(years=years, notes=notes.render(), rules_used=used,
                       plain_notes=list(notes), yearly_notes=dict(notes._yearly))
+
+
+@dataclass
+class _Piece:
+    """One job year's comprehensive income for China tax purposes."""
+
+    t: int
+    segments: list[tuple[int, int]]  # (calendar year, months of this job year in it)
+    income: float  # after employee contributions, before personal deductions
+    sign_in: float  # part of `income` received in the first month (sign-on bonus)
+    bonus: float  # annual bonus, paid in the last month of the job year
+
+
+def _segments(profile: Profile, t: int, months: int) -> list[tuple[int, int]]:
+    out: dict[int, int] = {}
+    for k in range(12 * (t - 1), 12 * (t - 1) + months):
+        cal = profile.start_year + (profile.start_month - 1 + k) // 12
+        out[cal] = out.get(cal, 0) + 1
+    return list(out.items())
+
+
+def _settle_china_tax(offer: Offer, profile: Profile, rules: RuleBook, pick: Picker,
+                      years: list[Year], pieces: list[_Piece], notes: Notes) -> dict[int, float]:
+    """Annual reconciliation per calendar year, attributed back to job years.
+
+    For calendar year c: personal deductions D (basic 60,000 for the year, special additional
+    deductions for 12 months, other annual deductions) are claimed once per person; income from
+    other sources in c (`tax.other_income`) is taxed together with this job's. The tax charged
+    to this job is the increase it causes: T(other + job - D) - T(other - D). At most one
+    annual bonus per calendar year may be taxed separately while that policy is in force; the
+    cheaper option is taken. The separate bonus tax goes to the job year that paid the bonus;
+    the rest is shared among the job years in c in proportion to their income. Returns the
+    comprehensive taxable income of the calendar year in which each job year ends."""
+    tp = profile.tax
+    by_cal: dict[int, list[list[float]]] = {}
+    for pc in pieces:
+        months = sum(n for _, n in pc.segments)
+        spread = pc.income - pc.sign_in
+        for i, (cal, n) in enumerate(pc.segments):
+            inc = spread * n / months + (pc.sign_in if i == 0 else 0.0)
+            bonus = pc.bonus if i == len(pc.segments) - 1 else 0.0
+            by_cal.setdefault(cal, []).append([pc.t, inc, bonus])
+    tax = dict.fromkeys((pc.t for pc in pieces), 0.0)
+    method: dict[int, str] = {}
+    comp_taxable: dict[int, float] = {}
+    for cal, segs in sorted(by_cal.items()):
+        iit, warn = rules.iit_for(cal)
+        notes.year(warn, cal)
+        brackets = iit.annual_brackets
+        deductions = (iit.basic_deduction_annual + 12 * tp.special_deductions_monthly
+                      + tp.other_deductions_annual)
+        other = tp.other_income.get(cal, 0.0)
+        job = sum(s[1] for s in segs)
+        bonuses = [(k, s[2]) for k, s in enumerate(segs) if s[2] > 0]
+        all_bonus = sum(b for _, b in bonuses)
+        best, k_sep, sep_tax = progressive(other + job + all_bonus - deductions, brackets), None, 0.0
+        pol = iit.policies.get("annual_bonus_separate")
+        if bonuses and pol is not None and pol.monthly_brackets:
+            active = pol.active(cal)
+            if not active and tp.assume_expiring_policies_extended:
+                active = True
+                notes.year("{years}: assumed the separate annual-bonus taxation is "
+                           f"extended beyond {pol.effective_to}", cal)
+            elif not active:
+                notes.year("{years}: separate annual-bonus taxation expired on "
+                           f"{pol.effective_to}; bonus taxed with comprehensive income", cal)
+            if active:
+                for k, b in bonuses:
+                    st = bonus_separate_tax(b, pol.monthly_brackets)
+                    total = progressive(other + job + all_bonus - b - deductions, brackets) + st
+                    if total < best:
+                        best, k_sep, sep_tax = total, k, st
+        rest = best - sep_tax - progressive(other - deductions, brackets)
+        shares = [s[1] + (s[2] if k != k_sep else 0.0) for k, s in enumerate(segs)]
+        whole = sum(shares)
+        taxable = other + job + all_bonus - (segs[k_sep][2] if k_sep is not None else 0.0) \
+            - deductions
+        for k, s in enumerate(segs):
+            t = int(s[0])
+            tax[t] += (rest * shares[k] / whole if whole > 0 else 0.0) + (
+                sep_tax if k == k_sep else 0.0)
+            comp_taxable[t] = taxable
+            if s[2] > 0:
+                method[t] = "separate" if k == k_sep else "combined"
+        if k_sep is not None and isinstance(pick.scenario, str) and pick.scenario == "base":
+            assert pol is not None and pol.monthly_brackets
+            b = segs[k_sep][2]
+            notch = bonus_notch(b, pol.monthly_brackets)
+            if notch:
+                _add(notes, f"{offer.id} year {int(segs[k_sep][0])}: bonus {b:,.0f} is just above "
+                     f"the {notch[0]:,.0f} separate-taxation threshold; it nets "
+                     f"{notch[1]:,.0f} less than a bonus at the threshold")
+    fee = offer.compensation.income_type == "service_fee"
+    for y in years:
+        y.income_tax = tax.get(y.t, 0.0)
+        y.bonus_method = "service fee" if fee else method.get(y.t, "combined")
+    return comp_taxable
 
 
 def _equity_tax(offer: Offer, rules: RuleBook | None, profile: Profile, y: Year,

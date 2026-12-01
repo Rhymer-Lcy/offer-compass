@@ -13,6 +13,7 @@ fx:
   HKD: {rate: 0.91, as_of: 2026-01-01, source: "PLACEHOLDER: replace"}
 
 start_year: 2027                    # [Q2]
+start_month: 1                      # [Q2] calendar month the job starts
 horizon_years: 3                    # [Q1]
 discount_rate: 0.03                 # [Q15]
 
@@ -34,6 +35,9 @@ valuation:                          # cash value of one unit of each benefit [Q1
 tax:                                # [Q16-Q17]
   special_deductions_monthly: 0
   other_deductions_annual: 0
+  # [Q2] other comprehensive income per calendar year, e.g. wages from your current employer
+  # before the start date, net of its employee contributions: {2027: 150000}
+  other_income: {}
   assume_expiring_policies_extended: false
 
 criteria:                           # [Q8] swing points; [Q9] sub-weights

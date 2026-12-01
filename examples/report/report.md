@@ -2,7 +2,7 @@
 
 > Synthetic example profile - not a real person's preferences.
 
-offer-compass 0.5.0. Profile `example-engineer`: start year 2027, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
+offer-compass 0.5.0. Profile `example-engineer`: start 2027-01, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
 
 Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 2c966966f2bf, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
 
@@ -172,7 +172,7 @@ How much of each offer rests on documents versus estimates and placeholders. Wei
 - social insurance (hangzhou): no published version is in force on 1 July of 2027-2029; reused the version effective 2026-01-01 to 2026-12-31
 - Workload burden: low-value hours count 1.5x; weekly time above 55 h counts 2x.
 - Rules used: exchange rate USD = 7.1 (6.8-7.4) CNY as of 2026-11-30, illustrative rate and range for the synthetic example; hangzhou social insurance 2026-01-01..2026-12-31; individual income tax table from 2019-01-01; remote-overseas: no social insurance or housing fund contributions; remote-overseas: taxed as service fees (80% of income counted); shanghai social insurance 2026-07-01..2027-06-30; shenzhen social insurance 2026-07-01..2027-06-30.
-- Each job year is treated as one tax year (annual reconciliation result); a mid-year start changes bracket progression in the first calendar year.
+- China income tax is the annual reconciliation result per calendar year, attributed to job years (a mid-year start splits a job year; tax.other_income shares the year's deductions); monthly withholding is not modelled. Bonuses are paid in the last month of a job year.
 - Social insurance and housing fund bases follow the contractual monthly wage; real employers may use the previous year's average wage or a lower declared base (set social_insurance.base).
 - Employer pension and medical contributions go to pooled funds and are not counted as your assets; only personal-account parts are, at your valuation factors.
 - Equity: vested value per year x (1 - tax rate) x realization factor; no refresh grants, no price growth beyond the stated range.

@@ -323,8 +323,16 @@ class Valuation(Strict):
 
 
 class TaxPersonal(Strict):
-    special_deductions_monthly: float = Field(0.0, ge=0)
+    special_deductions_monthly: float = Field(
+        0.0, ge=0, description="Special additional deductions per month you are eligible for."
+    )
     other_deductions_annual: float = Field(0.0, ge=0)
+    other_income: dict[int, float] = Field(
+        default_factory=dict,
+        description="Comprehensive income from other sources per calendar year (for example "
+        "wages from a current employer before the start date), net of that income's own "
+        "employee contributions. It shares the year's deductions and brackets with this job.",
+    )
     assume_expiring_policies_extended: bool = False
 
 
@@ -438,6 +446,7 @@ class Profile(Strict):
         default_factory=dict, description="Base-currency units per unit, with date and source."
     )
     start_year: int = Field(ge=2019, le=2100)
+    start_month: int = Field(1, ge=1, le=12, description="Calendar month the job starts.")
     horizon_years: int = Field(3, ge=1, le=10)
     discount_rate: float = Field(0.03, ge=-0.05, le=0.5)
     risk_attitude: RiskAttitude

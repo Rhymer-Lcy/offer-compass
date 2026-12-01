@@ -15,7 +15,9 @@ Ground rules:
 ## Round 1: context and deal-breakers
 
 1. How many years do you expect to stay in the next job (1-10)? -> `horizon_years`
-2. In which year do you expect to start? -> `start_year`
+2. In which year and month do you expect to start, and how much other wage income (net of
+   employee contributions) will you have in that calendar year, for example from your current
+   employer? -> `start_year`, `start_month`, `tax.other_income`
 3. Which cities are acceptable? Offers elsewhere are excluded. -> `constraints: offer.city in [...]`
 4. Minimum first-year take-home cash (excluding housing fund and equity)? -> `constraints: year1.disposable_cash min`
 5. Maximum total weekly time (actual hours + commute + on-call/travel equivalent)? -> `constraints: workload.weekly_time max`

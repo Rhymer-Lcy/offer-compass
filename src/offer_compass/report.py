@@ -15,8 +15,9 @@ from .evaluate import Evaluation
 from .quantity import Q
 
 MODEL_ASSUMPTIONS = [
-    "Each job year is treated as one tax year (annual reconciliation result); a mid-year start "
-    "changes bracket progression in the first calendar year.",
+    "China income tax is the annual reconciliation result per calendar year, attributed to job "
+    "years (a mid-year start splits a job year; tax.other_income shares the year's deductions); "
+    "monthly withholding is not modelled. Bonuses are paid in the last month of a job year.",
     "Social insurance and housing fund bases follow the contractual monthly wage; real employers "
     "may use the previous year's average wage or a lower declared base (set social_insurance.base).",
     "Employer pension and medical contributions go to pooled funds and are not counted as your "
@@ -99,7 +100,7 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
         L.append("> Synthetic example profile - not a real person's preferences.")
         L.append("")
     domains = ", ".join(f"{k} {v:.2f}" for k, v in sorted(p.risk_attitude.by_domain.items()))
-    L.append(f"offer-compass {__version__}. Profile `{p.name}`: start year {p.start_year}, "
+    L.append(f"offer-compass {__version__}. Profile `{p.name}`: start {p.start_year}-{p.start_month:02d}, "
              f"horizon {p.horizon_years} years, discount rate {p.discount_rate:.1%}, pessimism "
              f"coefficient {ev.pessimism:.2f}" + (f" (by risk domain: {domains})" if domains else "")
              + f", currency {p.base_currency}.")

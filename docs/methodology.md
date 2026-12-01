@@ -32,7 +32,7 @@ allow; the Monte Carlo (section 8) samples inputs independently instead.
 
 ## 3. Cash-flow projection (`finance.py`)
 
-For each year `t = 1..H` of the horizon (one job year treated as one tax year):
+For each job year `t = 1..H` of the horizon, starting in `start_month` of `start_year`:
 
 - Base salary grows by the raise: `b_t = b_1 (1 + g)^(t-1)`.
 - Regular wages: `b_t x (12 - p_t) + b_t x r x p_t + allowances x 12`, where `p_t` are the
@@ -47,12 +47,23 @@ amount), unemployment; housing fund at the offer's rate on the housing-fund base
 city's rate range; optional enterprise annuity. Employer contributions are computed only for the
 informational *employer's total cost*.
 
-**China income tax.** Taxable comprehensive income = regular wages + sign-on - 60,000 (pro rata in
-a partial year) - employee social insurance - housing fund - deductible annuity (<= 4% of base) -
-special additional deductions - other deductions. Tax uses the annual progressive table. The annual
-bonus is taxed either with comprehensive income or separately (bonus / 12 selects the monthly rate;
-tax = bonus x rate - quick deduction) while that policy is in force (to 2027-12-31); the engine
-takes the lower total, as the taxpayer may at annual reconciliation. Separate taxation has notches;
+**China income tax.** Tax is the annual reconciliation result for each *calendar* year. A job
+year's income is split over the calendar years it touches (regular wages evenly by month, a
+sign-on in the first month, the annual bonus in the last month). For calendar year `c`:
+comprehensive income = this job's wages + sign-on - employee social insurance - housing fund -
+deductible annuity (<= 4% of base), plus `tax.other_income[c]` (for example wages from a current
+employer before the start date); personal deductions `D` = 60,000 + 12 x special additional
+deductions + other annual deductions, claimed once per person and per year, so a part-year of
+work gets the whole basic deduction. The tax charged to the job is the increase it causes,
+`T(other + job - D) - T(other - D)`, which keeps offers comparable when other income is the
+same for all of them. When the start month is not January, the last calendar year of the
+horizon is completed with one more job year (used only for that year's tax), so the horizon's
+end does not create an artificial part-year. The calendar-year tax is attributed back to job
+years in proportion to their income in that year. Tax uses the annual progressive table. At
+most one annual bonus per calendar year is taxed separately (bonus / 12 selects the monthly
+rate; tax = bonus x rate - quick deduction) while that policy is in force (to 2027-12-31); the
+engine takes the lower total, as the taxpayer may at annual reconciliation, and charges the
+separate bonus tax to the job year that paid the bonus. Separate taxation has notches;
 a bonus just above one triggers a warning with the amount lost. After the policy's expiry date the
 bonus is combined unless the profile sets `assume_expiring_policies_extended: true`.
 
@@ -264,9 +275,12 @@ applied only while in force unless the profile assumes extension. See [rules.md]
 
 ## 10. Limitations
 
-- A job year is treated as a tax year. A mid-year start changes bracket progression in the first
-  calendar year; cumulative monthly withholding (monthly take-home varies through the year) is
-  not modelled, only the annual result.
+- Tax is the annual reconciliation result per calendar year; cumulative monthly withholding
+  (monthly take-home varies through the year) is not modelled. The annual bonus is assumed to
+  be paid in the last month of its job year; many employers pay it a few months later, which can
+  move it into the next calendar year. Equity tax is computed per job year.
+- Income from other sources must be entered per calendar year (`tax.other_income`); after a
+  stress-test exit, no other income is assumed for the rest of that year unless entered.
 - Contribution bases follow the contractual wage; real bases are often the previous year's
   average wage. Use `social_insurance.base` to state what the employer actually declares.
 - The basic pension benefit formula (which rewards years and base) is not modelled; only the

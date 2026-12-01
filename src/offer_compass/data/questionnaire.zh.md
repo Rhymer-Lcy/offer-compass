@@ -12,7 +12,7 @@
 ## 第一轮：背景与一票否决条件
 
 1. 你预计在下一份工作至少待几年？（用作评估期，1～10 年）→ `horizon_years`
-2. 预计哪一年入职？→ `start_year`
+2. 预计哪一年、几月入职？入职当年在此之前还有多少其他工资收入（扣除个人缴纳的社保和公积金后），例如现单位的工资？→ `start_year`、`start_month`、`tax.other_income`
 3. 可以接受的城市有哪些？不在其中的 offer 直接排除。→ `constraints: offer.city in [...]`
 4. 第一年税后到手现金（不含公积金、股票）最低多少才能接受？→ `constraints: year1.disposable_cash min`
 5. 每周总时间（实际工时 + 通勤 + 值班/出差折算）最多能接受多少小时？→ `constraints: workload.weekly_time max`
