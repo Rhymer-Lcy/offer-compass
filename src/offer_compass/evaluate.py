@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from .finance import Projection, fx_rate, project, render_notes
+from .finance import Projection, fx_rate, pick_rates, project, render_notes
 from .models import Constraint, Criterion, Offer, Profile, unknown_rating
 from .quantity import SCENARIOS, Picker, Q, Source
 from .rules import RuleBook, load_rules
@@ -118,12 +118,13 @@ class Evaluator:
                 with_stress: bool = True) -> tuple[dict[str, float], Projection, Projection | None]:
         p = self.profile
         rules = self.rules if offer.jurisdiction == "cn" else None
-        proj = project(offer, p, rules, pick, extra_annual_cash=extra_annual_cash)
+        rates = pick_rates(p, offer, pick)
+        proj = project(offer, p, rules, pick, extra_annual_cash=extra_annual_cash, rates=rates)
         m = proj.metrics()
         stress = None
         if with_stress:
             stress = project(offer, p, rules, pick, months_limit=p.stress.tenure_months,
-                             extra_annual_cash=extra_annual_cash)
+                             extra_annual_cash=extra_annual_cash, rates=rates)
             for name in ("net_value", "cash_savings", "disposable_cash", "severance",
                          "equity_valued"):
                 m[f"stress.{name}"] = stress.total(name)
@@ -155,10 +156,9 @@ class Evaluator:
         m["workload.effective_hourly"] = m["year1.disposable_cash"] / annual_hours
         if offer.equity is not None:
             eq = offer.equity
-            price = pick(eq.price_per_unit) * fx_rate(p, eq.currency or offer.currency,
-                                                      p.base_currency)
-            m["equity.paper_value"] = eq.units * max(price - eq.strike_price * fx_rate(
-                p, eq.currency or offer.currency, p.base_currency), 0.0)
+            unit = fx_rate(p, eq.currency or offer.currency, p.base_currency, rates)
+            price = pick(eq.price_per_unit) * unit
+            m["equity.paper_value"] = eq.units * max(price - eq.strike_price * unit, 0.0)
         else:
             m["equity.paper_value"] = 0.0
         nv = m["pv.net_value"]

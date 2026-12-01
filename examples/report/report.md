@@ -4,7 +4,7 @@
 
 offer-compass 0.5.0. Profile `example-engineer`: start year 2027, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
 
-Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 0b96a9aa99b6, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
+Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 2c966966f2bf, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
 
 ## 1. Ranking
 
@@ -12,10 +12,10 @@ The score is 0-100 (100 = best on every criterion at the anchors). The band runs
 
 | Rank | Offer | Score | Band | First in samples (inputs / weights / both) | Constraints |
 |---|---|---|---|---|---|
-| 1 | Example Overseas SaaS Co. - Remote Engineer (contractor) (`remote-overseas`) | 56.0 | 49.6 to 64.5 | 100% / 96% / 91% | ok |
-| 2 | Example Foreign Bank Tech Centre - Engineer (`bank-shenzhen`) | 47.6 | 42.7 to 54.8 | 0% / 1% / 2% | ok |
-| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.7 | 39.0 to 59.2 | 0% / 3% / 6% | to verify |
-| 4 | Example Robotics Startup - Lead Engineer (`startup-hangzhou`) | 39.4 | 30.4 to 67.8 | 0% / 0% / 0% | to verify |
+| 1 | Example Overseas SaaS Co. - Remote Engineer (contractor) (`remote-overseas`) | 55.4 | 47.8 to 66.1 | 100% / 97% / 92% | ok |
+| 2 | Example Foreign Bank Tech Centre - Engineer (`bank-shenzhen`) | 47.6 | 42.7 to 54.7 | 0% / 1% / 2% | ok |
+| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.5 | 38.8 to 59.2 | 0% / 3% / 6% | to verify |
+| 4 | Example Robotics Startup - Lead Engineer (`startup-hangzhou`) | 39.3 | 30.4 to 67.5 | 0% / 0% / 0% | to verify |
 
 Constraints: ok = every applicable hard constraint holds even in the pessimistic case; to verify = at least one depends on missing or uncertain information (see section 2); excluded = at least one is violated even in the optimistic case.
 
@@ -25,7 +25,7 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 
 | Constraint | `remote-overseas` | `bank-shenzhen` | `bigtech-shanghai` | `startup-hangzhou` |
 |---|---|---|---|---|
-| First-year take-home >= 250k | pass (497,460) | pass (342,599 to 401,999) | pass (500,704 to 585,904) | pass (411,083 to 486,893) |
+| First-year take-home >= 250k | pass (478,740 to 516,180) | pass (342,599 to 401,999) | pass (500,704 to 585,904) | pass (411,083 to 486,893) |
 | Weekly time <= 72 h | pass (44.00 to 56.00) | pass (45.50 to 53.50) | to verify (range) (62.50 to 73.50) | to verify (range) (53.33 to 73.33) |
 | Non-compete <= 12 months | pass (0.00) | pass (0.00) | pass (12.00) | pass (0.00) |
 | Acceptable city (none = remote) | pass (offer.city = none) | pass (offer.city = shenzhen) | pass (offer.city = shanghai) | pass (offer.city = hangzhou) |
@@ -57,13 +57,13 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 
 | Metric: base (pessimistic to optimistic) | `remote-overseas` | `bank-shenzhen` | `bigtech-shanghai` | `startup-hangzhou` |
 |---|---|---|---|---|
-| Present value of net economic value | 1,138,583 (1,100,809 to 1,177,098) | 1,093,648 (980,573 to 1,197,446) | 1,429,648 (1,219,527 to 1,777,832) | 1,144,877 (927,903 to 1,585,594) |
-| Present value of cash savings | 1,138,583 (1,100,809 to 1,177,098) | 772,240 (666,601 to 871,096) | 1,078,447 (953,671 to 1,311,967) | 1,096,182 (913,656 to 1,281,979) |
-| Total disposable cash (undiscounted) | 1,532,652 (1,492,380 to 1,573,722) | 1,125,048 (1,014,177 to 1,228,695) | 1,521,291 (1,389,615 to 1,766,471) | 1,456,237 (1,263,848 to 1,652,165) |
+| Present value of net economic value | 1,138,583 (1,047,069 to 1,233,651) | 1,093,648 (980,573 to 1,197,446) | 1,429,648 (1,217,144 to 1,788,478) | 1,144,877 (927,903 to 1,585,594) |
+| Present value of cash savings | 1,138,583 (1,047,069 to 1,233,651) | 772,240 (666,601 to 871,096) | 1,078,447 (953,671 to 1,311,967) | 1,096,182 (913,656 to 1,281,979) |
+| Total disposable cash (undiscounted) | 1,532,652 (1,436,220 to 1,632,877) | 1,125,048 (1,014,177 to 1,228,695) | 1,521,291 (1,389,615 to 1,766,471) | 1,456,237 (1,263,848 to 1,652,165) |
 | Equity share of net value | 0% | 0% | 10% (5% to 15%) | 3% (0% to 18%) |
-| Stress: net value if the job ends at month 12 + 3 months gap | 354,960 | 316,052 | 501,316 (466,054 to 551,914) | 313,656 (301,656 to 402,456) |
+| Stress: net value if the job ends at month 12 + 3 months gap | 354,960 (336,240 to 373,680) | 316,052 | 501,316 (465,082 to 556,450) | 313,656 (301,656 to 402,456) |
 | Weekly time incl. commute (h) | 48.0 (44.0 to 56.0) | 48.5 (45.5 to 53.5) | 67.5 (62.5 to 73.5) | 60.3 (53.3 to 73.3) |
-| Year-1 disposable cash per hour of job time | 222.4 (190.6 to 242.6) | 164.7 (137.4 to 189.6) | 162.4 (143.1 to 196.9) | 154.4 (116.3 to 189.4) |
+| Year-1 disposable cash per hour of job time | 222.4 (183.5 to 251.7) | 164.7 (137.4 to 189.6) | 162.4 (143.1 to 196.9) | 154.4 (116.3 to 189.4) |
 
 ## 4. Criterion scores and contributions
 
@@ -71,7 +71,7 @@ Each cell: value 0-100 at the point estimate, band, and contribution to the tota
 
 | Criterion | Weight | Risk domain | `remote-overseas` | `bank-shenzhen` | `bigtech-shanghai` | `startup-hangzhou` |
 |---|---|---|---|---|---|---|
-| Risk-adjusted economic value (`financial`) | 26% | financial 0.30 | 23.5 [20.3 to 29.3] -> 6.2 | 15.5 [6.2 to 31.7] -> 4.1 | 51.6 [34.3 to 100.0] -> 13.6 | 17.9 [0.0 to 77.4] -> 4.7 |
+| Risk-adjusted economic value (`financial`) | 26% | financial 0.30 | 21.3 [13.8 to 35.5] -> 5.6 | 15.3 [6.1 to 31.3] -> 4.0 | 50.9 [33.6 to 100.0] -> 13.4 | 17.6 [0.0 to 76.4] -> 4.6 |
 | Time burden (`workload`) | 16% | general 0.30 | 50.2 [23.3 to 80.0] -> 7.9 | 66.7 [55.0 to 81.7] -> 10.5 | 0.0 [0.0] -> 0.0 | 10.1 [0.0 to 55.6] -> 1.6 |
 | Career development (`career`) | 18% | technical 0.00 | 71.9 [68.8 to 75.0] -> 13.2 | 46.9 [43.8 to 50.0] -> 8.6 | 67.7 [64.6 to 70.8] -> 12.5 | 87.5 [83.3 to 91.7] -> 16.1 |
 | Company health (`company`) | 9% | employment 0.40 | 50.2 [45.0 to 62.5] -> 4.6 | 72.5 [72.5] -> 6.7 | 69.0 [67.5 to 72.5] -> 6.4 | 36.5 [27.5 to 65.0] -> 3.4 |
@@ -80,7 +80,7 @@ Each cell: value 0-100 at the point estimate, band, and contribution to the tota
 | Location and lifestyle (`lifestyle`) | 11% | general 0.30 | 95.0 [95.0] -> 10.0 | 65.0 [65.0] -> 6.8 | 50.0 [50.0] -> 5.3 | 50.0 [50.0] -> 5.3 |
 | Overseas fully remote (`remote`) | 5% | general 0.30 | 100.0 [100.0] -> 5.3 | 0.0 [0.0] -> 0.0 | 0.0 [0.0] -> 0.0 | 0.0 [0.0] -> 0.0 |
 
-- `financial` value function: 0 at 927,903, 100 at 1,777,832 (local scale from these offers; shape 0), metric `pv.net_value`.
+- `financial` value function: 0 at 927,903, 100 at 1,788,478 (local scale from these offers; shape 0), metric `pv.net_value`.
 - `workload` value function: 0 at 70, 100 at 40 (anchors from the profile; shape 0), metric `workload.burden`.
 - `remote` value function: 0 at 0, 100 at 1 (anchors from the profile; shape 0), metric `fact.overseas_full_remote`.
 
@@ -117,34 +117,34 @@ Monte Carlo: 1000 samples per mode, seed 20261201. Shares are stability under th
 
 Weight break-even for the leader `remote-overseas` (other weights rescaled proportionally):
 
-- `financial` (weight 26%): `bigtech-shanghai` leads if this weight rises above 47%.
-- `workload` (weight 16%): `bank-shenzhen` leads if this weight rises above 44%.
+- `financial` (weight 26%): `bigtech-shanghai` leads if this weight rises above 46%.
+- `workload` (weight 16%): `bank-shenzhen` leads if this weight rises above 43%.
 - `career` (weight 18%): `startup-hangzhou` leads if this weight rises above 60%.
-- `company` (weight 9%): `bank-shenzhen` leads if this weight rises above 34%.
-- `organization` (weight 8%): `startup-hangzhou` leads if this weight rises above 79%.
-- `security` (weight 7%): `bank-shenzhen` leads if this weight rises above 27%.
+- `company` (weight 9%): `bank-shenzhen` leads if this weight rises above 33%.
+- `organization` (weight 8%): `startup-hangzhou` leads if this weight rises above 78%.
+- `security` (weight 7%): `bank-shenzhen` leads if this weight rises above 26%.
 - `lifestyle` (weight 11%): no weight in 0-100% changes the leader.
 - `remote` (weight 5%): no weight in 0-100% changes the leader.
 
 Cash break-even (extra disposable cash per year, every year of the horizon, that would tie the leader):
 
-- `bank-shenzhen`: 94,023 per year
-- `bigtech-shanghai`: 139,303 per year
-- `startup-hangzhou`: 186,502 per year
+- `bank-shenzhen`: 89,290 per year
+- `bigtech-shanghai`: 123,957 per year
+- `startup-hangzhou`: 183,015 per year
 
 Horizon sensitivity (base 3 years; local scales re-derived for each horizon, so compare ranks rather than scores across columns):
 
 | Offer | 1 y | 2 y | 3 y | 4 y | 5 y |
 |---|---|---|---|---|---|
-| `remote-overseas` | #1 (56.4) | #1 (56.1) | #1 (56.0) | #1 (55.9) | #1 (56.2) |
-| `bank-shenzhen` | #2 (48.8) | #2 (47.9) | #2 (47.6) | #2 (47.5) | #2 (47.7) |
-| `bigtech-shanghai` | #3 (47.1) | #3 (45.5) | #3 (44.7) | #3 (44.1) | #3 (43.7) |
-| `startup-hangzhou` | #4 (37.5) | #4 (38.5) | #4 (39.4) | #4 (40.2) | #4 (41.0) |
+| `remote-overseas` | #1 (55.9) | #1 (55.5) | #1 (55.4) | #1 (55.4) | #1 (55.6) |
+| `bank-shenzhen` | #2 (48.7) | #2 (47.8) | #2 (47.6) | #2 (47.5) | #2 (47.7) |
+| `bigtech-shanghai` | #3 (46.8) | #3 (45.3) | #3 (44.5) | #3 (44.0) | #3 (43.5) |
+| `startup-hangzhou` | #4 (37.4) | #4 (38.5) | #4 (39.3) | #4 (40.1) | #4 (41.0) |
 
 The leader is the same at every horizon.
 
-Implied trade-off: under these weights and scales, one fewer hour per week is worth about 5,921 per year.
-You stated 6,000; the implied value is 0.99 times that, consistent (within a factor of two).
+Implied trade-off: under these weights and scales, one fewer hour per week is worth about 5,996 per year.
+You stated 6,000; the implied value is 1.00 times that, consistent (within a factor of two).
 
 ## 6. Data quality
 
@@ -159,7 +159,7 @@ How much of each offer rests on documents versus estimates and placeholders. Wei
 
 ## 7. Notes, assumptions and rules
 
-- criterion 'financial' uses a local scale (927,903 to 1,777,832 across these offers); its weight then means 'importance of this range'. Set worst/best anchors in the profile to make scores comparable across runs.
+- criterion 'financial' uses a local scale (927,903 to 1,788,478 across these offers); its weight then means 'importance of this range'. Set worst/best anchors in the profile to make scores comparable across runs.
 - remote-overseas: stress test assumes no statutory severance (no local labour contract with social insurance)
 - shenzhen social insurance rules (2026-07-01 to 2027-06-30) are marked 'partial': Medical tier 1 (mandatory for local hukou; employer 6% + 0.5% maternity), medical base for calendar 2026. Unemployment 0.8%/0.2% confirmed only to 2024-12-31. Employer pension 16% is the national rate (a local 1% for local hukou not confirmed). Housing fund bounds from a non-official site. No common housing fund rate: set it in the offer.
 - social insurance (shenzhen): no published version is in force on 1 July of 2027-2029; reused the version effective 2026-07-01 to 2027-06-30
@@ -171,7 +171,7 @@ How much of each offer rests on documents versus estimates and placeholders. Wei
 - hangzhou social insurance rules (2026-01-01 to 2026-12-31) are marked 'partial': Unemployment rates not confirmed (0.5%/0.5% assumed). Medical base inferred from the 60%/300% rule. Housing fund from the provincial-agency centre's notice (search summary only), not the city centre's. No common housing fund rate: set it in the offer.
 - social insurance (hangzhou): no published version is in force on 1 July of 2027-2029; reused the version effective 2026-01-01 to 2026-12-31
 - Workload burden: low-value hours count 1.5x; weekly time above 55 h counts 2x.
-- Rules used: hangzhou social insurance 2026-01-01..2026-12-31; individual income tax table from 2019-01-01; remote-overseas: no social insurance or housing fund contributions; remote-overseas: taxed as service fees (80% of income counted); shanghai social insurance 2026-07-01..2027-06-30; shenzhen social insurance 2026-07-01..2027-06-30.
+- Rules used: exchange rate USD = 7.1 (6.8-7.4) CNY as of 2026-11-30, illustrative rate and range for the synthetic example; hangzhou social insurance 2026-01-01..2026-12-31; individual income tax table from 2019-01-01; remote-overseas: no social insurance or housing fund contributions; remote-overseas: taxed as service fees (80% of income counted); shanghai social insurance 2026-07-01..2027-06-30; shenzhen social insurance 2026-07-01..2027-06-30.
 - Each job year is treated as one tax year (annual reconciliation result); a mid-year start changes bracket progression in the first calendar year.
 - Social insurance and housing fund bases follow the contractual monthly wage; real employers may use the previous year's average wage or a lower declared base (set social_insurance.base).
 - Employer pension and medical contributions go to pooled funds and are not counted as your assets; only personal-account parts are, at your valuation factors.

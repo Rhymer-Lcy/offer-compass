@@ -7,7 +7,8 @@ ignored field. Money is in the offer's currency unless a field says otherwise.
 from __future__ import annotations
 
 import re
-from typing import Literal
+from datetime import date
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -403,12 +404,39 @@ class Missing(Strict):
     rating_base: float = Field(3.0, ge=1, le=5)
 
 
+class FxRate(Strict):
+    """Base-currency units per unit of a currency, with the date and source of the quote.
+
+    Shorthands: `7.1`, `[6.8, 7.4]`, `[6.8, 7.1, 7.4]` or
+    `{rate: [6.8, 7.1, 7.4], as_of: 2026-11-30, source: "..."}`. A range is a scenario
+    parameter: the pessimistic scenario takes the end that is worse for the offer."""
+
+    rate: Q
+    as_of: date | None = None
+    source: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "rate" in data:
+            return data
+        return {"rate": data}
+
+    @model_validator(mode="after")
+    def _positive(self) -> FxRate:
+        if self.rate.low <= 0:
+            raise ValueError("an exchange rate must be positive")
+        return self
+
+
 class Profile(Strict):
     schema_version: Literal[1] = SCHEMA_VERSION
     name: str = "profile"
     synthetic: bool = False
     base_currency: str = "CNY"
-    fx: dict[str, float] = Field(default_factory=dict, description="Base-currency units per unit.")
+    fx: dict[str, FxRate] = Field(
+        default_factory=dict, description="Base-currency units per unit, with date and source."
+    )
     start_year: int = Field(ge=2019, le=2100)
     horizon_years: int = Field(3, ge=1, le=10)
     discount_rate: float = Field(0.03, ge=-0.05, le=0.5)
@@ -453,7 +481,10 @@ class Profile(Strict):
                 raise ValueError(f"rating criterion '{key}' needs at least one sub-criterion")
             elif sum(c.sub.values()) <= 0:
                 raise ValueError(f"criterion '{key}' needs a positive sub-criterion weight")
-        self.fx.setdefault(self.base_currency, 1.0)
+        self.fx.setdefault(self.base_currency, FxRate(rate=Q.exact(1.0)))
+        base = self.fx[self.base_currency].rate
+        if not (base.low == base.high == 1.0):
+            raise ValueError("the base currency's exchange rate must be exactly 1")
         return self
 
     def weights(self) -> dict[str, float]:

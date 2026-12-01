@@ -46,7 +46,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | Field | Meaning |
 |---|---|
 | `start_year`, `horizon_years`, `discount_rate` | projection frame |
-| `base_currency`, `fx` | base-currency units per unit of each other currency |
+| `base_currency`, `fx` | base-currency units per unit of each other currency: a number, a range, or `{rate, as_of, source}`; ranges are scenario parameters, and `validate` warns about undated, unsourced or stale (> 90 days) rates |
 | `risk_attitude` | `certainty_equivalent: {low, high, ce}` or `pessimism` in [-1, 1]; `by_domain: {financial, technical, employment, general}` coefficients |
 | `valuation` | cash value of one unit of housing fund (Q), medical/pension accounts, annuity, in-kind; equity realization (Q) for listed and private equity (scenario parameters) |
 | `tax` | `special_deductions_monthly`, `other_deductions_annual`, `assume_expiring_policies_extended` |

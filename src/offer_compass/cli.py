@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import date
 from importlib import resources
 from pathlib import Path
 
@@ -65,6 +66,25 @@ def cmd_questionnaire(a: argparse.Namespace) -> int:
     return 0
 
 
+FX_MAX_AGE_DAYS = 90
+
+
+def fx_warnings(profile: Profile, today: date) -> list[str]:
+    """Exchange rates without a date or source, or older than FX_MAX_AGE_DAYS."""
+    out = []
+    for cur, fx in sorted(profile.fx.items()):
+        if cur == profile.base_currency:
+            continue
+        if fx.as_of is None:
+            out.append(f"exchange rate {cur} has no as_of date")
+        elif (today - fx.as_of).days > FX_MAX_AGE_DAYS:
+            out.append(f"exchange rate {cur} is dated {fx.as_of.isoformat()}, more than "
+                       f"{FX_MAX_AGE_DAYS} days ago; update it before relying on the result")
+        if not fx.source:
+            out.append(f"exchange rate {cur} has no source")
+    return out
+
+
 def cmd_validate(a: argparse.Namespace) -> int:
     bad = 0
     for p in a.files:
@@ -72,8 +92,11 @@ def cmd_validate(a: argparse.Namespace) -> int:
         try:
             raw = yaml.safe_load(p.read_text(encoding="utf-8"))
             model = Profile if isinstance(raw, dict) and "criteria" in raw else Offer
-            load_model(p, model)
+            m = load_model(p, model)
             print(f"ok   {p} ({model.__name__.lower()})")
+            if isinstance(m, Profile):
+                for warning in fx_warnings(m, date.today()):
+                    print(f"warn {p}: {warning}")
         except (InputError, OSError, yaml.YAMLError) as e:
             bad += 1
             print(f"FAIL {e}", file=sys.stderr)

@@ -5,7 +5,12 @@ schema_version: 1
 name: my-profile
 synthetic: false
 base_currency: CNY
-fx: {USD: 7.1, HKD: 0.91}          # base-currency units per unit; update before use
+# Base-currency units per unit. Date and source every rate; a range [low, base, high] is a
+# scenario parameter (the pessimistic scenario takes the end worse for the offer).
+# `offer-compass validate` warns when a rate is undated, unsourced or older than 90 days.
+fx:
+  USD: {rate: [6.8, 7.1, 7.4], as_of: 2026-01-01, source: "PLACEHOLDER: replace"}
+  HKD: {rate: 0.91, as_of: 2026-01-01, source: "PLACEHOLDER: replace"}
 
 start_year: 2027                    # [Q2]
 horizon_years: 3                    # [Q1]

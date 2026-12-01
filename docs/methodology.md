@@ -86,7 +86,11 @@ pooled funds and are not counted as personal assets.
 
 **Foreign-currency and contractor offers taxed in China.** A `cn` offer may be stated in any
 currency; amounts are converted to CNY with the profile's exchange rates before China rules apply
-(living costs may carry their own currency). `social_insurance.base: none` models an employer that
+(living costs may carry their own currency). Each rate is dated and sourced and may be a range.
+Within one scenario every conversion uses the same rate: the pessimistic scenario takes the
+low end for a currency the offer pays in (salary, equity) and the high end for any other
+currency (costs incurred abroad); the Monte Carlo samples each rate once per draw. The report
+lists the rates used with their dates and sources. `social_insurance.base: none` models an employer that
 pays no contributions (a foreign company without a local entity, a contractor arrangement): no
 social insurance or housing fund, no personal-account accrual, no statutory severance in the stress
 test, and no city is required. With `income_type: service_fee` the pay is labour-service income,

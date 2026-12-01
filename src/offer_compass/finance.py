@@ -126,17 +126,42 @@ class FxError(ValueError):
     pass
 
 
-def fx_rate(profile: Profile, cur_from: str, cur_to: str) -> float:
-    """Units of `cur_to` per unit of `cur_from`, via the profile's base currency."""
+Rates = dict[str, float]
+
+
+def pick_rates(profile: Profile, offer: Offer, pick: Picker) -> Rates:
+    """One exchange rate per currency for one scenario (or sample), drawn once so that every
+    conversion in the projection uses the same rate. Currencies the offer pays in (salary,
+    equity) are benefits: the pessimistic scenario takes the low end of their range; any other
+    currency (living costs abroad) takes the high end."""
+    income = {offer.currency}
+    if offer.equity is not None:
+        income.add(offer.equity.currency or offer.currency)
+    return {cur: pick(fx.rate, benefit=cur in income) for cur, fx in profile.fx.items()}
+
+
+def fx_rate(profile: Profile, cur_from: str, cur_to: str, rates: Rates | None = None) -> float:
+    """Units of `cur_to` per unit of `cur_from`, via the profile's base currency. Without
+    `rates`, the base value of each rate is used."""
     if cur_from == cur_to:
         return 1.0
+    table = rates if rates is not None else {c: fx.rate.base for c, fx in profile.fx.items()}
     try:
-        return profile.fx[cur_from] / profile.fx[cur_to]
+        return table[cur_from] / table[cur_to]
     except KeyError as e:
         raise FxError(
             f"no exchange rate for {e.args[0]}; add it to the profile's fx table "
             f"(base currency {profile.base_currency})"
         ) from None
+
+
+def describe_rate(profile: Profile, cur: str) -> str:
+    fx = profile.fx[cur]
+    q = fx.rate
+    span = f"{q.base:g}" if q.is_exact else f"{q.base:g} ({q.low:g}-{q.high:g})"
+    when = f" as of {fx.as_of.isoformat()}" if fx.as_of else " (no date)"
+    src = f", {fx.source}" if fx.source else " (no source)"
+    return f"exchange rate {cur} = {span} {profile.base_currency}{when}{src}"
 
 
 def _add(notes: list[str], msg: str | None) -> None:
@@ -211,6 +236,7 @@ def project(
     *,
     months_limit: int | None = None,
     extra_annual_cash: float = 0.0,
+    rates: Rates | None = None,
 ) -> Projection:
     """Project one offer. `months_limit` truncates the job (stress test); in that case a
     year that ends early pays no annual bonus, sign-on bonuses inside the clawback window
@@ -223,8 +249,10 @@ def project(
     n_years = math.ceil(total_months / 12)
     # China rules are in CNY: a foreign-currency China offer is converted first.
     calc_cur = "CNY" if offer.jurisdiction == "cn" else offer.currency
-    unit = fx_rate(profile, offer.currency, calc_cur)
-    to_base = fx_rate(profile, calc_cur, profile.base_currency)
+    if rates is None:
+        rates = pick_rates(profile, offer, pick)
+    unit = fx_rate(profile, offer.currency, calc_cur, rates)
+    to_base = fx_rate(profile, calc_cur, profile.base_currency, rates)
     v = profile.valuation
     hf_value = pick(offer.social_insurance.housing_fund_value or v.housing_fund)
 
@@ -241,7 +269,11 @@ def project(
     in_kind_annual = unit * (pick(offer.benefits.in_kind_monthly) * 12
                              + pick(offer.benefits.in_kind_annual))
     lc = offer.living_costs
-    lc_unit = fx_rate(profile, lc.currency or offer.currency, calc_cur)
+    lc_unit = fx_rate(profile, lc.currency or offer.currency, calc_cur, rates)
+    for cur in sorted({offer.currency, calc_cur, profile.base_currency, lc.currency or calc_cur}
+                      | ({offer.equity.currency or offer.currency} if offer.equity else set())):
+        if cur != profile.base_currency and cur in profile.fx:
+            _add(used, describe_rate(profile, cur))
     monthly_living = lc_unit * (pick(lc.rent_monthly, benefit=False)
                                 + pick(lc.other_monthly, benefit=False))
     relocation = lc_unit * (pick(lc.relocation_one_off, benefit=False)
@@ -251,7 +283,7 @@ def project(
     eq_price = eq_real = 0.0
     if eq is not None:
         eq_price = pick(eq.price_per_unit) * fx_rate(profile, eq.currency or offer.currency,
-                                                     calc_cur)
+                                                     calc_cur, rates)
         realization = eq.realization_factor or (
             v.equity_realization_listed if eq.listed else v.equity_realization_private
         )
