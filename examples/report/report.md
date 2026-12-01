@@ -4,7 +4,7 @@
 
 offer-compass 0.7.0. Profile `example-engineer`: start 2027-01, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
 
-Inputs: `bank-shenzhen.yaml` 878b070f9e0e, `bigtech-shanghai.yaml` 4089b13fd7d9, `profile.yaml` 196760492c36, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` 0952f3fe52ea (SHA-256 prefixes).
+Inputs: `bank-shenzhen.yaml` 6c5f17352bc5, `bigtech-shanghai.yaml` 4089b13fd7d9, `profile.yaml` 196760492c36, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` 0952f3fe52ea (SHA-256 prefixes).
 
 ## 1. Ranking
 
@@ -19,14 +19,14 @@ The score is 0-100 (100 = best on every criterion at the anchors). The band runs
 
 Constraints: ok = every applicable hard constraint holds even in the pessimistic case; to verify = at least one depends on missing or uncertain information (see section 2); review = a provisional limit (on_fail: review) is violated and needs your decision; excluded = at least one is violated even in the optimistic case.
 
-Decision readiness: an offer is decision-ready only when no material information is missing; otherwise its result is a preliminary comparison.
+Decision readiness: an offer is decision-ready only when no material information is missing and no material input is still a placeholder; otherwise its result is a preliminary comparison. Advisories do not block on their own.
 
-| Offer | Readiness | Missing or unresolved |
-|---|---|---|
-| `remote-overseas` | preliminary | 1% of the total weight rests on unrated sub-criteria |
-| `bank-shenzhen` | decision-ready | - |
-| `bigtech-shanghai` | preliminary | to verify: Weekly time <= 72 h; review: Non-compete <= 6 months (provisional: weigh compensation and scope) |
-| `startup-hangzhou` | preliminary | 4% of the total weight rests on unrated sub-criteria; to verify: Weekly time <= 72 h |
+| Offer | Readiness | Missing or unresolved | Provisional inputs | Advisories |
+|---|---|---|---|---|
+| `remote-overseas` | preliminary | 1% of the total weight rests on unrated sub-criteria | - | - |
+| `bank-shenzhen` | decision-ready | - | - | city contribution rules not fully verified (see notes) |
+| `bigtech-shanghai` | preliminary | variable bonus payment conditions not stated; to verify: Weekly time <= 72 h; review: Non-compete <= 6 months (provisional: weigh compensation and scope) | - | city contribution rules not fully verified (see notes) |
+| `startup-hangzhou` | preliminary | 4% of the total weight rests on unrated sub-criteria; variable bonus payment conditions not stated; to verify: Weekly time <= 72 h | - | city contribution rules not fully verified (see notes) |
 
 ## 2. Hard constraints
 

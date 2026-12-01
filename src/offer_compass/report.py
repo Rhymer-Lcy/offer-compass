@@ -138,11 +138,13 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
              "your decision; excluded = at least one is violated even in the optimistic case.")
     L.append("")
     L.append("Decision readiness: an offer is decision-ready only when no material information "
-             "is missing; otherwise its result is a preliminary comparison.")
+             "is missing and no material input is still a placeholder; otherwise its result is a "
+             "preliminary comparison. Advisories do not block on their own.")
     L.append("")
-    L += _table(["Offer", "Readiness", "Missing or unresolved"],
+    L += _table(["Offer", "Readiness", "Missing or unresolved", "Provisional inputs", "Advisories"],
                 [[f"`{r.offer_id}`", "decision-ready" if r.ready else "preliminary",
-                  "; ".join(r.gaps) or "-"] for r in ev.results])
+                  "; ".join(r.gaps) or "-", "; ".join(r.provisional) or "-",
+                  "; ".join(r.advisories) or "-"] for r in ev.results])
     L.append("")
 
     # 2. constraints
@@ -479,7 +481,8 @@ def to_json(ev: Evaluation, meta: dict[str, Any]) -> dict[str, Any]:
                 "criteria": {k: {"weight": c.weight, "point": c.point, "low": c.lo,
                                  "base": c.mid, "high": c.hi} for k, c in r.criteria.items()},
                 "constraints": [vars(c) for c in r.constraints],
-                "readiness": {"ready": r.ready, "gaps": r.gaps},
+                "readiness": {"ready": r.ready, "gaps": r.gaps,
+                              "provisional": r.provisional, "advisories": r.advisories},
             }
             for r in ev.results
         ],

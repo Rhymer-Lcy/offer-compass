@@ -220,12 +220,19 @@ low end is what the contract guarantees (often 0), so its uncertainty enters the
 weakness shows here.
 
 **Decision readiness.** Missing information is never filled in silently, and an unset value
-is not a zero: living costs left unset are reported as not entered (write `0` for a cost known
-to be zero). Every offer is classed as *decision-ready* or *preliminary*, with the list of what
-is missing or unresolved: living costs not entered, placeholder weekly hours (source `unknown` or
-`assumption`), commute not entered for an office job, weight resting on unrated sub-criteria, a
-variable bonus of unknown certainty, and constraints that are "to verify" or "review". A
-preliminary ranking is a comparison of what is known, not a recommendation.
+is not a zero (write `0` for a cost known to be zero). Each offer gets three lists:
+
+- *missing*: rent or other living costs not entered (each separately), commute not entered for
+  an office job, weight resting on unrated sub-criteria, a variable bonus of unknown certainty
+  or, when it is not guaranteed, without stated payment conditions, a probation without a
+  contract term, and every constraint that is "to verify" or "review";
+- *provisional*: material inputs that are still placeholders (source `assumption` or
+  `unknown`): weekly hours, rent, other living costs, commute, base salary, variable bonus;
+- *advisories*: caveats that do not block on their own, such as city contribution rules not
+  fully verified, or a bonus classed as guaranteed that is not in writing.
+
+An offer is *decision-ready* only when nothing is missing or provisional; otherwise its result
+is a preliminary comparison of what is known, not a recommendation.
 
 ## 6. Hard constraints
 

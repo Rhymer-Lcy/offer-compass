@@ -72,10 +72,12 @@ class OfferResult:
     excluded: bool
     rank: int | None = None
     gaps: list[str] = field(default_factory=list)  # material missing information
+    provisional: list[str] = field(default_factory=list)  # placeholder inputs
+    advisories: list[str] = field(default_factory=list)  # caveats that do not block
 
     @property
     def ready(self) -> bool:
-        return not self.gaps
+        return not self.gaps and not self.provisional
 
 
 @dataclass
@@ -503,36 +505,61 @@ def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
 # ------------------------------------------------------------------- readiness
 
 
-def readiness_gaps(profile: Profile, weights: dict[str, float], d: OfferData,
-                   cons: list[ConstraintResult]) -> list[str]:
-    """Material information still missing before the result can support a decision. An offer
-    with no gaps is 'decision-ready'; otherwise its result is preliminary. Missing values are
-    never filled in: they are listed here and widen the bands elsewhere."""
+PLACEHOLDER = (Source.UNKNOWN, Source.ASSUMPTION)
+
+
+def readiness(profile: Profile, weights: dict[str, float], d: OfferData,
+              cons: list[ConstraintResult]) -> tuple[list[str], list[str], list[str]]:
+    """(missing, provisional, advisories) for one offer.
+
+    missing: material information not entered (an unset field is not a zero: write 0 when a
+    cost is known to be zero) or unresolved constraints. provisional: material inputs that are
+    still placeholders (source `assumption` or `unknown`). advisories: caveats that do not block
+    a decision on their own, such as city rules not fully verified. An offer is decision-ready
+    only when nothing is missing or provisional; values are never filled in."""
     o = d.offer
-    gaps = []
-    lc = o.living_costs
-    if lc.rent_monthly is None and lc.other_monthly is None:
-        gaps.append("living costs not entered (set 0 explicitly if there are none)")
-    hours = o.workload.weekly_hours
-    if hours.source in (Source.UNKNOWN, Source.ASSUMPTION):
-        gaps.append(f"weekly hours are a placeholder ({hours.source.value})")
-    if o.workload.office_days_per_week > 0 and o.workload.commute_minutes_one_way is None:
-        gaps.append("commute not entered")
-    unrated = sum(weights[key] * w / sum(c.sub.values())
+    comp, lc, w = o.compensation, o.living_costs, o.workload
+    missing: list[str] = []
+    provisional: list[str] = []
+    advisories: list[str] = []
+    if lc.rent_monthly is None:
+        missing.append("rent not entered (0 if none)")
+    if lc.other_monthly is None:
+        missing.append("other living costs not entered (0 if none)")
+    if w.office_days_per_week > 0 and w.commute_minutes_one_way is None:
+        missing.append("commute not entered")
+    unrated = sum(weights[key] * sw / sum(c.sub.values())
                   for key, c in profile.criteria.items() if c.metric is None
-                  for sub, w in c.sub.items() if d.rating_sources[f"{key}.{sub}"] == Source.UNKNOWN)
+                  for sub, sw in c.sub.items()
+                  if d.rating_sources[f"{key}.{sub}"] == Source.UNKNOWN)
     if unrated > 1e-9:
-        gaps.append(f"{unrated:.0%} of the total weight rests on unrated sub-criteria")
-    comp = o.compensation
-    if (comp.performance_bonus_months or comp.performance_bonus_amount) is not None \
-            and comp.performance_bonus_certainty == "unknown":
-        gaps.append("variable bonus certainty unknown (guaranteed, target or discretionary)")
+        missing.append(f"{unrated:.0%} of the total weight rests on unrated sub-criteria")
+    bonus = comp.performance_bonus_months or comp.performance_bonus_amount
+    if bonus is not None:
+        if comp.performance_bonus_certainty == "unknown":
+            missing.append("variable bonus certainty unknown (guaranteed, target or discretionary)")
+        elif comp.performance_bonus_certainty != "guaranteed" \
+                and not comp.performance_bonus_conditions.strip():
+            missing.append("variable bonus payment conditions not stated")
+    if comp.probation_months and o.contract.term_years is None:
+        missing.append("contract term not stated (it limits the lawful probation)")
     for c in cons:
         if c.status in ("uncertain", "unknown"):
-            gaps.append(f"to verify: {c.label}")
+            missing.append(f"to verify: {c.label}")
         elif c.status == "review":
-            gaps.append(f"review: {c.label}")
-    return gaps
+            missing.append(f"review: {c.label}")
+    for label, q in (("weekly hours", w.weekly_hours), ("rent", lc.rent_monthly),
+                     ("other living costs", lc.other_monthly),
+                     ("commute", w.commute_minutes_one_way),
+                     ("base salary", comp.monthly_base), ("variable bonus", bonus)):
+        if q is not None and q.source in PLACEHOLDER:
+            provisional.append(f"{label} ({q.source.value})")
+    if any("are marked '" in n for n in d.notes):
+        advisories.append("city contribution rules not fully verified (see notes)")
+    if comp.performance_bonus_certainty == "guaranteed" and bonus is not None \
+            and bonus.source != Source.VERIFIED:
+        advisories.append("bonus classed as guaranteed but not in writing")
+    return missing, provisional, advisories
 
 
 # ------------------------------------------------------------------- constraints
@@ -613,8 +640,9 @@ def evaluate(profile: Profile, offers: list[Offer], rules: RuleBook | None = Non
         cons = [check_constraint(c, d) for c in profile.constraints]
         excluded = any(c.excludes for c in cons)
         results.append(OfferResult(oid, d.offer.name, crits, lo_t, mid_t, hi_t, point_t,
-                                   cons, excluded, gaps=readiness_gaps(profile, ev.weights,
-                                                                       d, cons)))
+                                   cons, excluded))
+        results[-1].gaps, results[-1].provisional, results[-1].advisories = readiness(
+            profile, ev.weights, d, cons)
     ranked = sorted(results, key=lambda r: (r.excluded, -r.point, r.offer_id))
     for i, r in enumerate(x for x in ranked if not x.excluded):
         r.rank = i + 1

@@ -122,16 +122,37 @@ def test_readiness_lists_material_gaps_and_separates_zero_from_unknown(rules):
                                                                   "team_quality": 1}}})
     unknown = make_offer(id="unknown", workload={"weekly_hours": {"value": 50,
                                                                  "source": "unknown"}})
+    # Review finding F14: rent entered, other living costs omitted.
+    rent_only = make_offer(id="rent_only", living_costs={"rent_monthly": 3000},
+                           workload={"weekly_hours": {"value": 45, "source": "stated"},
+                                     "commute_minutes_one_way": 20},
+                           ratings={"career": {"learning": 3, "team_quality": 4}})
     ready = make_offer(id="ready", living_costs={"rent_monthly": 0, "other_monthly": 0},
                        workload={"weekly_hours": {"value": 45, "source": "stated"},
                                  "commute_minutes_one_way": 20},
                        ratings={"career": {"learning": 3, "team_quality": 4}})
-    ev = evaluate(prof, [unknown, ready], rules, robustness=False)
+    ev = evaluate(prof, [unknown, rent_only, ready], rules, robustness=False)
     by = {r.offer_id: r for r in ev.results}
-    assert by["ready"].ready and by["ready"].gaps == []
+    assert by["ready"].ready and by["ready"].gaps == [] and by["ready"].provisional == []
+    assert by["rent_only"].gaps == ["other living costs not entered (0 if none)"]
+    assert not by["rent_only"].ready
     gaps = by["unknown"].gaps
-    assert "living costs not entered (set 0 explicitly if there are none)" in gaps
-    assert "weekly hours are a placeholder (unknown)" in gaps
+    assert "rent not entered (0 if none)" in gaps
     assert "commute not entered" in gaps
     assert "25% of the total weight rests on unrated sub-criteria" in gaps
+    assert by["unknown"].provisional == ["weekly hours (unknown)"]
     assert not by["unknown"].ready
+
+
+def test_placeholders_and_unstated_conditions_keep_an_offer_preliminary(rules):
+    prof = make_profile(criteria={"financial": {"swing": 100}})
+    o = make_offer(compensation={"monthly_base": 20000, "probation_months": 3,
+                                 "performance_bonus_months": {"value": 2, "source": "stated"},
+                                 "performance_bonus_certainty": "target"},
+                   living_costs={"rent_monthly": {"value": 3000, "source": "assumption"},
+                                 "other_monthly": 0},
+                   workload={"weekly_hours": {"value": 45, "source": "stated"}})
+    r = evaluate(prof, [o], rules, robustness=False).results[0]
+    assert "variable bonus payment conditions not stated" in r.gaps
+    assert "contract term not stated (it limits the lawful probation)" in r.gaps
+    assert r.provisional == ["rent (assumption)"]

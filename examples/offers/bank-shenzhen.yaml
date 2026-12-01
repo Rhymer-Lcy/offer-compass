@@ -12,6 +12,7 @@ compensation:
   months_per_year: 13
   performance_bonus_months: {base: 2, low: 1, high: 3, source: stated}
   performance_bonus_certainty: target   # stated target, not owed under the contract
+  performance_bonus_conditions: "Paid with the year-end payroll if employed on the payment date and rated at least meets expectations"
   probation_months: 3
   probation_pay_ratio: 1.0
   annual_raise: {base: 0.03, low: 0.0, high: 0.05, source: estimate}

@@ -5,7 +5,7 @@
   },
   "inputs": {
     "profile.yaml": "196760492c36",
-    "bank-shenzhen.yaml": "878b070f9e0e",
+    "bank-shenzhen.yaml": "6c5f17352bc5",
     "bigtech-shanghai.yaml": "4089b13fd7d9",
     "remote-overseas.yaml": "9686e3d8b3c2",
     "startup-hangzhou.yaml": "0952f3fe52ea"
@@ -154,7 +154,9 @@
         "ready": false,
         "gaps": [
           "1% of the total weight rests on unrated sub-criteria"
-        ]
+        ],
+        "provisional": [],
+        "advisories": []
       }
     },
     {
@@ -260,7 +262,11 @@
       ],
       "readiness": {
         "ready": true,
-        "gaps": []
+        "gaps": [],
+        "provisional": [],
+        "advisories": [
+          "city contribution rules not fully verified (see notes)"
+        ]
       }
     },
     {
@@ -367,8 +373,13 @@
       "readiness": {
         "ready": false,
         "gaps": [
+          "variable bonus payment conditions not stated",
           "to verify: Weekly time <= 72 h",
           "review: Non-compete <= 6 months (provisional: weigh compensation and scope)"
+        ],
+        "provisional": [],
+        "advisories": [
+          "city contribution rules not fully verified (see notes)"
         ]
       }
     },
@@ -477,7 +488,12 @@
         "ready": false,
         "gaps": [
           "4% of the total weight rests on unrated sub-criteria",
+          "variable bonus payment conditions not stated",
           "to verify: Weekly time <= 72 h"
+        ],
+        "provisional": [],
+        "advisories": [
+          "city contribution rules not fully verified (see notes)"
         ]
       }
     }
