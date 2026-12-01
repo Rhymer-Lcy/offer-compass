@@ -22,10 +22,18 @@ Exit 0 when clean, 1 when something must be fixed, 2 on usage errors.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
+
+try:  # optional: parse YAML properly when PyYAML is installed (it is a package dependency)
+    import yaml
+except ImportError:  # pragma: no cover
+    yaml = None
 
 PRIVATE_PATTERNS = [
     re.compile(r"(^|/)private/"),
@@ -113,17 +121,88 @@ def history_entries(repo: Path) -> set[tuple[str, str]]:
     return pairs
 
 
-def _structural(path: str, text: str) -> bool:
-    """True when a YAML file looks like a real offer or profile."""
-    if not path.endswith((".yaml", ".yml")) or path in TEMPLATE_ALLOW \
+SEPARATORS = re.compile(r"[-_./\\]+")
+# zip (also docx/xlsx/jar), gzip, 7z, rar, xz, bzip2, PDF: compressed or encoded content that a
+# text scan cannot see into. Such files are refused rather than half-scanned.
+OPAQUE_MAGIC = (b"PK\x03\x04", b"\x1f\x8b", b"7z\xbc\xaf\x27\x1c", b"Rar!", b"\xfd7zXZ", b"BZh",
+                b"%PDF")
+
+
+def _path_hits(terms: list[str], path: str) -> list[int]:
+    """Terms in a file name or directory name, also when words are joined by - _ . or /."""
+    plain = normalise(path)
+    spaced = normalise(SEPARATORS.sub(" ", path))
+    return [i for i, t in enumerate(terms, 1)
+            if t in plain or normalise(SEPARATORS.sub(" ", t)) in spaced]
+
+
+def _show(path: str, terms: list[str]) -> str:
+    """A path as printed in diagnostics: withheld (as a short hash) when it contains a term."""
+    if _path_hits(terms, path):
+        return f"<path withheld {hashlib.sha256(path.encode()).hexdigest()[:10]}>"
+    return path
+
+
+def _shaped(node: Any) -> bool:
+    """True when a parsed document contains an offer or profile not marked synthetic."""
+    if isinstance(node, dict):
+        offer = isinstance(node.get("compensation"), dict)
+        profile = isinstance(node.get("criteria"), dict) and (
+            "risk_attitude" in node or "valuation" in node)
+        if (offer or profile) and node.get("synthetic") is not True:
+            return True
+        return any(_shaped(v) for v in node.values())
+    if isinstance(node, list):
+        return any(_shaped(v) for v in node)
+    return False
+
+
+def _structural(path: str, data: bytes) -> bool:
+    """True when a YAML or JSON file holds a real-looking offer or profile anywhere in it
+    (flow style, nested or in a list included). A synthetic root marks the whole file."""
+    if not path.lower().endswith((".yaml", ".yml", ".json")) or path in TEMPLATE_ALLOW \
             or path.startswith("tests/fixtures/rules/"):
         return False
-    return any(rx.search(text) for rx in SHAPE_KEYS) and not SYNTHETIC.search(text)
+    text = data.decode("utf-8", "replace")
+    try:
+        if path.lower().endswith(".json"):
+            doc = json.loads(text)
+        elif yaml is not None:
+            doc = yaml.safe_load(text)
+        else:
+            raise ValueError("PyYAML not available")
+    except Exception:  # unparsable: fall back to the line patterns
+        return any(rx.search(text) for rx in SHAPE_KEYS) and not SYNTHETIC.search(text)
+    if isinstance(doc, dict) and doc.get("synthetic") is True:
+        return False
+    return _shaped(doc)
+
+
+def _opaque(data: bytes) -> bool:
+    return data.startswith(OPAQUE_MAGIC)
 
 
 def _hits(terms: list[str], data: bytes) -> list[int]:
     hay = normalise(data.decode("utf-8", "replace"))
     return [i for i, t in enumerate(terms, 1) if t in hay]
+
+
+def _content(problems: list[str], terms: list[str], path: str, where: str, data: bytes) -> None:
+    if _opaque(data):
+        problems.append(f"archive or compressed document cannot be scanned ({where})")
+        return
+    if _structural(path, data):
+        problems.append(f"offer/profile data without 'synthetic: true' ({where})")
+    for i in _hits(terms, data):
+        problems.append(f"denylist term #{i} found in {where}")
+
+
+def _path(problems: list[str], terms: list[str], path: str, where: str) -> None:
+    shown = _show(path, terms)
+    if any(rx.search(path) for rx in PRIVATE_PATTERNS):
+        problems.append(f"private path {where}: {shown}")
+    for i in _path_hits(terms, path):
+        problems.append(f"denylist term #{i} found in a file name {where}: {shown}")
 
 
 def check(repo: Path, denylist: Path, history: bool) -> list[str]:
@@ -134,45 +213,43 @@ def check(repo: Path, denylist: Path, history: bool) -> list[str]:
         problems.append("no tracked files found - is this the right repository?")
     staged = read_blobs(repo, [sha for _, sha in entries])
     for path, sha in entries:
-        if any(rx.search(path) for rx in PRIVATE_PATTERNS):
-            problems.append(f"private path is tracked or staged: {path}")
-        versions = [(f"staged file {path}", staged.get(sha, b""))]
+        _path(problems, terms, path, "is tracked or staged")
+        shown = _show(path, terms)
+        data = staged.get(sha, b"")
+        _content(problems, terms, path, f"staged file {shown}", data)
         f = repo / path
         if f.is_file():
             disk = f.read_bytes()
-            if disk != versions[0][1]:
-                versions.append((f"working copy of {path}", disk))
-        for where, data in versions:
-            text = data.decode("utf-8", "replace")
-            if _structural(path, text):
-                problems.append(f"offer/profile file without 'synthetic: true' ({where})")
-            for i in _hits(terms, data):
-                problems.append(f"denylist term #{i} found in {where}")
+            if disk != data:
+                _content(problems, terms, path, f"working copy of {shown}", disk)
     if history and git(repo, "rev-parse", "--verify", "-q", "HEAD").strip():
         pairs = history_entries(repo)
         for path in sorted({p for p, _ in pairs}):
-            if any(rx.search(path) for rx in PRIVATE_PATTERNS):
-                problems.append(f"private path in history: {path}")
+            _path(problems, terms, path, "in history")
         blobs = read_blobs(repo, [sha for _, sha in pairs])
+        seen: set[str] = set()
         for path, sha in sorted(pairs):
-            if _structural(path, blobs.get(sha, b"").decode("utf-8", "replace")):
-                problems.append(f"offer/profile file without 'synthetic: true' in history: "
-                                f"{path} ({sha[:10]})")
-        names: dict[str, str] = {}
-        for path, sha in sorted(pairs):
-            names.setdefault(sha, path)
-        for sha, data in sorted(blobs.items()):
+            data = blobs.get(sha, b"")
+            where = f"history blob {_show(path, terms)} ({sha[:10]})"
+            if _structural(path, data):
+                problems.append(f"offer/profile data without 'synthetic: true' in {where}")
+            if sha in seen:
+                continue
+            seen.add(sha)
+            if _opaque(data):
+                problems.append(f"archive or compressed document cannot be scanned ({where})")
+                continue
             for i in _hits(terms, data):
-                problems.append(f"denylist term #{i} found in history blob {names[sha]} "
-                                f"({sha[:10]})")
+                problems.append(f"denylist term #{i} found in {where}")
         meta = git(repo, "log", "--all", "--format=%an%n%ae%n%cn%n%ce%n%B%n")
         tags = git(repo, "for-each-ref", "refs/tags",
                    "--format=%(taggername)%0a%(taggeremail)%0a%(contents)")
         refs = git(repo, "for-each-ref", "--format=%(refname)")
-        for label, text in (("commit metadata", meta), ("tag metadata", tags),
-                            ("ref names", refs)):
+        for label, text in (("commit metadata", meta), ("tag metadata", tags)):
             for i in _hits(terms, text.encode("utf-8")):
                 problems.append(f"denylist term #{i} found in {label}")
+        for i in sorted({i for ref in refs.split() for i in _path_hits(terms, ref)}):
+            problems.append(f"denylist term #{i} found in ref names")
     return problems
 
 

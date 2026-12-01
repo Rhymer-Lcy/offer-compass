@@ -122,7 +122,7 @@ def test_deleted_private_path_and_real_offer_in_history(repo):
     assert problems(repo, history=False) == []
     found = problems(repo, history=True)
     assert "private path in history: reports/r.md" in found
-    assert any("without 'synthetic: true' in history: o.yaml" in p for p in found)
+    assert any("without 'synthetic: true' in history blob o.yaml" in p for p in found)
 
 
 @pytest.mark.parametrize("where", ["tag", "committer", "ref"])
@@ -143,3 +143,50 @@ def test_terms_in_tags_committer_and_ref_names(repo, where):
     found = problems(repo, history=True)
     assert any(label in p for p in found)
     assert all(SECRET.lower() not in p.lower() for p in found)
+
+
+
+def test_term_in_a_file_name_is_caught_and_never_printed(repo):
+    # Review finding F12 (1): the name carries the term, the content does not.
+    (repo / "notes-acme_hidden.robotics.md").write_text("nothing\n", encoding="utf-8")
+    git(repo, "add", "notes-acme_hidden.robotics.md")
+    found = problems(repo, history=False)
+    assert any("found in a file name is tracked or staged: <path withheld" in p for p in found)
+    assert all("acme" not in p.lower() for p in found)
+    git(repo, "commit", "-q", "-m", "x")
+    git(repo, "rm", "-q", "notes-acme_hidden.robotics.md")
+    git(repo, "commit", "-q", "-m", "rm")
+    found = problems(repo, history=True)
+    assert any("found in a file name in history: <path withheld" in p for p in found)
+    assert all("acme" not in p.lower() for p in found)
+
+
+@pytest.mark.parametrize("name,text", [
+    ("offer.json", '{"compensation": {"monthly_base": 50000}}'),
+    ("offers.json", '{"items": [{"id": "x", "compensation": {"monthly_base": 1}}]}'),
+    ("o.yaml", "{compensation: {monthly_base: 50000}}"),
+    ("p.yaml", "name: me\nvaluation: {}\ncriteria: {financial: {swing: 100}}"),
+])
+def test_structured_offers_and_profiles_need_the_synthetic_marker(repo, name, text):
+    # Review finding F12 (2): JSON, flow-style and nested data, not only block-style YAML.
+    (repo / name).write_text(text + "\n", encoding="utf-8")
+    git(repo, "add", name)
+    assert any("without 'synthetic: true'" in p for p in problems(repo, history=False))
+
+
+def test_synthetic_root_and_reports_without_offers_pass(repo):
+    (repo / "ok.json").write_text('{"synthetic": true, "compensation": {"monthly_base": 1}}\n',
+                                  encoding="utf-8")
+    (repo / "report.json").write_text('{"ranking": [{"criteria": {"financial": {}}}]}\n',
+                                      encoding="utf-8")
+    git(repo, "add", "ok.json", "report.json")
+    assert problems(repo, history=False) == []
+
+
+def test_archives_are_refused(repo):
+    import zipfile
+
+    with zipfile.ZipFile(repo / "bundle.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("note.txt", f"about {SECRET} " * 50)
+    git(repo, "add", "bundle.zip")
+    assert any("archive or compressed document" in p for p in problems(repo, history=False))

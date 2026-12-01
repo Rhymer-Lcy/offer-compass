@@ -34,6 +34,15 @@ when:
    a name wrapped across lines is still found. The script prints where a term matched, never
    the term.
 
+4. a term appears in a file or directory name (also when its words are joined by `-`, `_`, `.`
+   or `/`), in the index or in history; such a path is printed only as a short hash, so the
+   diagnostic does not repeat the term;
+5. a YAML or JSON file holds an offer (`compensation`) or a profile (`criteria` with
+   `valuation` or `risk_attitude`) anywhere in it - flow style, nested or in a list - without
+   `synthetic: true` on that object or the file's root;
+6. a file is an archive or compressed document (zip and the office formats built on it, gzip,
+   7z, rar, xz, bzip2, PDF): its content cannot be scanned as text, so it is refused.
+
 Scanning the staged blob matters: a term that was staged and then removed from the file on disk
 without restaging would otherwise pass the pre-commit hook and still be committed.
 
