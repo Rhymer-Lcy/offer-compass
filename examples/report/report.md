@@ -148,6 +148,19 @@ Rank reversal check (local scales: financial): removing any single offer leaves 
 Implied trade-off: under these weights and scales, one fewer hour per week is worth about 5,996 per year.
 You stated 6,000; the implied value is 1.00 times that, consistent (within a factor of two).
 
+Money equivalent of each criterion's full swing (worst to best anchor, or rating 1 to 5 on every sub-criterion), per year, implied by the weights and the financial scale (a local scale: it changes with the offers):
+
+| Criterion | Per year |
+|---|---|
+| Risk-adjusted economic value | 299,776 |
+| Career development | 209,843 |
+| Time burden | 179,866 |
+| Location and lifestyle | 119,910 |
+| Company health | 104,922 |
+| Organisation and management | 89,933 |
+| Employment security and terms | 74,944 |
+| Overseas fully remote | 59,955 |
+
 ## 6. Data quality
 
 How much of each offer rests on documents versus estimates and placeholders. Year-1 gross cash is split by the tag of the input each amount comes from (verified = in writing); `evidence.year1_written_share` can be used in a constraint. Weight shares count rating criteria only; the money inputs are listed by tag.

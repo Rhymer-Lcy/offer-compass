@@ -30,6 +30,7 @@ def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
         out["weight_breakeven"] = weight_breakeven(ev, eligible)
         out["cash_breakeven"] = cash_breakeven(ev, evaluation, eligible)
     out["tradeoffs"] = implied_tradeoffs(ev.profile, ev.weights, ev.anchors)
+    out["swing_values"] = swing_values(ev.profile, ev.weights, ev.anchors)
     if len(eligible) >= 2 and ev.profile.robustness.samples > 0:
         out["monte_carlo"] = monte_carlo(ev, evaluation, eligible)
     if ev.profile.robustness.horizons:
@@ -213,6 +214,29 @@ def implied_tradeoffs(p: Profile, weights: dict[str, float], anchors: dict[str, 
         out["calibrated_workload_span"] = abs(aw.worst - aw.best) * ratio
         out["years_factor"] = years
     return out
+
+
+def swing_values(p: Profile, weights: dict[str, float], anchors: dict[str, Anchor]) -> dict:
+    """Per-year money equivalent of each criterion's full swing (worst to best anchor), implied
+    by the weights and the financial scale: w_k / w_fin x |fin_best - fin_worst|, divided by the
+    years the financial metric spans. A plausibility check on the swing weights: for example,
+    what an overseas-remote preference or a 1-to-5 move in career ratings is worth per year.
+    Empty unless the financial criterion is linear with a present-value, total or yearly metric."""
+    fin = p.criteria.get("financial")
+    a = anchors.get("financial")
+    if fin is None or a is None or weights.get("financial", 0) <= 0 or abs(a.shape) > 1e-9:
+        return {}
+    metric = fin.metric or ""
+    if metric.startswith("pv."):
+        years = annuity(p, p.horizon_years)
+    elif metric.startswith("total."):
+        years = float(p.horizon_years)
+    elif metric.startswith("year"):
+        years = 1.0
+    else:
+        return {}
+    span = abs(a.best - a.worst) / years
+    return {k: w / weights["financial"] * span for k, w in weights.items()}
 
 
 def _dirichlet(rng: random.Random, weights: dict[str, float], kappa: float) -> dict[str, float]:

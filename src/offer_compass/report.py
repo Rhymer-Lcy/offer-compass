@@ -342,6 +342,17 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                          f"(now {to['calibrated_workload_span'] / to['ratio']:,.1f}). Nothing is "
                          "changed automatically.")
         L.append("")
+    sv = rb.get("swing_values") or {}
+    if sv:
+        L.append("Money equivalent of each criterion's full swing (worst to best anchor, or "
+                 "rating 1 to 5 on every sub-criterion), per year, implied by the weights and "
+                 "the financial scale" + (" (a local scale: it changes with the offers)"
+                                          if ev.anchors["financial"].local else "") + ":")
+        L.append("")
+        L += _table(["Criterion", "Per year"],
+                    [[p.criteria[k].label or label(k), money(v)]
+                     for k, v in sorted(sv.items(), key=lambda kv: -kv[1])])
+        L.append("")
 
     # 6. data quality
     L.append("## 6. Data quality")

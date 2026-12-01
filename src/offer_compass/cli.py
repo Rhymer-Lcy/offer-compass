@@ -27,7 +27,7 @@ from .evaluate import Anchor, evaluate
 from .loader import InputError, digest, load_model, load_offers, load_profile, offer_paths
 from .models import Offer, Profile
 from .report import to_json, to_markdown
-from .robustness import implied_tradeoffs
+from .robustness import implied_tradeoffs, swing_values
 from .rules import load_rules
 
 PRIVATE_GITIGNORE = "# Everything in this workspace is private.\n*\n"
@@ -122,13 +122,16 @@ def cmd_profile(a: argparse.Namespace) -> int:
         print(f"Implied: one fewer weekly hour is worth ~{to['per_weekly_hour_per_year']:,.0f} "
               "per year.")
         if "ratio" in to:
-            print(f"Stated: {to['stated_per_year']:,.0f} per year (implied/stated = "
-                  f"{to['ratio']:.2f}). Anchor spans that match it: financial "
+            flag = "consistent" if to["consistent"] else "INCONSISTENT - revisit swings"
+            print(f"Stated: {to['stated_per_year']:,.0f} per year; implied/stated "
+                  f"{to['ratio']:.2f} ({flag}). Anchor spans that match it: financial "
                   f"{to['calibrated_financial_span']:,.0f}, or workload "
                   f"{to['calibrated_workload_span']:,.1f}.")
-        if "ratio" in to:
-            flag = "consistent" if to["consistent"] else "INCONSISTENT - revisit swings"
-            print(f"Stated: {to['stated_per_year']:,.0f} per year; ratio {to['ratio']:.2f} ({flag})")
+    sv = swing_values(profile, weights, anchors)
+    if sv:
+        print("Money equivalent per year of each criterion's full swing (worst to best):")
+        for k, v in sorted(sv.items(), key=lambda kv: -kv[1]):
+            print(f"  {k:<14} {v:12,.0f}")
     else:
         print("Implied trade-offs need worst/best anchors on both financial and workload; "
               "otherwise they are reported per evaluation.")

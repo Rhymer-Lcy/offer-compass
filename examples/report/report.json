@@ -4531,6 +4531,16 @@
       "calibrated_workload_span": 29.977594,
       "years_factor": 2.870727
     },
+    "swing_values": {
+      "financial": 299775.94298,
+      "workload": 179865.565788,
+      "career": 209843.160086,
+      "company": 104921.580043,
+      "organization": 89932.782894,
+      "security": 74943.985745,
+      "lifestyle": 119910.377192,
+      "remote": 59955.188596
+    },
     "monte_carlo": {
       "samples": 1000,
       "seed": 20261201,

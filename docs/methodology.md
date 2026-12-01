@@ -285,6 +285,11 @@ fitted utility function.
   resolve. Nothing is adjusted automatically; the report and `offer-compass profile` print the
   financial anchor span (or, alternatively, the workload span) that would reproduce the stated
   trade-off exactly, which is how fixed anchors are calibrated.
+- **Money equivalent of each swing.** With a linear financial scale, `w_k / w_fin x
+  |fin_best - fin_worst|` (per year for present-value or total metrics) is what the weights say
+  a criterion's full swing is worth in money. It is printed by `offer-compass profile` and in the
+  report as a plausibility check: if moving every career rating from 1 to 5 is "worth" more than
+  you would ever pay for it, the swing points need another look.
 - **Horizon sensitivity.** The whole evaluation is repeated for each horizon in
   `robustness.horizons` (local scales re-derived per horizon), giving each offer's rank and
   score by horizon and whether the leader is stable. Fixed anchors on present-value or total

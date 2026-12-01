@@ -124,3 +124,14 @@ def test_rank_reversal_is_detected_with_local_scales(rules):
         "workload": {"swing": 100, "worst": 60, "best": 30},
         "career": {"swing": 0, "sub": {"learning": 1}}})
     assert "rank_reversal" not in evaluate(fixed, [a, b, c], rules).robustness
+
+
+def test_swing_values_follow_weights_and_financial_scale():
+    from offer_compass.evaluate import Anchor
+    from offer_compass.robustness import swing_values
+
+    prof = make_profile(horizon_years=1, discount_rate=0.0)
+    w = prof.weights()  # financial 100, workload 50, career 50
+    sv = swing_values(prof, w, {"financial": Anchor(0, 400000, False, 0.0)})
+    assert sv == pytest.approx({"financial": 400000, "workload": 200000, "career": 200000})
+    assert swing_values(prof, w, {"financial": Anchor(0, 400000, False, 2.0)}) == {}
