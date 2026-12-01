@@ -129,6 +129,18 @@ class Evaluator:
             for name in ("net_value", "cash_savings", "disposable_cash", "severance",
                          "equity_valued"):
                 m[f"stress.{name}"] = stress.total(name)
+        # Guaranteed floor: the same scenario without any variable bonus that is not guaranteed.
+        comp = offer.compensation
+        variable = (comp.performance_bonus_months, comp.performance_bonus_amount)
+        floor = proj
+        if any(q is not None for q in variable) and comp.performance_bonus_certainty != "guaranteed":
+            floor = project(offer, p, rules, pick, extra_annual_cash=extra_annual_cash,
+                            rates=rates, floor=True)
+        m["floor.year1.disposable_cash"] = floor.years[0].disposable_cash
+        m["floor.year1.gross_cash"] = floor.years[0].gross_cash
+        m["floor.total.disposable_cash"] = floor.total("disposable_cash")
+        m["floor.pv.cash_savings"] = floor.pv("cash_savings")
+        m["floor.pv.net_value"] = floor.pv("net_value")
         w = offer.workload
         hours = pick(w.weekly_hours, benefit=False)  # each input drawn once, reused below
         sprint_hours = (pick(w.sprint_weekly_hours, benefit=False)
@@ -158,6 +170,8 @@ class Evaluator:
         cash = sum(proj.evidence.values())
         m["evidence.year1_written_share"] = (proj.evidence.get("verified", 0.0) / cash
                                              if cash > 0 else 0.0)
+        m["evidence.year1_guaranteed_share"] = (proj.certainty.get("guaranteed", 0.0) / cash
+                                                if cash > 0 else 0.0)
         if offer.equity is not None:
             eq = offer.equity
             unit = fx_rate(p, eq.currency or offer.currency, p.base_currency, rates)

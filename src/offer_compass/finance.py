@@ -103,6 +103,8 @@ class Projection:
     plain_notes: list[str] = field(default_factory=list)
     # Year-1 gross cash by the provenance tag of the input it comes from (shares matter only).
     evidence: dict[str, float] = field(default_factory=dict)
+    # Year-1 gross cash by certainty: guaranteed, target, discretionary, unknown.
+    certainty: dict[str, float] = field(default_factory=dict)
     yearly_notes: dict[str, list[int]] = field(default_factory=dict)
 
     def total(self, name: str) -> float:
@@ -268,10 +270,12 @@ def project(
     months_limit: int | None = None,
     extra_annual_cash: float = 0.0,
     rates: Rates | None = None,
+    floor: bool = False,
 ) -> Projection:
     """Project one offer. `months_limit` truncates the job (stress test); in that case a
     year that ends early pays no annual bonus, sign-on bonuses inside the clawback window
-    are repaid, and statutory severance plus a job-search gap are added if configured."""
+    are repaid, and statutory severance plus a job-search gap are added if configured. With
+    `floor`, a variable bonus that is not guaranteed is left out (the guaranteed floor)."""
     notes = Notes()
     used: list[str] = []
     comp = offer.compensation
@@ -293,6 +297,8 @@ def project(
     perf_months = pick(comp.performance_bonus_months) if comp.performance_bonus_months else None
     perf_amount = (pick(comp.performance_bonus_amount) * unit
                    if comp.performance_bonus_amount else 0.0)
+    if floor and comp.performance_bonus_certainty != "guaranteed":
+        perf_months, perf_amount = None, 0.0
     guaranteed = pick(comp.guaranteed_bonus) * unit
     signing = pick(comp.signing_bonus) * unit
     if stress and months_limit < comp.signing_bonus_clawback_months:
@@ -325,10 +331,13 @@ def project(
     years: list[Year] = []
     pieces: list[_Piece] = []
     evidence: dict[str, float] = {}
+    certainty: dict[str, float] = {}
     # Income tax is settled per calendar year. When the job starts after January, the last
     # calendar year of the horizon is completed with one more (discarded) job year, so that its
     # annual deductions are not spread over a part-year of income.
-    n_internal = n_years + (1 if not stress and profile.start_month > 1 else 0)
+    # A bonus paid after the job year can likewise fall into a calendar year after the horizon.
+    delay = comp.bonus_payment_delay_months
+    n_internal = n_years + (1 if not stress and (profile.start_month > 1 or delay > 0) else 0)
     for t in range(1, n_internal + 1):
         months = 12 if t > n_years else min(12, total_months - 12 * (t - 1))
         cal_year = profile.start_year + t - 1
@@ -360,6 +369,8 @@ def project(
             ):
                 if q is not None and amount > 0:
                     evidence[q.source.value] = evidence.get(q.source.value, 0.0) + amount
+                    kind = (comp.performance_bonus_certainty if q is perf_q else "guaranteed")
+                    certainty[kind] = certainty.get(kind, 0.0) + amount
         y.gross_cash = y.regular_wages + y.annual_bonus + y.signing_bonus
 
         # ---------------- contributions (China income tax is settled per calendar year below)
@@ -436,13 +447,15 @@ def project(
             for j in range(months):
                 ratio = comp.probation_pay_ratio if first + j < comp.probation_months else 1.0
                 pay = base_t * ratio + allowance + (y.signing_bonus if j == 0 else 0.0)
-                if fee:  # no separate bonus taxation: the bonus is ordinary fee income
-                    pay += y.annual_bonus if j == months - 1 else 0.0
                 monthly.append(share * pay - pre_tax_month)
+            if fee and y.annual_bonus:  # ordinary fee income in the month it is paid
+                late = months - 1 + delay
+                monthly += [0.0] * max(0, late + 1 - len(monthly))
+                monthly[late] += share * y.annual_bonus
             if fee:
                 _add(used, f"{offer.id}: taxed as service fees (80% of income counted)")
             pieces.append(_Piece(t, first, monthly, 0.0 if fee else y.annual_bonus,
-                                 first + months - 1))
+                                 first + months - 1 + delay))
         else:
             ft = offer.flat_tax
             assert ft is not None
@@ -518,7 +531,7 @@ def project(
 
     return Projection(years=years, notes=notes.render(), rules_used=used,
                       plain_notes=list(notes), yearly_notes=dict(notes._yearly),
-                      evidence=evidence)
+                      evidence=evidence, certainty=certainty)
 
 
 @dataclass

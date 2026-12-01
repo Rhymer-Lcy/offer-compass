@@ -17,8 +17,11 @@ and `note`. Ratings are `Q` values within 1-5.
 | top | `id`, `name` | lowercase id (file-independent), display name |
 | | `currency`, `jurisdiction`, `city` | `cn` offers need a city rule key and CNY; `flat` offers need `flat_tax` |
 | `compensation` | `monthly_base` (Q) | contractual monthly base |
-| | `months_per_year` | 12 plus guaranteed extra months (13th month etc.) |
-| | `performance_bonus_months` or `performance_bonus_amount` (Q) | variable annual bonus |
+| | `months_per_year` | 12 plus extra months the contract guarantees (13th month etc.); extra months paid as performance or project bonuses, or "per company rules", go into the variable bonus |
+| | `performance_bonus_months` or `performance_bonus_amount` (Q) | variable annual bonus; its source tag is the evidence (written or not) |
+| | `performance_bonus_certainty` | `guaranteed`, `target`, `discretionary` or `unknown`; only `guaranteed` counts in the guaranteed floor (`floor.*` metrics) |
+| | `performance_bonus_conditions` | eligibility and payment conditions as stated, or what is unknown |
+| | `bonus_payment_delay_months` | months after the job year in which the annual bonus and extra months are paid (decides their tax year) |
 | | `guaranteed_bonus`, `signing_bonus` (Q), `signing_bonus_clawback_months` | |
 | | `probation_months`, `probation_pay_ratio` | |
 | | `annual_raise` (Q, fraction), `cash_allowances_monthly` (Q, taxable) | |

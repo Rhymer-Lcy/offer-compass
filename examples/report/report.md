@@ -52,6 +52,7 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 | Net economic value | 383,460 | 375,749 | 519,285 | 350,055 |
 | Employer's total cost | 553,800 | 641,132 | 838,056 | 543,300 |
 | Annual bonus taxed | service fee | separate | separate | separate |
+| Guaranteed floor: disposable cash without non-guaranteed bonuses | 497,460 | 314,999 | 500,704 | 411,083 |
 
 ### Whole horizon (3 years)
 
@@ -60,6 +61,7 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 | Present value of net economic value | 1,138,583 (1,047,069 to 1,233,651) | 1,093,648 (980,573 to 1,197,446) | 1,429,648 (1,217,144 to 1,788,478) | 1,144,877 (927,903 to 1,585,594) |
 | Present value of cash savings | 1,138,583 (1,047,069 to 1,233,651) | 772,240 (666,601 to 871,096) | 1,078,447 (953,671 to 1,311,967) | 1,096,182 (913,656 to 1,281,979) |
 | Total disposable cash (undiscounted) | 1,532,652 (1,436,220 to 1,632,877) | 1,125,048 (1,014,177 to 1,228,695) | 1,521,291 (1,389,615 to 1,766,471) | 1,456,237 (1,263,848 to 1,652,165) |
+| Guaranteed floor: present value of net economic value | 1,138,583 (1,047,069 to 1,233,651) | 936,831 (903,604 to 959,402) | 1,352,774 (1,217,144 to 1,535,990) | 1,045,200 (927,903 to 1,374,895) |
 | Equity share of net value | 0% | 0% | 10% (5% to 15%) | 3% (0% to 18%) |
 | Stress: net value if the job ends at month 12 + 3 months gap | 354,960 (336,240 to 373,680) | 316,052 | 501,316 (465,082 to 556,450) | 313,656 (301,656 to 402,456) |
 | Weekly time incl. commute (h) | 48.0 (44.0 to 56.0) | 48.5 (45.5 to 53.5) | 67.5 (62.5 to 73.5) | 60.3 (53.3 to 73.3) |
@@ -163,14 +165,14 @@ Money equivalent of each criterion's full swing (worst to best anchor, or rating
 
 ## 6. Data quality
 
-How much of each offer rests on documents versus estimates and placeholders. Year-1 gross cash is split by the tag of the input each amount comes from (verified = in writing); `evidence.year1_written_share` can be used in a constraint. Weight shares count rating criteria only; the money inputs are listed by tag.
+How much of each offer rests on documents versus estimates and placeholders. Year-1 gross cash is split by the tag of the input each amount comes from (verified = in writing) and by certainty (guaranteed, target, discretionary, unknown): written is not the same as guaranteed. `evidence.year1_written_share` and `evidence.year1_guaranteed_share` can be used in a constraint. Weight shares count rating criteria only; the money inputs are listed by tag.
 
-| Offer | Year-1 gross cash by source | Rating weight by source | Money/time inputs by source |
-|---|---|---|---|
-| `remote-overseas` | verified 100% | unknown 1%, unspecified 52% | estimate 5, unspecified 1, verified 1 |
-| `bank-shenzhen` | stated 13%, verified 87% | unspecified 53% | estimate 1, stated 2, unspecified 5, verified 3 |
-| `bigtech-shanghai` | stated 6%, verified 94% | unspecified 50%, verified 3% | estimate 3, stated 3, unspecified 5, verified 2 |
-| `startup-hangzhou` | stated 14%, verified 86% | estimate 3%, unknown 4%, unspecified 45% | estimate 4, stated 2, unspecified 4, verified 1 |
+| Offer | Year-1 gross cash by source | Year-1 gross cash by certainty | Rating weight by source | Money/time inputs by source |
+|---|---|---|---|---|
+| `remote-overseas` | verified 100% | guaranteed 100% | unknown 1%, unspecified 52% | estimate 5, unspecified 1, verified 1 |
+| `bank-shenzhen` | stated 13%, verified 87% | guaranteed 87%, unknown 13% | unspecified 53% | estimate 1, stated 2, unspecified 5, verified 3 |
+| `bigtech-shanghai` | stated 6%, verified 94% | guaranteed 94%, unknown 6% | unspecified 50%, verified 3% | estimate 3, stated 3, unspecified 5, verified 2 |
+| `startup-hangzhou` | stated 14%, verified 86% | guaranteed 92%, unknown 8% | estimate 3%, unknown 4%, unspecified 45% | estimate 4, stated 2, unspecified 4, verified 1 |
 
 ## 7. Notes, assumptions and rules
 

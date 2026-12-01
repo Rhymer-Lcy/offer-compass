@@ -16,8 +16,13 @@ city: shanghai                      # rule-pack key (`offer-compass rules`); oth
 
 compensation:
   monthly_base: {value: 30000, source: verified}
-  months_per_year: 13               # guaranteed extra months are paid as the annual bonus
+  months_per_year: 13               # 12 + extra months the contract GUARANTEES only
+  # Variable bonus: `source` is the evidence (verified = in writing), the certainty is separate.
+  # Extra months described as performance/project bonuses or "per company rules" go here.
   performance_bonus_months: {base: 2, low: 0, high: 3, source: stated}
+  performance_bonus_certainty: target   # guaranteed | target | discretionary | unknown
+  performance_bonus_conditions: "PLACEHOLDER: eligibility and payment conditions as stated"
+  bonus_payment_delay_months: 0     # months after the year end in which bonuses are paid
   guaranteed_bonus: 0
   signing_bonus: 0
   signing_bonus_clawback_months: 0

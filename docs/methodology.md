@@ -174,6 +174,17 @@ Every projection produces `year<t>.<item>`, `total.<item>` and `pv.<item>` for e
 `contract.noncompete_months` and `offer.city`. Each metric is a triple (pessimistic, base,
 optimistic). Criteria and constraints can reference any of them ([inputs.md](inputs.md)).
 
+**Certainty and the guaranteed floor.** Evidence (is it written?) and certainty (is it owed?)
+are separate: a written target bonus "according to company rules" is verified evidence of a
+target, not a guarantee. `months_per_year` holds only guaranteed months; a variable bonus
+carries `performance_bonus_certainty` (guaranteed, target, discretionary, unknown) and its
+conditions. Every scenario is also projected without non-guaranteed bonuses, giving the
+`floor.*` metrics (year-1 disposable cash, present values); a constraint on a take-home
+minimum can use the floor when only guaranteed pay should count. `bonus_payment_delay_months`
+places the annual bonus and extra months in the calendar year in which they are paid: a bonus
+for 2027 paid in February 2028 is taxed in 2028, after separate annual-bonus taxation has
+expired.
+
 **Evidence quality.** Year-1 gross cash is split by the provenance tag of the input each amount
 comes from (base salary and guaranteed months, allowances, guaranteed bonus, variable bonus,
 sign-on). `evidence.year1_written_share` is the part backed by written terms (`verified`); a

@@ -485,10 +485,40 @@
         0.0,
         0.0
       ],
+      "evidence.year1_guaranteed_share": [
+        0.928571,
+        0.866667,
+        0.8125
+      ],
       "evidence.year1_written_share": [
         0.928571,
         0.866667,
         0.8125
+      ],
+      "floor.pv.cash_savings": [
+        589631.734868,
+        615422.836108,
+        633053.111
+      ],
+      "floor.pv.net_value": [
+        903603.605306,
+        936830.792775,
+        959402.424989
+      ],
+      "floor.total.disposable_cash": [
+        933777.0912,
+        961275.2448,
+        980074.5792
+      ],
+      "floor.year1.disposable_cash": [
+        314999.0304,
+        314999.0304,
+        314999.0304
+      ],
+      "floor.year1.gross_cash": [
+        429000.0,
+        429000.0,
+        429000.0
       ],
       "pv.annual_bonus": [
         189467.981476,
@@ -1367,10 +1397,40 @@
         0.100189,
         0.150153
       ],
+      "evidence.year1_guaranteed_share": [
+        1.0,
+        0.942029,
+        0.844156
+      ],
       "evidence.year1_written_share": [
         1.0,
         0.942029,
         0.844156
+      ],
+      "floor.pv.cash_savings": [
+        953671.403273,
+        1001573.507949,
+        1050723.875939
+      ],
+      "floor.pv.net_value": [
+        1217143.739287,
+        1352773.929546,
+        1535990.452869
+      ],
+      "floor.total.disposable_cash": [
+        1389614.535,
+        1440686.535,
+        1493102.535
+      ],
+      "floor.year1.disposable_cash": [
+        500703.675,
+        500703.675,
+        500703.675
+      ],
+      "floor.year1.gross_cash": [
+        650000.0,
+        650000.0,
+        650000.0
       ],
       "pv.annual_bonus": [
         344487.239047,
@@ -2249,6 +2309,11 @@
         0.0,
         0.0
       ],
+      "evidence.year1_guaranteed_share": [
+        1.0,
+        1.0,
+        1.0
+      ],
       "evidence.year1_written_share": [
         1.0,
         1.0,
@@ -2268,6 +2333,31 @@
         1.0,
         1.0,
         1.0
+      ],
+      "floor.pv.cash_savings": [
+        1047068.963085,
+        1138582.936007,
+        1233650.821578
+      ],
+      "floor.pv.net_value": [
+        1047068.963085,
+        1138582.936007,
+        1233650.821578
+      ],
+      "floor.total.disposable_cash": [
+        1436220.0,
+        1532652.336,
+        1632877.4592
+      ],
+      "floor.year1.disposable_cash": [
+        478740.0,
+        497460.0,
+        516180.0
+      ],
+      "floor.year1.gross_cash": [
+        530400.0,
+        553800.0,
+        577200.0
       ],
       "pv.annual_bonus": [
         0.0,
@@ -3146,10 +3236,40 @@
         0.030089,
         0.182499
       ],
+      "evidence.year1_guaranteed_share": [
+        1.0,
+        0.920091,
+        0.852008
+      ],
       "evidence.year1_written_share": [
         0.937965,
         0.863014,
         0.799154
+      ],
+      "floor.pv.cash_savings": [
+        913656.439788,
+        996504.982326,
+        1071279.075494
+      ],
+      "floor.pv.net_value": [
+        927902.640662,
+        1045199.907104,
+        1374894.557168
+      ],
+      "floor.total.disposable_cash": [
+        1263848.13,
+        1352183.022,
+        1431951.102
+      ],
+      "floor.year1.disposable_cash": [
+        411082.71,
+        411082.71,
+        411082.71
+      ],
+      "floor.year1.gross_cash": [
+        483600.0,
+        483600.0,
+        483600.0
       ],
       "pv.annual_bonus": [
         0.0,

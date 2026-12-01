@@ -40,12 +40,34 @@ class Strict(BaseModel):
 
 class Compensation(Strict):
     monthly_base: Q = Field(description="Contractual monthly base salary before tax.")
-    months_per_year: float = Field(12, ge=12, le=24, description="12 + guaranteed extra months.")
+    months_per_year: float = Field(
+        12, ge=12, le=24,
+        description="12 + extra months the contract GUARANTEES. Extra months described as "
+        "performance or project bonuses, or paid 'according to company rules', belong in "
+        "performance_bonus_months instead, with their certainty.",
+    )
     performance_bonus_months: Q | None = Field(
-        None, description="Variable annual bonus expressed in months of base salary."
+        None, description="Variable annual bonus expressed in months of base salary. Its source "
+        "tag records the evidence (verified = in writing); its certainty is a separate field."
     )
     performance_bonus_amount: Q | None = Field(
         None, description="Variable annual bonus as an amount (alternative to months)."
+    )
+    performance_bonus_certainty: Literal["guaranteed", "target", "discretionary", "unknown"] = Field(
+        "unknown",
+        description="guaranteed = owed under the contract; target = a stated amount whose "
+        "payment depends on performance, project results or company rules; discretionary = "
+        "decided by the employer; unknown = not established. Written is not the same as "
+        "guaranteed: a written target is 'target'. Only 'guaranteed' counts in the floor.",
+    )
+    performance_bonus_conditions: str = Field(
+        "", description="Eligibility and payment conditions as stated (e.g. employed on the "
+        "payment date, rated at least 'meets'), or what is still unknown."
+    )
+    bonus_payment_delay_months: int = Field(
+        0, ge=0, le=12,
+        description="Months after the end of the performance (job) year in which the annual "
+        "bonus and extra months are paid; it decides the calendar year in which they are taxed.",
     )
     guaranteed_bonus: Q | None = Field(None, description="Fixed annual bonus amount.")
     signing_bonus: Q | None = None
