@@ -22,6 +22,12 @@ Ground rules:
 6. Longest acceptable non-compete, in months? -> `constraints: contract.noncompete_months max`
 7. Any other deal-breakers (agency/outsourced employment, long postings abroad, probation pay
    below 80%)? List each with the fact it refers to. -> `facts` + `constraints`
+   A constraint that only concerns some offers takes `when` (for example, only overseas fully
+   remote offers need lawful long-term remote work from mainland China, `fact.remote_legal_basis`,
+   and lawfully declared cross-border income, `fact.cross_border_tax_compliant`); for the other
+   offers it shows "n/a". Hard constraints are parameters for the current search and can be
+   changed; insufficient information is reported as "to verify", never as a pass or a fail. A
+   city without a built-in rule pack is estimated with national rates and flagged, not excluded.
    Red lines are separate from the employment-risk score: wage or bonus arrears
    (`fact.wage_arrears`), illegal employment practices (`fact.illegal_practices`), no written
    contract (`fact.written_contract`) and statutory violations in the stated terms
@@ -79,6 +85,8 @@ Ground rules:
     overtime (pointless meetings, face-time) as bad as? (e.g. 1.5) -> `workload_model.low_value_weight`.
     Above how many weekly hours does each extra hour hurt clearly more, and by what factor?
     (e.g. 55 h, 2x) -> `workload_model.overload_threshold` / `overload_multiplier`.
+    Night work from time-zone overlap (22:00-07:00 local time): how many daytime hours is one
+    night hour as bad as? -> `workload_model.night_hour_weight` (offers: `night_hours_per_week`).
     Keep sprints apart from chronic overload: `weekly_hours` is a normal week; sprint weeks and
     their hours are separate offer fields and count linearly by default
     (`sprint_overload_multiplier: 1`), so a crunch is not penalised twice.

@@ -76,6 +76,11 @@ constraints:                        # [Q3-Q7] non-compensatory screens
   - {metric: fact.wage_arrears, max: 0, label: "No record of wage or bonus arrears"}
   - {metric: fact.illegal_practices, max: 0, label: "No illegal employment practices"}
   - {metric: fact.written_contract, min: 1, label: "Written contract"}
+  # Conditional red lines: apply only where `when` is set (here: overseas fully remote offers).
+  # - {metric: fact.remote_legal_basis, min: 1, when: fact.overseas_full_remote,
+  #    label: "Lawful long-term remote work from mainland China"}
+  # - {metric: fact.cross_border_tax_compliant, min: 1, when: fact.overseas_full_remote,
+  #    label: "Cross-border income declared and taxed lawfully"}
   # - {metric: offer.city, in: [shanghai, hangzhou]}
 
 stress:
@@ -88,6 +93,7 @@ workload_model:                     # [Q11b] neutral values: 1.0 / null / 1.0
   overload_threshold: null          # weekly hours above which each hour counts extra
   overload_multiplier: 1.0
   sprint_overload_multiplier: 1.0   # 1 = sprint weeks count linearly (no chronic penalty)
+  night_hour_weight: 1.0            # weight of an hour worked 22:00-07:00 (time-zone overlap)
 
 robustness:
   horizons: [1, 3, 4, 5]            # extra horizons for the sensitivity table

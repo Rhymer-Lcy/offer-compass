@@ -18,6 +18,8 @@
 5. 每周总时间（实际工时 + 通勤 + 值班/出差折算）最多能接受多少小时？→ `constraints: workload.weekly_time max`
 6. 竞业限制最长能接受几个月？→ `constraints: contract.noncompete_months max`
 7. 还有哪些一票否决条件？（例如：劳务派遣/外包身份、长期驻外、试用期打折低于 80%）请逐条写出，并说明对应的事实字段。→ `facts` + `constraints`
+   - 只对部分 offer 适用的约束可加 `when`（例如海外全远程岗位才需核实“中国大陆居民合法长期远程工作的条件”`fact.remote_legal_basis` 与“跨境收入依法申报纳税”`fact.cross_border_tax_compliant`），其他 offer 显示“不适用”。
+   - 硬约束是当前求职阶段的参数，可随时调整；信息不足时报告标为“待核实”，不会直接判定通过或淘汰。尚无内置社保规则的城市按全国标准费率估算并标为“待核实”，不会因此被排除。
    - 红线与“就业风险”评分分开处理：欠薪或拖欠奖金（`fact.wage_arrears`）、违法用工（`fact.illegal_practices`）、没有书面合同（`fact.written_contract`）以及合同条款中的法定违规（`contract.statutory_violations`，由工具自动检出：试用期工资低于 80%、试用期超过法定上限、竞业限制超过 2 年、本地雇员不缴社保）都作为约束；就业风险系数再宽容也不会抵消它们。事实未核实时报告标为“待核实”。
 
 ## 第二轮：摆幅权重（最关键的一题）
@@ -62,6 +64,7 @@
     11b. 工时的负担并不相同：
     - 低效加班（无效会议、陪加班、拖延的流程）1 小时，相当于有效研发投入的几小时？（例如 1.5）→ `workload_model.low_value_weight`
     - 每周总时间超过多少小时后，你觉得每多 1 小时的痛苦明显加重？超过部分按几倍计？（例如 55 小时、2 倍）→ `workload_model.overload_threshold` / `overload_multiplier`
+    - 与海外团队的时区重叠导致的夜间工作（当地 22:00～07:00），1 小时相当于白天几小时？→ `workload_model.night_hour_weight`（offer 中填 `night_hours_per_week`）
     - 阶段性项目冲刺与常态化超负荷分开：offer 中 `weekly_hours` 填常态周工时，冲刺周数和冲刺周工时单独填写；冲刺周默认按线性计（`sprint_overload_multiplier: 1`），不再叠加常态超负荷惩罚。
 12. 对**非上市公司**的期权/股票，你认为最终能变成现金的比例是多少？请给悲观/中性/乐观三个数（例如 0 / 20% / 60%）。上市公司 RSU 呢？→ `valuation.equity_realization_private` / `equity_realization_listed`
 13. 未来 3～5 年你是否打算买房，或用公积金支付房租？公积金 1 元对你值多少现金（0～1）？个人养老账户和医保个人账户呢？→ `valuation.housing_fund` / `pension_account` / `medical_account`

@@ -11,7 +11,8 @@ id: offer-a
 name: "Company A - role"
 currency: CNY
 jurisdiction: cn
-city: shanghai                      # a rule-pack key; see `offer-compass rules`
+city: shanghai                      # rule-pack key (`offer-compass rules`); other cities are
+                                    # estimated with national rates and flagged to verify
 
 compensation:
   monthly_base: {value: 30000, source: verified}
@@ -52,6 +53,7 @@ benefits:
 workload:
   weekly_hours: {base: 50, low: 45, high: 60, source: estimate}
   low_value_hours_per_week: {base: 5, low: 2, high: 10, source: estimate}  # part of weekly_hours
+  night_hours_per_week: 0           # part of weekly_hours worked 22:00-07:00 local time
   sprint_weeks_per_year: 0          # time-limited project crunch, not counted in weekly_hours
   # sprint_weekly_hours: {base: 65, low: 60, high: 72, source: estimate}
   commute_minutes_one_way: 40
@@ -83,4 +85,6 @@ facts:                              # referenced by constraints as fact.<key>
   wage_arrears: false
   illegal_practices: false
   # overseas_full_remote: true
+  # remote_legal_basis: true        # lawful long-term remote work from mainland China
+  # cross_border_tax_compliant: true
 notes: ""
