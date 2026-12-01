@@ -173,6 +173,8 @@ class Evaluator:
             elif isinstance(val, bool):
                 m[f"fact.{k}"] = 1.0 if val else 0.0
         m["contract.noncompete_months"] = offer.contract.noncompete_months
+        m["contract.statutory_violations"] = float(
+            sum(1 for kind, _ in contract_checks(offer, self.rules) if kind == "violation"))
         if offer.contract.term_years is not None:
             m["contract.term_years"] = offer.contract.term_years
         return m, proj, stress
@@ -210,7 +212,8 @@ class Evaluator:
         for k, v in s.yearly_notes.items():
             yearly.setdefault(k, []).extend(v)
         plain = b.plain_notes + [n for n in s.plain_notes if n not in b.plain_notes]
-        notes = render_notes(plain, yearly) + contract_checks(offer, self.rules)
+        notes = render_notes(plain, yearly) + [
+            f"{kind}: {msg}" for kind, msg in contract_checks(offer, self.rules)]
         return OfferData(offer, numbers, texts, sources, projs, stresses, notes,
                          projs["base"].rules_used)
 
@@ -321,31 +324,39 @@ def _fmt(x: float) -> str:
     return f"{x:,.0f}" if abs(x) >= 100 else f"{x:,.2f}"
 
 
-def contract_checks(offer: Offer, rules: RuleBook) -> list[str]:
-    """Informational labour-law checks (China). Not legal advice."""
-    out: list[str] = []
+def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
+    """Labour-law checks for China offers, as (kind, message) with kind 'violation' (the terms
+    as stated breach a statutory rule) or 'warning' (something to clarify in writing). The
+    number of violations is the metric `contract.statutory_violations`. Not legal advice."""
+    out: list[tuple[str, str]] = []
     lab = rules.labour if offer.jurisdiction == "cn" else None
     if lab is None:
         return out
     c, comp = offer.contract, offer.compensation
+    if (offer.social_insurance.base == "none" and comp.income_type == "wages"
+            and offer.city is not None):
+        out.append(("violation", f"{offer.id}: a local wage employee without social insurance "
+                    "or housing fund contributions (employers must contribute)"))
     if comp.probation_months and comp.probation_pay_ratio < lab.probation_pay_floor:
-        out.append(f"{offer.id}: probation pay {comp.probation_pay_ratio:.0%} is below the "
-                   f"statutory floor of {lab.probation_pay_floor:.0%} of the agreed wage")
+        out.append(("violation", f"{offer.id}: probation pay {comp.probation_pay_ratio:.0%} is "
+                    f"below the statutory floor of {lab.probation_pay_floor:.0%} of the agreed "
+                    "wage"))
     if comp.probation_months and c.term_years is not None:
         limit = 0.0
         for term, months in sorted(((float(k), v) for k, v in lab.probation_max_months.items())):
             if c.term_years >= term:
                 limit = months
         if comp.probation_months > limit:
-            out.append(f"{offer.id}: probation of {comp.probation_months} months exceeds the "
-                       f"statutory maximum of {limit:g} for a {c.term_years:g}-year contract")
+            out.append(("violation", f"{offer.id}: probation of {comp.probation_months} months "
+                        f"exceeds the statutory maximum of {limit:g} for a {c.term_years:g}-year "
+                        "contract"))
     if c.noncompete_months > lab.noncompete_max_months:
-        out.append(f"{offer.id}: non-compete of {c.noncompete_months:g} months exceeds the "
-                   f"statutory maximum of {lab.noncompete_max_months:g}")
+        out.append(("violation", f"{offer.id}: non-compete of {c.noncompete_months:g} months "
+                    f"exceeds the statutory maximum of {lab.noncompete_max_months:g}"))
     if c.noncompete_months > 0 and c.noncompete_compensation_ratio is None:
-        out.append(f"{offer.id}: non-compete without stated compensation; the judicial default "
-                   f"is {lab.noncompete_default_compensation_ratio:.0%} of the average wage of "
-                   "the last 12 months - get the amount in writing")
+        out.append(("warning", f"{offer.id}: non-compete without stated compensation; the "
+                    f"judicial default is {lab.noncompete_default_compensation_ratio:.0%} of the "
+                    "average wage of the last 12 months - get the amount in writing"))
     return out
 
 

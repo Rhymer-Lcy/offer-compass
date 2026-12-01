@@ -438,6 +438,11 @@
         0.0,
         0.0
       ],
+      "contract.statutory_violations": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "contract.term_years": [
         3.0,
         3.0,
@@ -1305,6 +1310,11 @@
         12.0,
         12.0
       ],
+      "contract.statutory_violations": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "contract.term_years": [
         3.0,
         3.0,
@@ -2168,6 +2178,11 @@
     },
     "remote-overseas": {
       "contract.noncompete_months": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contract.statutory_violations": [
         0.0,
         0.0,
         0.0
@@ -3040,6 +3055,11 @@
     },
     "startup-hangzhou": {
       "contract.noncompete_months": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contract.statutory_violations": [
         0.0,
         0.0,
         0.0

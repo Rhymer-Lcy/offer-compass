@@ -1,0 +1,51 @@
+"""Statutory red lines are hard constraints, separate from the tolerant employment-risk score."""
+
+from conftest import make_offer, make_profile
+
+from offer_compass.evaluate import contract_checks, evaluate
+
+RED_LINES = [
+    {"metric": "contract.statutory_violations", "max": 0, "label": "No statutory violation"},
+    {"metric": "fact.wage_arrears", "max": 0, "label": "No wage arrears"},
+    {"metric": "fact.written_contract", "min": 1, "label": "Written contract"},
+]
+
+
+def kinds(offer, rules):
+    return sorted(k for k, _ in contract_checks(offer, rules))
+
+
+def test_violations_and_warnings_are_distinguished(rules):
+    assert kinds(make_offer(), rules) == []
+    bad = make_offer(compensation={"probation_months": 6, "probation_pay_ratio": 0.7},
+                     contract={"term_years": 1, "noncompete_months": 30})
+    # pay below 80%, 6 months for a 1-year contract, non-compete over 24 months, plus the
+    # missing non-compete compensation warning
+    assert kinds(bad, rules) == ["violation", "violation", "violation", "warning"]
+    ev = evaluate(make_profile(), [bad], rules)
+    assert ev.offers["a"].numbers["contract.statutory_violations"][1] == 3
+
+
+def test_local_employee_without_social_insurance_is_a_violation(rules):
+    local = make_offer(social_insurance={"base": "none"})
+    assert kinds(local, rules) == ["violation"]
+    contractor = make_offer(city=None, social_insurance={"base": "none"},
+                            compensation={"income_type": "service_fee"})
+    assert kinds(contractor, rules) == []
+
+
+def test_red_lines_exclude_regardless_of_score(rules):
+    good = make_offer(id="good", facts={"wage_arrears": False, "written_contract": True})
+    rich = make_offer(id="rich", compensation={"monthly_base": 60000},
+                      facts={"wage_arrears": True, "written_contract": True})
+    unclear = make_offer(id="unclear", compensation={"monthly_base": 30000})
+    ev = evaluate(make_profile(constraints=RED_LINES), [good, rich, unclear], rules)
+    by = {r.offer_id: r for r in ev.results}
+    assert by["rich"].excluded  # best pay, but a red line is crossed
+    assert [c.status for c in by["rich"].constraints] == ["pass", "fail", "pass"]
+    # missing facts are flagged for verification, not silently passed or failed
+    assert [c.status for c in by["unclear"].constraints] == ["pass", "unknown", "unknown"]
+    assert not by["unclear"].excluded
+    strict = [dict(c, strict=True) for c in RED_LINES]
+    ev = evaluate(make_profile(constraints=strict), [good, unclear], rules)
+    assert {r.offer_id for r in ev.results if r.excluded} == {"unclear"}
