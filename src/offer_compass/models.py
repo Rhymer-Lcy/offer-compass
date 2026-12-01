@@ -55,6 +55,11 @@ class Compensation(Strict):
     cash_allowances_monthly: Q | None = Field(
         None, description="Taxable cash allowances paid monthly (meal, transport, housing cash)."
     )
+    income_type: Literal["wages", "service_fee"] = Field(
+        "wages",
+        description="China: 'service_fee' (contractor pay, e.g. a foreign employer without a "
+        "local entity) enters comprehensive income at 80% and has no separate bonus taxation.",
+    )
 
     @model_validator(mode="after")
     def _one_bonus_form(self) -> Compensation:
@@ -64,10 +69,12 @@ class Compensation(Strict):
 
 
 class SocialInsurance(Strict):
-    base: Literal["full", "minimum"] | float = Field(
-        "full", description="Contribution base: full salary, the city minimum, or an amount."
+    base: Literal["full", "minimum", "none"] | float = Field(
+        "full",
+        description="Contribution base: full salary, the city minimum, an amount, or 'none' "
+        "(no employer contributions, e.g. a contractor or a foreign employer).",
     )
-    housing_fund_base: Literal["same", "full", "minimum"] | float = "same"
+    housing_fund_base: Literal["same", "full", "minimum", "none"] | float = "same"
     housing_fund_rate: float | None = Field(None, ge=0, le=0.12)
     housing_fund_employer_rate: float | None = Field(None, ge=0, le=0.12)
     enterprise_annuity_employer_rate: float = Field(0.0, ge=0, le=0.08)
@@ -141,6 +148,7 @@ class Workload(Strict):
 
 
 class LivingCosts(Strict):
+    currency: str | None = Field(None, description="Defaults to the offer currency.")
     rent_monthly: Q | None = None
     other_monthly: Q | None = Field(None, description="Food, transport and other living costs.")
     relocation_one_off: Q | None = None
@@ -182,11 +190,9 @@ class Offer(Strict):
 
     @model_validator(mode="after")
     def _jurisdiction(self) -> Offer:
-        if self.jurisdiction == "cn":
-            if not self.city:
-                raise ValueError("a 'cn' offer needs a city (a rule-pack key such as 'shanghai')")
-            if self.currency != "CNY":
-                raise ValueError("a 'cn' offer must be stated in CNY (equity may use another)")
+        if self.jurisdiction == "cn" and not self.city and self.social_insurance.base != "none":
+            raise ValueError("a 'cn' offer needs a city (a rule-pack key such as 'shanghai') "
+                             "unless social_insurance.base is 'none'")
         if self.jurisdiction == "flat" and self.flat_tax is None:
             raise ValueError("a 'flat' offer needs a flat_tax section")
         for group, subs in self.ratings.items():

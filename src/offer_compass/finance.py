@@ -221,31 +221,36 @@ def project(
     stress = months_limit is not None
     total_months = months_limit if stress else profile.horizon_years * 12
     n_years = math.ceil(total_months / 12)
-    to_base = fx_rate(profile, offer.currency, profile.base_currency)
+    # China rules are in CNY: a foreign-currency China offer is converted first.
+    calc_cur = "CNY" if offer.jurisdiction == "cn" else offer.currency
+    unit = fx_rate(profile, offer.currency, calc_cur)
+    to_base = fx_rate(profile, calc_cur, profile.base_currency)
     v = profile.valuation
 
-    base0 = pick(comp.monthly_base)
-    allowance = pick(comp.cash_allowances_monthly)
+    base0 = pick(comp.monthly_base) * unit
+    allowance = pick(comp.cash_allowances_monthly) * unit
     raise_ = pick(comp.annual_raise, default=0.0)
     perf_months = pick(comp.performance_bonus_months) if comp.performance_bonus_months else None
-    perf_amount = pick(comp.performance_bonus_amount) if comp.performance_bonus_amount else 0.0
-    guaranteed = pick(comp.guaranteed_bonus)
-    signing = pick(comp.signing_bonus)
+    perf_amount = (pick(comp.performance_bonus_amount) * unit
+                   if comp.performance_bonus_amount else 0.0)
+    guaranteed = pick(comp.guaranteed_bonus) * unit
+    signing = pick(comp.signing_bonus) * unit
     if stress and months_limit < comp.signing_bonus_clawback_months:
         signing = 0.0  # repaid
-    in_kind_annual = pick(offer.benefits.in_kind_monthly) * 12 + pick(offer.benefits.in_kind_annual)
-    monthly_living = pick(offer.living_costs.rent_monthly, benefit=False) + pick(
-        offer.living_costs.other_monthly, benefit=False
-    )
-    relocation = pick(offer.living_costs.relocation_one_off, benefit=False) - pick(
-        offer.living_costs.relocation_reimbursed
-    )
+    in_kind_annual = unit * (pick(offer.benefits.in_kind_monthly) * 12
+                             + pick(offer.benefits.in_kind_annual))
+    lc = offer.living_costs
+    lc_unit = fx_rate(profile, lc.currency or offer.currency, calc_cur)
+    monthly_living = lc_unit * (pick(lc.rent_monthly, benefit=False)
+                                + pick(lc.other_monthly, benefit=False))
+    relocation = lc_unit * (pick(lc.relocation_one_off, benefit=False)
+                            - pick(lc.relocation_reimbursed))
 
     eq = offer.equity
     eq_price = eq_real = 0.0
     if eq is not None:
         eq_price = pick(eq.price_per_unit) * fx_rate(profile, eq.currency or offer.currency,
-                                                     offer.currency)
+                                                     calc_cur)
         realization = eq.realization_factor or (
             v.equity_realization_listed if eq.listed else v.equity_realization_private
         )
@@ -277,54 +282,63 @@ def project(
         comp_taxable = 0.0
         if offer.jurisdiction == "cn":
             assert rules is not None
-            cv = _city(offer, rules, cal_year, notes, used)
             iit, warn = rules.iit_for(cal_year)
             notes.year(warn, cal_year)
             _add(used, f"individual income tax table from {iit.effective_from}")
-            wage_m = base_t + allowance
             si = offer.social_insurance
-            if si.base == "full":
-                si_raw = wage_m
-            elif si.base == "minimum":
-                si_raw = cv.si_base_min
+            si_base = 0.0
+            if si.base == "none":
+                y.employer_cost = y.gross_cash
+                _add(used, f"{offer.id}: no social insurance or housing fund contributions")
             else:
-                si_raw = float(si.base)
-            si_base = clamp(si_raw, cv.si_base_min, cv.si_base_max)
-            med_base = clamp(si_raw, cv.medical_base_min or cv.si_base_min,
-                             cv.medical_base_max or cv.si_base_max)
-            hf_policy = si.base if si.housing_fund_base == "same" else si.housing_fund_base
-            if hf_policy == "full":
-                hf_raw = wage_m
-            elif hf_policy == "minimum":
-                hf_raw = cv.hf_base_min
-            else:
-                hf_raw = float(hf_policy)
-            hf_base = clamp(hf_raw, cv.hf_base_min, cv.hf_base_max)
-            hf_rate = si.housing_fund_rate if si.housing_fund_rate is not None else cv.hf_rate_default
-            if not cv.hf_rate_min <= hf_rate <= cv.hf_rate_max:
-                _add(notes, f"{offer.id}: housing fund rate {hf_rate:.0%} outside the city range "
-                     f"{cv.hf_rate_min:.0%}-{cv.hf_rate_max:.0%}; clamped")
-                hf_rate = clamp(hf_rate, cv.hf_rate_min, cv.hf_rate_max)
-            hf_er_rate = (si.housing_fund_employer_rate
-                          if si.housing_fund_employer_rate is not None else hf_rate)
-            er = cv.employer_rates
-            ee = cv.employee_rates
-            y.employee_si = months * (
-                si_base * (ee.pension + ee.unemployment) + med_base * ee.medical
-                + cv.employee_fixed_monthly
-            )
-            y.employee_hf = months * hf_base * hf_rate
-            y.employee_annuity = months * si_base * si.enterprise_annuity_employee_rate
-            y.housing_fund = months * hf_base * (hf_rate + hf_er_rate)
-            y.enterprise_annuity = months * si_base * (
-                si.enterprise_annuity_employee_rate + si.enterprise_annuity_employer_rate
-            )
-            y.pension_account = months * si_base * ee.pension
-            y.medical_account = months * med_base * ee.medical
-            y.employer_cost = y.gross_cash + months * (
-                si_base * (er.pension + er.unemployment + er.injury) + med_base * er.medical
-                + hf_base * hf_er_rate + si_base * si.enterprise_annuity_employer_rate
-            )
+                cv = _city(offer, rules, cal_year, notes, used)
+                wage_m = base_t + allowance
+                if si.base == "full":
+                    si_raw = wage_m
+                elif si.base == "minimum":
+                    si_raw = cv.si_base_min
+                else:
+                    si_raw = float(si.base)
+                si_base = clamp(si_raw, cv.si_base_min, cv.si_base_max)
+                med_base = clamp(si_raw, cv.medical_base_min or cv.si_base_min,
+                                 cv.medical_base_max or cv.si_base_max)
+                hf_policy = si.base if si.housing_fund_base == "same" else si.housing_fund_base
+                if hf_policy == "full":
+                    hf_raw = wage_m
+                elif hf_policy == "minimum":
+                    hf_raw = cv.hf_base_min
+                elif hf_policy == "none":
+                    hf_raw = 0.0
+                else:
+                    hf_raw = float(hf_policy)
+                hf_base = 0.0 if hf_policy == "none" else clamp(hf_raw, cv.hf_base_min,
+                                                                 cv.hf_base_max)
+                hf_rate = (si.housing_fund_rate if si.housing_fund_rate is not None
+                           else cv.hf_rate_default)
+                if not cv.hf_rate_min <= hf_rate <= cv.hf_rate_max:
+                    _add(notes, f"{offer.id}: housing fund rate {hf_rate:.0%} outside the city range "
+                         f"{cv.hf_rate_min:.0%}-{cv.hf_rate_max:.0%}; clamped")
+                    hf_rate = clamp(hf_rate, cv.hf_rate_min, cv.hf_rate_max)
+                hf_er_rate = (si.housing_fund_employer_rate
+                              if si.housing_fund_employer_rate is not None else hf_rate)
+                er = cv.employer_rates
+                ee = cv.employee_rates
+                y.employee_si = months * (
+                    si_base * (ee.pension + ee.unemployment) + med_base * ee.medical
+                    + cv.employee_fixed_monthly
+                )
+                y.employee_hf = months * hf_base * hf_rate
+                y.employee_annuity = months * si_base * si.enterprise_annuity_employee_rate
+                y.housing_fund = months * hf_base * (hf_rate + hf_er_rate)
+                y.enterprise_annuity = months * si_base * (
+                    si.enterprise_annuity_employee_rate + si.enterprise_annuity_employer_rate
+                )
+                y.pension_account = months * si_base * ee.pension
+                y.medical_account = months * med_base * ee.medical
+                y.employer_cost = y.gross_cash + months * (
+                    si_base * (er.pension + er.unemployment + er.injury) + med_base * er.medical
+                    + hf_base * hf_er_rate + si_base * si.enterprise_annuity_employer_rate
+                )
 
             annuity_deductible = min(
                 y.employee_annuity, months * si_base * iit.annuity_employee_deductible_cap
@@ -335,32 +349,39 @@ def project(
                 + profile.tax.special_deductions_monthly * months
                 + profile.tax.other_deductions_annual * months / 12.0
             )
-            taxable = y.regular_wages + y.signing_bonus - deductions
-            combined = progressive(taxable + y.annual_bonus, iit.annual_brackets)
-            bonus_pol = iit.policies.get("annual_bonus_separate")
-            y.income_tax, y.bonus_method, comp_taxable = combined, "combined", taxable + y.annual_bonus
-            if y.annual_bonus > 0 and bonus_pol is not None and bonus_pol.monthly_brackets:
-                active = bonus_pol.active(cal_year)
-                if not active and profile.tax.assume_expiring_policies_extended:
-                    active = True
-                    notes.year("{years}: assumed the separate annual-bonus taxation is "
-                               f"extended beyond {bonus_pol.effective_to}", cal_year)
-                elif not active:
-                    notes.year("{years}: separate annual-bonus taxation expired on "
-                               f"{bonus_pol.effective_to}; bonus taxed with comprehensive income",
-                               cal_year)
-                if active:
-                    separate = progressive(taxable, iit.annual_brackets) + bonus_separate_tax(
-                        y.annual_bonus, bonus_pol.monthly_brackets)
-                    if separate < combined:
-                        y.income_tax, y.bonus_method, comp_taxable = separate, "separate", taxable
-                        if isinstance(pick.scenario, str) and pick.scenario == "base":
-                            notch = bonus_notch(y.annual_bonus, bonus_pol.monthly_brackets)
-                            if notch:
-                                _add(notes, f"{offer.id} year {t}: bonus {y.annual_bonus:,.0f} "
-                                     f"is just above the {notch[0]:,.0f} separate-taxation "
-                                     f"threshold; it nets {notch[1]:,.0f} less than a bonus "
-                                     "at the threshold")
+            if comp.income_type == "service_fee":
+                # Service fees enter comprehensive income at 80%; no separate bonus taxation.
+                taxable = 0.8 * y.gross_cash - deductions
+                y.income_tax = progressive(taxable, iit.annual_brackets)
+                y.bonus_method, comp_taxable = "service fee", taxable
+                _add(used, f"{offer.id}: taxed as service fees (80% of income counted)")
+            else:
+                taxable = y.regular_wages + y.signing_bonus - deductions
+                combined = progressive(taxable + y.annual_bonus, iit.annual_brackets)
+                bonus_pol = iit.policies.get("annual_bonus_separate")
+                y.income_tax, y.bonus_method, comp_taxable = combined, "combined", taxable + y.annual_bonus
+                if y.annual_bonus > 0 and bonus_pol is not None and bonus_pol.monthly_brackets:
+                    active = bonus_pol.active(cal_year)
+                    if not active and profile.tax.assume_expiring_policies_extended:
+                        active = True
+                        notes.year("{years}: assumed the separate annual-bonus taxation is "
+                                   f"extended beyond {bonus_pol.effective_to}", cal_year)
+                    elif not active:
+                        notes.year("{years}: separate annual-bonus taxation expired on "
+                                   f"{bonus_pol.effective_to}; bonus taxed with comprehensive income",
+                                   cal_year)
+                    if active:
+                        separate = progressive(taxable, iit.annual_brackets) + bonus_separate_tax(
+                            y.annual_bonus, bonus_pol.monthly_brackets)
+                        if separate < combined:
+                            y.income_tax, y.bonus_method, comp_taxable = separate, "separate", taxable
+                            if isinstance(pick.scenario, str) and pick.scenario == "base":
+                                notch = bonus_notch(y.annual_bonus, bonus_pol.monthly_brackets)
+                                if notch:
+                                    _add(notes, f"{offer.id} year {t}: bonus {y.annual_bonus:,.0f} "
+                                         f"is just above the {notch[0]:,.0f} separate-taxation "
+                                         f"threshold; it nets {notch[1]:,.0f} less than a bonus "
+                                         "at the threshold")
         else:
             ft = offer.flat_tax
             assert ft is not None
@@ -391,7 +412,13 @@ def project(
         # ---------------- stress: severance and job-search gap after the last month
         if stress and t == n_years:
             y.living_costs += monthly_living * profile.stress.gap_months
-            if profile.stress.severance == "statutory" and offer.jurisdiction == "cn":
+            no_contract = (offer.social_insurance.base == "none"
+                           or comp.income_type == "service_fee" or offer.city is None)
+            if profile.stress.severance == "statutory" and offer.jurisdiction == "cn" \
+                    and no_contract:
+                _add(notes, f"{offer.id}: stress test assumes no statutory severance (no local "
+                     "labour contract with social insurance)")
+            elif profile.stress.severance == "statutory" and offer.jurisdiction == "cn":
                 assert rules is not None and rules.labour is not None
                 cv = _city(offer, rules, cal_year, notes, used)
                 monthly_wage = (y.regular_wages + y.annual_bonus) / months

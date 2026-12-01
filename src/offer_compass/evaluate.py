@@ -189,7 +189,7 @@ class Evaluator:
             stresses[s] = stress
         keys = set(per["base"])
         numbers = {k: (per["pessimistic"][k], per["base"][k], per["optimistic"][k]) for k in keys}
-        texts = {"offer.city": offer.city or "", "offer.jurisdiction": offer.jurisdiction,
+        texts = {"offer.city": offer.city or "none", "offer.jurisdiction": offer.jurisdiction,
                  "offer.currency": offer.currency}
         for k, val in offer.facts.items():
             if isinstance(val, str):
