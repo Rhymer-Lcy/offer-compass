@@ -395,13 +395,16 @@ def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
             out.append(("violation", f"{offer.id}: probation of {comp.probation_months} months "
                         f"exceeds the statutory maximum of {limit:g} for a {c.term_years:g}-year "
                         "contract"))
-    if comp.probation_months and c.term_years is None:
-        need = min((float(k) for k, v in lab.probation_max_months.items()
-                    if v >= comp.probation_months), default=None)
+    absolute = max(lab.probation_max_months.values())
+    if comp.probation_months > absolute and c.term_years is None:
+        out.append(("violation", f"{offer.id}: probation of {comp.probation_months} months "
+                    f"exceeds the statutory maximum of {absolute:g} for any contract term"))
+    elif comp.probation_months and c.term_years is None:
+        need = min(float(k) for k, v in lab.probation_max_months.items()
+                   if v >= comp.probation_months)
         out.append(("warning", f"{offer.id}: probation of {comp.probation_months} months but no "
-                    "contract term stated; it is lawful only with a fixed term of at least "
-                    + (f"{need:g} years or an open-ended contract" if need is not None
-                       else "the longest term") + " - confirm the term"))
+                    f"contract term stated; it is lawful only with a fixed term of at least "
+                    f"{need:g} years or an open-ended contract - confirm the term"))
     nc = c.noncompete_months or 0.0
     if nc > lab.noncompete_max_months:
         out.append(("violation", f"{offer.id}: non-compete of {c.noncompete_months:g} months "

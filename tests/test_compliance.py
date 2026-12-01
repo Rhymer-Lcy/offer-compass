@@ -106,3 +106,11 @@ def test_unstated_noncompete_is_to_verify_not_pass(rules):
                   rules, robustness=False)
     status = {r.offer_id: r.constraints[0].status for r in ev.results}
     assert status == {"silent": "unknown", "none": "pass"}
+
+
+def test_probation_beyond_any_term_is_a_violation_even_without_a_term(rules):
+    # Review finding F09: seven months exceeds the six-month maximum for every contract term.
+    o = make_offer(compensation={"monthly_base": 20000, "probation_months": 7})
+    assert contract_checks(o, rules) == [
+        ("violation", "a: probation of 7 months exceeds the statutory maximum of 6 for any "
+         "contract term")]
