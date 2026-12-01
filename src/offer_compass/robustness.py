@@ -91,11 +91,11 @@ def weight_breakeven(ev: Evaluator, eligible: list[OfferResult]) -> list[dict]:
 def _point_with_cash(ev: Evaluator, evaluation: Evaluation, offer_id: str, extra: float,
                      need_stress: bool) -> float:
     offer = evaluation.offers[offer_id].offer
-    vals = []
+    ms = []
     for s in SCENARIOS:
         m, _, _ = ev.metrics(offer, Picker(s), extra_annual_cash=extra, with_stress=need_stress)
-        vals.append(ev.criterion_values(m))
-    _, totals = ev.score_scenarios(vals)
+        ms.append(m)
+    _, totals = ev.score_scenarios(ms, evaluation.offers[offer_id].rating_sources)
     return totals[3]
 
 

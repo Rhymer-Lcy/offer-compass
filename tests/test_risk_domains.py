@@ -24,7 +24,24 @@ def test_risk_domains(rules):
 
 def test_negative_domain_coefficient_is_noted_and_leans_optimistic(rules):
     prof = make_profile(risk_attitude={"pessimism": 0.0, "by_domain": {"technical": -0.5}})
-    ev = evaluate(prof, [make_offer()], rules)
+    estimated = make_offer(ratings={"career": {"learning": [2, 4], "team_quality": [2, 4]}})
+    ev = evaluate(prof, [estimated], rules)
     c = ev.results[0].criteria["career"]
     assert c.point == pytest.approx(c.mid + 0.5 * (c.hi - c.mid))
     assert any("negative pessimism" in n for n in ev.notes)
+
+
+def test_missing_information_is_never_rewarded(rules):
+    """An upside-seeking technical coefficient must not make an unrated offer beat a rated
+    one: opacity is not exploration value."""
+    prof = make_profile(risk_attitude={"pessimism": 0.3, "by_domain": {"technical": -0.5}})
+    rated = make_offer(id="rated", ratings={"career": {"learning": 3, "team_quality": 3}})
+    unrated = make_offer(id="unrated")  # both career sub-criteria unknown: range 1..5, base 3
+    ev = evaluate(prof, [rated, unrated], rules)
+    by = {r.offer_id: r.criteria["career"] for r in ev.results}
+    assert by["unrated"].point == pytest.approx(by["rated"].point) == pytest.approx(50)
+    # a genuine estimated range still gets the upside treatment
+    ranged = make_offer(id="ranged", ratings={"career": {"learning": [3, 5],
+                                                         "team_quality": [3, 5]}})
+    c = evaluate(prof, [ranged], rules).results[0].criteria["career"]
+    assert c.point == pytest.approx(c.mid + 0.5 * (c.hi - c.mid))

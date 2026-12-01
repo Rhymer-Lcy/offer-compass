@@ -273,16 +273,35 @@ class Evaluator:
         lam = self.pessimism if lam is None else lam
         return mid - lam * (mid - lo) if lam >= 0 else mid + (-lam) * (hi - mid)
 
-    def score_scenarios(self, vals: list[dict[str, float]]):
-        """Criterion values for (pessimistic, base, optimistic) -> per-criterion
-        (lo, mid, hi, point) and weighted totals (lo, mid, hi, point). Each criterion applies
-        the pessimism of its own risk domain; the total point is the weighted sum of points."""
+    def score_scenarios(self, metrics: list[dict[str, float]],
+                        sources: dict[str, Source] | None = None):
+        """Metrics for (pessimistic, base, optimistic) -> per-criterion (lo, mid, hi, point)
+        and weighted totals (lo, mid, hi, point). Each criterion applies the pessimism of its
+        own risk domain; the total point is the weighted sum of points.
+
+        Missing information is never rewarded: in a rated criterion whose coefficient is
+        negative (upside-seeking), each sub-criterion is scored separately and an unrated one
+        (source 'unknown') uses a coefficient floored at 0, so a less transparent offer cannot
+        score higher merely because its range is wider."""
+        vals = [self.criterion_values(m) for m in metrics]
         per = {}
-        for key in self.profile.criteria:
+        for key, c in self.profile.criteria.items():
             trio = [v[key] for v in vals]
             lo, hi = min(trio), max(trio)
             mid = min(max(vals[1][key], lo), hi)
-            per[key] = (lo, mid, hi, self.point(lo, mid, hi, self.lambdas[key]))
+            lam = self.lambdas[key]
+            if lam < 0 and c.metric is None:
+                total = sum(c.sub.values())
+                pt = 0.0
+                for sub, w in c.sub.items():
+                    r = [(m[f"rating.{key}.{sub}"] - 1.0) / 4.0 * 100.0 for m in metrics]
+                    s_lo, s_hi = min(r), max(r)
+                    s_mid = min(max(r[1], s_lo), s_hi)
+                    unknown = (sources or {}).get(f"{key}.{sub}") == Source.UNKNOWN
+                    pt += w / total * self.point(s_lo, s_mid, s_hi, 0.0 if unknown else lam)
+            else:
+                pt = self.point(lo, mid, hi, lam)
+            per[key] = (lo, mid, hi, pt)
         w = self.weights
         totals = tuple(sum(w[k] * per[k][i] for k in per) for i in range(4))
         return per, totals
@@ -410,8 +429,8 @@ def evaluate(profile: Profile, offers: list[Offer], rules: RuleBook | None = Non
     results = []
     for oid, d in data.items():
         per = {s: {k: v[i] for k, v in d.numbers.items()} for i, s in enumerate(SCENARIOS)}
-        vals = {s: ev.criterion_values(per[s]) for s in SCENARIOS}
-        scored, (lo_t, mid_t, hi_t, point_t) = ev.score_scenarios([vals[s] for s in SCENARIOS])
+        scored, (lo_t, mid_t, hi_t, point_t) = ev.score_scenarios(
+            [per[s] for s in SCENARIOS], d.rating_sources)
         crits = {}
         for key, c in profile.criteria.items():
             lo, mid, hi, pt = scored[key]
