@@ -430,6 +430,19 @@ applied only while in force unless the profile assumes extension. See [rules.md]
   stress-test exit, no other income is assumed for the rest of that year unless entered.
 - Contribution bases follow the contractual wage; real bases are often the previous year's
   average wage. Use `social_insurance.base` to state what the employer actually declares.
+- One city rule version applies to a whole job year (the version in force on 1 July of the
+  calendar year in which the job year starts). Contribution years usually run July to June and
+  some bases (Shenzhen medical, Jiangsu) follow the calendar year, so a job year that straddles
+  a change uses one set of bases for all its months.
+- Scenario ends are representative extremes. They are exact over the variable-bonus range
+  (separate-taxation thresholds searched at fen precision) but are not proven global bounds:
+  joint interior points (a guaranteed extra month crossing a threshold as the salary varies)
+  are not searched.
+- Monte Carlo first-rank shares describe stability under the stated ranges with independent
+  offer-specific inputs and shared common inputs (exchange rates, personal valuation factors);
+  within-offer correlation (bonus pool, raise and equity moving together) is not modelled.
+- The floor without non-guaranteed bonuses is labelled contractual only when every guaranteed
+  component is verified in writing; it says nothing about enforceability beyond that.
 - The basic pension benefit formula (which rewards years and base) is not modelled; only the
   personal-account part counts, at your factor.
 - Shanghai's voluntary supplementary housing fund, local supplementary medical schemes, and
