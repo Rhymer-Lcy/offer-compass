@@ -52,6 +52,8 @@ benefits:
 workload:
   weekly_hours: {base: 50, low: 45, high: 60, source: estimate}
   low_value_hours_per_week: {base: 5, low: 2, high: 10, source: estimate}  # part of weekly_hours
+  sprint_weeks_per_year: 0          # time-limited project crunch, not counted in weekly_hours
+  # sprint_weekly_hours: {base: 65, low: 60, high: 72, source: estimate}
   commute_minutes_one_way: 40
   office_days_per_week: 5
   extra_hours_per_week: 0           # on-call / travel burden as hours per week
@@ -76,5 +78,9 @@ ratings:                            # 1-5 against the rubrics; ranges allowed; o
   security: {}
   lifestyle: {location_fit: 4}
 
-facts: {}                           # e.g. {remote_days: 2, overseas_full_remote: true}
+facts:                              # referenced by constraints as fact.<key>
+  written_contract: true            # red-line facts: verify before accepting
+  wage_arrears: false
+  illegal_practices: false
+  # overseas_full_remote: true
 notes: ""

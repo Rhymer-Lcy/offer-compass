@@ -22,6 +22,12 @@ Ground rules:
 6. Longest acceptable non-compete, in months? -> `constraints: contract.noncompete_months max`
 7. Any other deal-breakers (agency/outsourced employment, long postings abroad, probation pay
    below 80%)? List each with the fact it refers to. -> `facts` + `constraints`
+   Red lines are separate from the employment-risk score: wage or bonus arrears
+   (`fact.wage_arrears`), illegal employment practices (`fact.illegal_practices`), no written
+   contract (`fact.written_contract`) and statutory violations in the stated terms
+   (`contract.statutory_violations`, detected automatically: probation pay below 80%, probation
+   over the legal maximum, non-compete over 2 years, a local employee without social insurance)
+   are constraints; no tolerance for employment risk offsets them. Unverified facts are flagged.
 
 ## Round 2: swing weights (the most important question)
 
@@ -61,14 +67,21 @@ Ground rules:
     negative = favour upside): financial risk (pay, bonus, equity realization) -> `by_domain.financial`;
     technical exploration risk (frontier R&D direction, learning payoff) -> `by_domain.technical`;
     employment risk (company stability, contract protection, layoffs) -> `by_domain.employment`.
-    Domains left out use the coefficient from question 10.
+    Domains left out use the coefficient from question 10. The coefficients handle uncertainty
+    in estimated ranges only. Express a preference for frontier work through the "exploration
+    value" rating and its weight: a negative coefficient makes wider ranges score higher, so the
+    tool never scores an unrated (unknown) sub-criterion at its optimistic end. Management
+    uncertainty can be moved to the employment domain with `risk_domain: employment`.
 11. To work 5 fewer hours per week, how much annual take-home pay would you give up at most?
     (Used to check the weights from question 8.) -> `checks.hours_tradeoff_annual` (the amount / 5)
 
     11b. Not all hours weigh the same. How many productive R&D hours is one hour of low-value
     overtime (pointless meetings, face-time) as bad as? (e.g. 1.5) -> `workload_model.low_value_weight`.
     Above how many weekly hours does each extra hour hurt clearly more, and by what factor?
-    (e.g. 55 h, 2x) -> `workload_model.overload_threshold` / `overload_multiplier`
+    (e.g. 55 h, 2x) -> `workload_model.overload_threshold` / `overload_multiplier`.
+    Keep sprints apart from chronic overload: `weekly_hours` is a normal week; sprint weeks and
+    their hours are separate offer fields and count linearly by default
+    (`sprint_overload_multiplier: 1`), so a crunch is not penalised twice.
 12. What share of the paper value of **private-company** options/shares do you expect to turn into
     cash? Give pessimistic / neutral / optimistic (e.g. 0 / 20% / 60%). And listed-company RSUs?
     -> `valuation.equity_realization_private` / `equity_realization_listed`
