@@ -310,6 +310,19 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                  "The leader changes with the horizon: the decision depends on how long you "
                  "expect to stay.")
         L.append("")
+    rr = rb.get("rank_reversal")
+    if rr is not None:
+        scales = ", ".join(rr["local"])
+        if rr["flips"]:
+            L.append(f"Rank reversal check (local scales: {scales}): removing one offer reorders "
+                     "others: " + "; ".join(
+                         f"without `{f['removed']}`, `{f['pair'][1]}` moves ahead of "
+                         f"`{f['pair'][0]}`" for f in rr["flips"])
+                     + ". Fixed anchors in the profile remove this dependence.")
+        else:
+            L.append(f"Rank reversal check (local scales: {scales}): removing any single offer "
+                     "leaves the order of the others unchanged.")
+        L.append("")
     to = rb.get("tradeoffs") or {}
     if to.get("per_weekly_hour_per_year"):
         L.append(f"Implied trade-off: under these weights and scales, one fewer hour per week is "

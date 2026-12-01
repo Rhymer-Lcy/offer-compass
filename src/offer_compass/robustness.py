@@ -34,7 +34,34 @@ def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
         out["monte_carlo"] = monte_carlo(ev, evaluation, eligible)
     if ev.profile.robustness.horizons:
         out["horizons"] = horizon_sensitivity(ev, evaluation)
+    local = any(a.local for a in ev.anchors.values())
+    if local and len(eligible) >= 2 and len(evaluation.results) >= 3:
+        out["rank_reversal"] = rank_reversal(ev, evaluation)
     return out
+
+
+def rank_reversal(ev: Evaluator, evaluation: Evaluation) -> dict:
+    """Leave-one-out check for local scales. A local anchor is the range spanned by the offers,
+    so adding or removing an offer can reorder the others (rank reversal, a known property of
+    normalisation by the observed range). Remove each offer in turn and list the pairs of
+    remaining eligible offers whose order flips."""
+    from .evaluate import evaluate
+
+    order = [r.offer_id for r in evaluation.results if not r.excluded]
+    offers = [d.offer for d in evaluation.offers.values()]
+    prof = ev.profile.model_copy(deep=True)
+    prof.robustness.samples = 0
+    prof.robustness.horizons = []
+    flips = []
+    for drop in sorted(evaluation.offers):
+        alt = evaluate(prof, [o for o in offers if o.id != drop], ev.rules, robustness=False)
+        pos = {r.offer_id: i for i, r in enumerate(x for x in alt.results if not x.excluded)}
+        rest = [o for o in order if o != drop and o in pos]
+        for i, a in enumerate(rest):
+            for b in rest[i + 1:]:
+                if pos[a] > pos[b]:
+                    flips.append({"removed": drop, "pair": [a, b]})
+    return {"local": sorted(k for k, a in ev.anchors.items() if a.local), "flips": flips}
 
 
 def annuity(p: Profile, years: int) -> float:

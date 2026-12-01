@@ -143,6 +143,8 @@ Horizon sensitivity (base 3 years; local scales re-derived for each horizon, so 
 
 The leader is the same at every horizon.
 
+Rank reversal check (local scales: financial): removing any single offer leaves the order of the others unchanged.
+
 Implied trade-off: under these weights and scales, one fewer hour per week is worth about 5,996 per year.
 You stated 6,000; the implied value is 1.00 times that, consistent (within a factor of two).
 

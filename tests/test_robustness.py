@@ -97,3 +97,30 @@ def test_pv_tradeoff_converts_to_per_year(rules):
     prof = make_profile(criteria=crit, horizon_years=3, discount_rate=0.0)
     t = evaluate(prof, offers(), rules).robustness["tradeoffs"]
     assert t["per_weekly_hour_per_year"] == pytest.approx(0.5 * 300000 / 30 / 3)
+
+
+def test_rank_reversal_is_detected_with_local_scales(rules):
+    # Two criteria on local scales: removing an offer changes a range, hence the exchange
+    # rate between money and hours for the remaining two. Each reported flip is re-checked.
+    prof = make_profile(criteria={"financial": {"swing": 100}, "workload": {"swing": 100},
+                                  "career": {"swing": 0, "sub": {"learning": 1}}})
+    a = make_offer(id="a", compensation={"monthly_base": 30000}, workload={"weekly_hours": 50})
+    b = make_offer(id="b", compensation={"monthly_base": 25000}, workload={"weekly_hours": 45})
+    c = make_offer(id="c", compensation={"monthly_base": 24000}, workload={"weekly_hours": 30})
+    ev = evaluate(prof, [a, b, c], rules)
+    rr = ev.robustness["rank_reversal"]
+    assert set(rr["local"]) == {"financial", "workload"}
+    assert rr["flips"]
+    full = [r.offer_id for r in ev.results]
+    for f in rr["flips"]:
+        x, y = f["pair"]
+        assert full.index(x) < full.index(y)
+        alt = evaluate(prof, [o for o in (a, b, c) if o.id != f["removed"]], rules,
+                       robustness=False)
+        order = [r.offer_id for r in alt.results]
+        assert order.index(y) < order.index(x)
+    fixed = make_profile(criteria={
+        "financial": {"swing": 100, "worst": 200000, "best": 400000},
+        "workload": {"swing": 100, "worst": 60, "best": 30},
+        "career": {"swing": 0, "sub": {"learning": 1}}})
+    assert "rank_reversal" not in evaluate(fixed, [a, b, c], rules).robustness

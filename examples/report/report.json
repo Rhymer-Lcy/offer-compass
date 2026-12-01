@@ -4637,6 +4637,12 @@
         "5": "remote-overseas"
       },
       "stable": true
+    },
+    "rank_reversal": {
+      "local": [
+        "financial"
+      ],
+      "flips": []
     }
   },
   "notes": [

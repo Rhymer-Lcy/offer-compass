@@ -274,6 +274,12 @@ fitted utility function.
   exchange rate they encode does not drift with the horizon; without this, a longer horizon
   would silently give money more weight. Offers with steep raises or back-loaded
   vesting typically gain with longer horizons.
+- **Rank reversal.** A local scale is normalised by the range of the offers being compared, so
+  the relative order of two offers can depend on a third one (the rank-reversal property of
+  range normalisation discussed in the MCDA literature, e.g. Belton and Stewart 2002). When any
+  scale is local, the evaluation is repeated with each offer removed in turn and every pair of
+  remaining eligible offers whose order flips is reported. Fixed anchors make the score of each
+  offer independent of the others, so no reversal can occur.
 - **Monte Carlo.** Seeded. Three modes: inputs sampled independently from triangular
   distributions on their ranges; weights perturbed from a Dirichlet distribution with mean equal
   to your weights and concentration `kappa` (default 40); both. Reported: the share of samples in
