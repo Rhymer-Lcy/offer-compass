@@ -395,15 +395,23 @@ def project(
             annuity_deductible = min(
                 y.employee_annuity, months * si_base * iit.annuity_employee_deductible_cap
             )
-            pre_tax = y.employee_si + y.employee_hf + annuity_deductible
-            if comp.income_type == "service_fee":
-                # Service fees enter comprehensive income at 80%; no separate bonus taxation.
-                income, sign_in, bonus = 0.8 * y.gross_cash - pre_tax, 0.8 * y.signing_bonus, 0.0
+            # Month-by-month comprehensive income, so that probation months, the sign-on and
+            # the bonus land in the calendar year in which they are actually paid.
+            pre_tax_month = (y.employee_si + y.employee_hf + annuity_deductible) / months
+            fee = comp.income_type == "service_fee"
+            share = 0.8 if fee else 1.0  # service fees enter comprehensive income at 80%
+            first = 12 * (t - 1)
+            monthly = []
+            for j in range(months):
+                ratio = comp.probation_pay_ratio if first + j < comp.probation_months else 1.0
+                pay = base_t * ratio + allowance + (y.signing_bonus if j == 0 else 0.0)
+                if fee:  # no separate bonus taxation: the bonus is ordinary fee income
+                    pay += y.annual_bonus if j == months - 1 else 0.0
+                monthly.append(share * pay - pre_tax_month)
+            if fee:
                 _add(used, f"{offer.id}: taxed as service fees (80% of income counted)")
-            else:
-                income = y.regular_wages + y.signing_bonus - pre_tax
-                sign_in, bonus = y.signing_bonus, y.annual_bonus
-            pieces.append(_Piece(t, _segments(profile, t, months), income, sign_in, bonus))
+            pieces.append(_Piece(t, first, monthly, 0.0 if fee else y.annual_bonus,
+                                 first + months - 1))
         else:
             ft = offer.flat_tax
             assert ft is not None
@@ -484,21 +492,17 @@ def project(
 
 @dataclass
 class _Piece:
-    """One job year's comprehensive income for China tax purposes."""
+    """One job year's comprehensive income for China tax purposes, month by month."""
 
     t: int
-    segments: list[tuple[int, int]]  # (calendar year, months of this job year in it)
-    income: float  # after employee contributions, before personal deductions
-    sign_in: float  # part of `income` received in the first month (sign-on bonus)
-    bonus: float  # annual bonus, paid in the last month of the job year
+    first_month: int  # index of the job year's first month, counted from the start date
+    monthly: list[float]  # income per month after employee contributions, before deductions
+    bonus: float  # annual bonus eligible for separate taxation
+    bonus_month: int  # month index (from the start date) in which the bonus is paid
 
 
-def _segments(profile: Profile, t: int, months: int) -> list[tuple[int, int]]:
-    out: dict[int, int] = {}
-    for k in range(12 * (t - 1), 12 * (t - 1) + months):
-        cal = profile.start_year + (profile.start_month - 1 + k) // 12
-        out[cal] = out.get(cal, 0) + 1
-    return list(out.items())
+def _calendar_year(profile: Profile, month_index: int) -> int:
+    return profile.start_year + (profile.start_month - 1 + month_index) // 12
 
 
 def _settle_china_tax(offer: Offer, profile: Profile, rules: RuleBook, pick: Picker,
@@ -514,14 +518,16 @@ def _settle_china_tax(offer: Offer, profile: Profile, rules: RuleBook, pick: Pic
     the rest is shared among the job years in c in proportion to their income. Returns the
     comprehensive taxable income of the calendar year in which each job year ends."""
     tp = profile.tax
-    by_cal: dict[int, list[list[float]]] = {}
+    cells: dict[int, dict[int, list[float]]] = {}
     for pc in pieces:
-        months = sum(n for _, n in pc.segments)
-        spread = pc.income - pc.sign_in
-        for i, (cal, n) in enumerate(pc.segments):
-            inc = spread * n / months + (pc.sign_in if i == 0 else 0.0)
-            bonus = pc.bonus if i == len(pc.segments) - 1 else 0.0
-            by_cal.setdefault(cal, []).append([pc.t, inc, bonus])
+        for j, inc in enumerate(pc.monthly):
+            cal = _calendar_year(profile, pc.first_month + j)
+            cells.setdefault(cal, {}).setdefault(pc.t, [0.0, 0.0])[0] += inc
+        if pc.bonus > 0:
+            cal = _calendar_year(profile, pc.bonus_month)
+            cells.setdefault(cal, {}).setdefault(pc.t, [0.0, 0.0])[1] += pc.bonus
+    by_cal = {cal: [[t, inc, b] for t, (inc, b) in sorted(per.items())]
+              for cal, per in cells.items()}
     tax = dict.fromkeys((pc.t for pc in pieces), 0.0)
     method: dict[int, str] = {}
     comp_taxable: dict[int, float] = {}

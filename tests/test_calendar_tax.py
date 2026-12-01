@@ -72,3 +72,14 @@ def test_special_deductions_count_twelve_months_per_calendar_year(rules):
     p = make_profile(start_month=7, tax={"special_deductions_monthly": 1000})
     tax_2026_share = (0.2 * (240000 - 72000) - 16920) / 2
     assert year1_tax(offer(), p, rules) == pytest.approx(2280 + tax_2026_share)
+
+
+def test_probation_months_fall_in_their_own_calendar_year(rules):
+    # Review finding F03: July start, 40,000 a month, six months at 80%, exit after 12 months.
+    # 2027: 6 x 32,000 = 192,000 -> T(132,000) = 10,680; 2028: 240,000 -> T(180,000) = 19,080.
+    o = make_offer(city=None, social_insurance={"base": "none"},
+                   compensation={"monthly_base": 40000, "probation_months": 6,
+                                 "probation_pay_ratio": 0.8})
+    p = make_profile(start_year=2027, start_month=7)
+    stress = project(o, p, rules, BASE, months_limit=12)
+    assert stress.years[0].income_tax == pytest.approx(10680 + 19080)
