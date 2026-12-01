@@ -117,6 +117,13 @@ convex penalty: beyond the threshold, each hour of sustained overwork costs more
 parameters (1, none, 1) burden equals weekly time. `workload.effective_hours` reports the
 productive part separately.
 
+Time-limited project sprints are kept apart from chronic overload, so a crunch is not penalised
+twice. `weekly_hours` describes a normal week; an offer may add `sprint_weeks_per_year` at
+`sprint_weekly_hours`. The burden is the week-weighted average of a normal-week burden (with
+the chronic overload multiplier) and a sprint-week burden (with `sprint_overload_multiplier`,
+1 by default, i.e. sprint hours count once and linearly). `workload.average_weekly_time` and
+`workload.sprint_weekly_time` report the time side; annual hours use the average.
+
 ## 5. Metrics
 
 Every projection produces `year<t>.<item>`, `total.<item>` and `pv.<item>` for each bucket, plus
@@ -133,6 +140,14 @@ pay should buy back a deal-breaker. For a range `[lo, hi]`: **pass** if the whol
 the bound, **fail** if none of it does, **uncertain** otherwise, **unknown** if the metric is
 missing. Failing offers are excluded from the ranking (still shown); uncertain ones are flagged,
 or excluded when the constraint is `strict`.
+
+Red lines are constraints, never criteria, so a tolerant employment-risk coefficient cannot
+offset them. `contract.statutory_violations` counts terms that breach Chinese labour law as
+stated (probation pay below 80% of the agreed wage, probation longer than the statutory maximum
+for the contract term, a non-compete over 24 months, a local wage employee without social
+insurance); facts such as `wage_arrears`, `illegal_practices` and `written_contract` record what
+the person has verified. An unverified red-line fact is reported as unknown, so it is flagged
+for checking rather than silently passed.
 
 ## 7. Scoring
 
@@ -174,7 +189,13 @@ domain, and `risk_attitude.by_domain` sets a coefficient per domain:
 | employment | company, security | company stability, contract protection, layoffs |
 | general | everything else | |
 
-A criterion may name another domain with `risk_domain`. Financial risk acceptance remains a
+A criterion may name another domain with `risk_domain` (for example, organisation and
+management uncertainty can be placed under employment). Exploration value is not a risk
+attitude: a preference for frontier work is expressed through the rated sub-criterion
+`career.frontier_exploration` and its weight. A negative coefficient makes wider ranges score
+higher, which would reward opacity, so missing information is never rewarded: in a rated
+criterion with a negative coefficient each sub-criterion is scored separately, and an unrated
+one (source unknown) uses a coefficient of 0. Financial risk acceptance remains a
 trade-off between upside and downside inside each band: a wide financial band is penalised in
 proportion to its downside, so risk "without adequate return" (a band whose upside does not lift
 the midpoint enough) loses points. This is a deliberately simple, explainable rule rather than a

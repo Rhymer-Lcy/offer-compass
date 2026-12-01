@@ -34,11 +34,11 @@ and `note`. Ratings are `Q` values within 1-5.
 | | `vesting_schedule` (fractions per year), `cliff_months`, `listed` | |
 | | `realization_factor` (Q) | overrides the profile default |
 | | `tax_treatment` | `auto`, `listed_separate`, `private_deferral`, `flat` (+ `flat_tax_rate`) |
-| `workload` | `weekly_hours` (Q), `low_value_hours_per_week` (Q, part of weekly hours), `commute_minutes_one_way` (Q), `office_days_per_week`, `extra_hours_per_week` (Q), `paid_leave_days`, `annual_workdays` | |
+| `workload` | `weekly_hours` (Q, a normal week), `sprint_weeks_per_year`, `sprint_weekly_hours` (Q), `low_value_hours_per_week` (Q, part of weekly hours), `commute_minutes_one_way` (Q), `office_days_per_week`, `extra_hours_per_week` (Q), `paid_leave_days`, `annual_workdays` | |
 | `living_costs` | `currency`, `rent_monthly`, `other_monthly`, `relocation_one_off`, `relocation_reimbursed` (Q) | currency defaults to the offer's |
 | `contract` | `term_years`, `noncompete_months`, `noncompete_compensation_ratio` | |
 | `ratings` | `<group>: {<sub>: Q}` | 1-5 against the rubrics in `data/criteria.yaml` |
-| `facts` | `<key>: number, text or boolean` | referenced by constraints as `fact.<key>` |
+| `facts` | `<key>: number, text or boolean` | referenced by constraints as `fact.<key>`; red-line conventions: `written_contract`, `wage_arrears`, `illegal_practices` |
 
 ## Profile
 
@@ -50,7 +50,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | `valuation` | cash value of one unit of housing fund, medical/pension accounts, annuity, in-kind; equity realization (Q) for listed and private equity |
 | `tax` | `special_deductions_monthly`, `other_deductions_annual`, `assume_expiring_policies_extended` |
 | `criteria` | `<key>: {swing, label, risk_domain, ...}`; numeric criteria take `metric`, `default` (for offers lacking it), `higher_is_better`, `worst`, `best`, `shape`; rated criteria take `sub: {<sub>: points}` |
-| `workload_model` | `low_value_weight`, `overload_threshold`, `overload_multiplier` (see methodology section 4) |
+| `workload_model` | `low_value_weight`, `overload_threshold`, `overload_multiplier`, `sprint_overload_multiplier` (see methodology section 4) |
 | `missing.rating_base` | base value of an unrated sub-criterion (range stays 1-5) |
 | `constraints` | list of `{metric, min, max, in, label, strict}` |
 | `stress` | `tenure_months`, `gap_months`, `severance` (`statutory` or `none`) |
@@ -67,7 +67,8 @@ built-in numeric criteria. Any other numeric criterion needs `metric` and either
 |---|---|
 | `year<t>.<item>`, `total.<item>`, `pv.<item>` | per-year, undiscounted and discounted sums of: `regular_wages`, `annual_bonus`, `signing_bonus`, `gross_cash`, `income_tax`, `employee_si`, `employee_hf`, `employee_annuity`, `employee_contributions`, `severance`, `disposable_cash`, `housing_fund`, `enterprise_annuity`, `pension_account`, `medical_account`, `restricted_nominal`, `restricted_valued`, `in_kind_nominal`, `in_kind_valued`, `equity_vest_value`, `equity_tax`, `equity_valued`, `living_costs`, `one_off_costs`, `cash_savings`, `net_value`, `employer_cost` |
 | `stress.net_value`, `stress.cash_savings`, `stress.disposable_cash`, `stress.severance`, `stress.equity_valued` | totals of the stress test |
-| `workload.weekly_time`, `workload.burden`, `workload.effective_hours`, `workload.annual_hours`, `workload.effective_hourly` | time and burden |
+| `workload.weekly_time` (normal week), `workload.sprint_weekly_time`, `workload.average_weekly_time`, `workload.burden`, `workload.effective_hours`, `workload.annual_hours`, `workload.effective_hourly` | time and burden |
+| `contract.statutory_violations` | number of stated terms that breach Chinese labour law |
 | `equity.paper_value`, `equity.share_of_net_value` | |
 | `rating.<group>.<sub>` | a rating |
 | `fact.<key>`, `contract.noncompete_months`, `contract.term_years` | recorded facts |
