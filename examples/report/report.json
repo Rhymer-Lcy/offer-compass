@@ -863,6 +863,11 @@
         2260.1,
         2120.3
       ],
+      "workload.average_weekly_time": [
+        53.5,
+        48.5,
+        45.5
+      ],
       "workload.burden": [
         53.5,
         48.5,
@@ -877,6 +882,11 @@
         50.0,
         45.0,
         42.0
+      ],
+      "workload.sprint_weekly_time": [
+        53.5,
+        48.5,
+        45.5
       ],
       "workload.weekly_time": [
         53.5,
@@ -1720,6 +1730,11 @@
         3213.0,
         2975.0
       ],
+      "workload.average_weekly_time": [
+        73.5,
+        67.5,
+        62.5
+      ],
       "workload.burden": [
         92.0,
         80.0,
@@ -1734,6 +1749,11 @@
         66.0,
         60.0,
         55.0
+      ],
+      "workload.sprint_weekly_time": [
+        73.5,
+        67.5,
+        62.5
       ],
       "workload.weekly_time": [
         73.5,
@@ -2582,6 +2602,11 @@
         2236.8,
         2050.4
       ],
+      "workload.average_weekly_time": [
+        56.0,
+        48.0,
+        44.0
+      ],
       "workload.burden": [
         60.0,
         49.5,
@@ -2596,6 +2621,11 @@
         50.0,
         45.0,
         42.0
+      ],
+      "workload.sprint_weekly_time": [
+        56.0,
+        48.0,
+        44.0
       ],
       "workload.weekly_time": [
         56.0,
@@ -3439,6 +3469,11 @@
         2908.066667,
         2570.666667
       ],
+      "workload.average_weekly_time": [
+        73.333333,
+        60.333333,
+        53.333333
+      ],
       "workload.burden": [
         91.666667,
         65.666667,
@@ -3453,6 +3488,11 @@
         65.0,
         55.0,
         50.0
+      ],
+      "workload.sprint_weekly_time": [
+        73.333333,
+        60.333333,
+        53.333333
       ],
       "workload.weekly_time": [
         73.333333,

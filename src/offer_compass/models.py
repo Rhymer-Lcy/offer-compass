@@ -130,7 +130,16 @@ class Equity(Strict):
 
 
 class Workload(Strict):
-    weekly_hours: Q = Field(description="Actual working hours per week, overtime included.")
+    weekly_hours: Q = Field(
+        description="Actual working hours in a normal week, routine overtime included; "
+        "temporary project sprints go in the sprint fields."
+    )
+    sprint_weeks_per_year: float = Field(
+        0, ge=0, le=52, description="Weeks per year spent in time-limited project sprints."
+    )
+    sprint_weekly_hours: Q | None = Field(
+        None, description="Working hours in a sprint week (defaults to weekly_hours)."
+    )
     low_value_hours_per_week: Q | None = Field(
         None,
         description="Part of weekly_hours spent on low-value work: inefficient overtime, "
@@ -330,6 +339,11 @@ class WorkloadModel(Strict):
     low_value_weight: float = Field(1.0, ge=1.0, le=5.0)
     overload_threshold: float | None = Field(None, ge=20, le=100)
     overload_multiplier: float = Field(1.0, ge=1.0, le=5.0)
+    sprint_overload_multiplier: float = Field(
+        1.0, ge=1.0, le=5.0,
+        description="Overload factor for sprint weeks; 1 = sprint hours count linearly, "
+        "because the overload penalty is meant for chronic overwork.",
+    )
 
 
 class Robustness(Strict):

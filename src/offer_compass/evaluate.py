@@ -128,18 +128,25 @@ class Evaluator:
                          "equity_valued"):
                 m[f"stress.{name}"] = stress.total(name)
         w = offer.workload
-        hours = pick(w.weekly_hours, benefit=False)  # drawn once, reused below
-        weekly = (hours
-                  + 2.0 * pick(w.commute_minutes_one_way, benefit=False) * w.office_days_per_week
-                  / 60.0
-                  + pick(w.extra_hours_per_week, benefit=False))
+        hours = pick(w.weekly_hours, benefit=False)  # each input drawn once, reused below
+        sprint_hours = (pick(w.sprint_weekly_hours, benefit=False)
+                        if w.sprint_weekly_hours is not None else hours)
+        around = (2.0 * pick(w.commute_minutes_one_way, benefit=False) * w.office_days_per_week
+                  / 60.0 + pick(w.extra_hours_per_week, benefit=False))
+        weekly = hours + around
+        sprint = sprint_hours + around
+        share = w.sprint_weeks_per_year / 52.0
+        average = (1.0 - share) * weekly + share * sprint
         workdays = w.annual_workdays or (
             self.rules.labour.annual_workdays
             if offer.jurisdiction == "cn" and self.rules.labour else 250.0)
-        annual_hours = weekly * max(workdays - w.paid_leave_days, 1.0) / 5.0
+        annual_hours = average * max(workdays - w.paid_leave_days, 1.0) / 5.0
         m["workload.weekly_time"] = weekly
+        m["workload.sprint_weekly_time"] = sprint
+        m["workload.average_weekly_time"] = average
         low_value = pick(w.low_value_hours_per_week, benefit=False)
-        m["workload.burden"] = burden(p, weekly, low_value)
+        m["workload.burden"] = ((1.0 - share) * burden(p, weekly, low_value)
+                                + share * burden(p, sprint, low_value, chronic=False))
         m["workload.effective_hours"] = hours - low_value
         m["workload.annual_hours"] = annual_hours
         m["workload.effective_hourly"] = m["year1.disposable_cash"] / annual_hours
@@ -278,16 +285,21 @@ class Evaluator:
         return per, totals
 
 
-def burden(profile: Profile, weekly_time: float, low_value_hours: float) -> float:
+def burden(profile: Profile, weekly_time: float, low_value_hours: float,
+           chronic: bool = True) -> float:
     """Weekly time burden in equivalent hours.
 
     Low-value hours (inefficient overtime, face-time) count `low_value_weight` times; every hour
     of total weekly time above `overload_threshold` counts `overload_multiplier` times, so
-    sustained overwork costs more than proportionally. Neutral parameters return weekly_time."""
+    sustained overwork costs more than proportionally. Sprint weeks (`chronic=False`) use
+    `sprint_overload_multiplier` instead (1 by default), so a time-limited crunch is counted
+    once, linearly, rather than as chronic overload as well. Neutral parameters return
+    weekly_time."""
     wm = profile.workload_model
     b = weekly_time + (wm.low_value_weight - 1.0) * max(low_value_hours, 0.0)
+    factor = wm.overload_multiplier if chronic else wm.sprint_overload_multiplier
     if wm.overload_threshold is not None and weekly_time > wm.overload_threshold:
-        b += (wm.overload_multiplier - 1.0) * (weekly_time - wm.overload_threshold)
+        b += (factor - 1.0) * (weekly_time - wm.overload_threshold)
     return b
 
 

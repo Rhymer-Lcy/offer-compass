@@ -29,3 +29,32 @@ def test_burden_is_the_default_workload_metric(rules):
     assert n["workload.effective_hours"][1] == 50
     assert n["workload.burden"][1] == 60 + 10 + 10
     assert prof.criteria["workload"].metric == "workload.burden"
+
+
+def test_sprints_are_counted_once_and_linearly(rules):
+    # 40 normal weeks at 50 h (below the 55 h threshold) and 12 sprint weeks at 70 h.
+    o = make_offer(workload={"weekly_hours": 50, "sprint_weeks_per_year": 12,
+                             "sprint_weekly_hours": 70})
+    prof = make_profile(workload_model={"overload_threshold": 55, "overload_multiplier": 2.0})
+    n = evaluate(prof, [o], rules).offers["a"].numbers
+    assert n["workload.weekly_time"][1] == 50
+    assert n["workload.sprint_weekly_time"][1] == 70
+    assert n["workload.average_weekly_time"][1] == pytest.approx((40 * 50 + 12 * 70) / 52)
+    # sprint hours count linearly: burden equals the average time, no chronic penalty
+    assert n["workload.burden"][1] == pytest.approx((40 * 50 + 12 * 70) / 52)
+    # the same 70 h as a normal week is chronic overload: 70 + (2 - 1) x 15
+    chronic = make_offer(workload={"weekly_hours": 70})
+    assert evaluate(prof, [chronic], rules).offers["a"].numbers["workload.burden"][1] == 85
+    # an explicit sprint factor applies only to sprint weeks
+    prof2 = make_profile(workload_model={"overload_threshold": 55, "overload_multiplier": 2.0,
+                                         "sprint_overload_multiplier": 1.5})
+    n2 = evaluate(prof2, [o], rules).offers["a"].numbers
+    assert n2["workload.burden"][1] == pytest.approx((40 * 50 + 12 * (70 + 0.5 * 15)) / 52)
+
+
+def test_low_value_hours_weighted_three_times(rules):
+    o = make_offer(workload={"weekly_hours": 50, "low_value_hours_per_week": 6})
+    prof = make_profile(workload_model={"low_value_weight": 3.0})
+    n = evaluate(prof, [o], rules).offers["a"].numbers
+    assert n["workload.burden"][1] == 50 + 2 * 6
+    assert n["workload.effective_hours"][1] == 44
