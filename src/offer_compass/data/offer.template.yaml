@@ -1,0 +1,77 @@
+# One job offer. PRIVATE: keep it in your git-ignored workspace (one file per offer).
+#
+# Any number can carry a range and a provenance tag:
+#   30000                                   exact, source "unspecified"
+#   [28000, 32000]                          range, base = midpoint
+#   {value: 30000, source: verified}        from the contract / offer letter
+#   {base: 3, low: 1, high: 4, source: stated, note: "HR: usually 3 months"}
+# Sources: verified | stated | estimate | assumption | unknown
+schema_version: 1
+id: offer-a
+name: "Company A - role"
+currency: CNY
+jurisdiction: cn
+city: shanghai                      # a rule-pack key; see `offer-compass rules`
+
+compensation:
+  monthly_base: {value: 30000, source: verified}
+  months_per_year: 13               # guaranteed extra months are paid as the annual bonus
+  performance_bonus_months: {base: 2, low: 0, high: 3, source: stated}
+  guaranteed_bonus: 0
+  signing_bonus: 0
+  signing_bonus_clawback_months: 0
+  probation_months: 6
+  probation_pay_ratio: 0.8
+  annual_raise: {base: 0.05, low: 0.0, high: 0.10, source: estimate}
+  cash_allowances_monthly: 0
+
+social_insurance:
+  base: full                        # full | minimum | an amount (what the employer declares)
+  housing_fund_base: same
+  housing_fund_rate: 0.07           # employee rate; employer matches unless set below
+  # housing_fund_employer_rate: 0.07
+  enterprise_annuity_employer_rate: 0.0
+  enterprise_annuity_employee_rate: 0.0
+
+benefits:
+  in_kind_monthly: 0                # free meals, shuttle, gym (untaxed value)
+  in_kind_annual: 0                 # supplementary insurance, health checks
+
+# equity:
+#   kind: option                    # rsu | option | restricted_stock
+#   units: 20000
+#   strike_price: 1.0
+#   price_per_unit: {base: 5, low: 0, high: 15, source: estimate}
+#   currency: CNY
+#   vesting_schedule: [0.25, 0.25, 0.25, 0.25]
+#   cliff_months: 12
+#   listed: false
+#   # realization_factor: {low: 0, base: 0.2, high: 0.6, source: assumption}
+
+workload:
+  weekly_hours: {base: 50, low: 45, high: 60, source: estimate}
+  commute_minutes_one_way: 40
+  office_days_per_week: 5
+  extra_hours_per_week: 0           # on-call / travel burden as hours per week
+  paid_leave_days: 10
+
+living_costs:
+  rent_monthly: 5000
+  other_monthly: 3000
+  relocation_one_off: 0
+  relocation_reimbursed: 0
+
+contract:
+  term_years: 3
+  noncompete_months: 0
+  # noncompete_compensation_ratio: 0.3
+
+ratings:                            # 1-5 against the rubrics; ranges allowed; omit if unknown
+  career: {technical_relevance: 4, learning: [3, 4], scope_autonomy: 3}
+  company: {financial_health: {value: 4, source: estimate, note: "annual report"}}
+  organization: {}
+  security: {}
+  lifestyle: {location_fit: 4}
+
+facts: {}                           # anything a constraint should reference, e.g. remote_days: 2
+notes: ""

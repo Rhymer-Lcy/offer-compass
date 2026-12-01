@@ -1,0 +1,77 @@
+# Personal preference profile. PRIVATE: keep it in your git-ignored workspace.
+# Fill it from `offer-compass questionnaire` (question numbers in brackets).
+# Every value below is a PLACEHOLDER chosen to parse, not a recommendation.
+schema_version: 1
+name: my-profile
+synthetic: false
+base_currency: CNY
+fx: {USD: 7.1, HKD: 0.91}          # base-currency units per unit; update before use
+
+start_year: 2027                    # [Q2]
+horizon_years: 3                    # [Q1]
+discount_rate: 0.03                 # [Q15]
+
+risk_attitude:                      # [Q10] 50/50 gamble between low and high vs ce for sure
+  certainty_equivalent: {low: 200000, high: 400000, ce: 280000}
+  # or directly: pessimism: 0.2   (0 = score at base case, 1 = at the pessimistic end)
+
+valuation:                          # cash value of one unit of each benefit [Q12-Q14]
+  housing_fund: 0.9
+  medical_account: 0.5
+  pension_account: 0.3
+  enterprise_annuity: 0.5
+  in_kind: 0.8
+  equity_realization_listed: {low: 0.6, base: 0.9, high: 1.2, source: assumption}
+  equity_realization_private: {low: 0.0, base: 0.2, high: 0.6, source: assumption}
+
+tax:                                # [Q16-Q17]
+  special_deductions_monthly: 0
+  other_deductions_annual: 0
+  assume_expiring_policies_extended: false
+
+criteria:                           # [Q8] swing points; [Q9] sub-weights
+  financial:
+    swing: 100
+    # worst: 600000                 # optional anchors on the metric (default pv.net_value)
+    # best: 1200000
+  workload:
+    swing: 50
+    worst: 70                       # weekly hours incl. commute
+    best: 40
+  career:
+    swing: 50
+    sub: {technical_relevance: 1, learning: 1, scope_autonomy: 1, team_quality: 1, employability: 1}
+  company:
+    swing: 30
+    sub: {financial_health: 1, core_business: 1, growth_prospects: 1, competitive_position: 1, stability: 1}
+  organization:
+    swing: 30
+    sub: {management: 1, culture: 1, execution: 1, performance_fairness: 1, resources: 1}
+  security:
+    swing: 30
+    sub: {contract_protection: 1, compensation_reliability: 1, exit_freedom: 1, probation_risk: 1}
+  lifestyle:
+    swing: 30
+    sub: {location_fit: 1, flexibility: 1, personal_constraints: 1}
+
+missing:
+  rating_base: 3                    # base value for an unrated sub-criterion (range stays 1-5)
+
+constraints:                        # [Q3-Q7] non-compensatory screens
+  - {metric: year1.disposable_cash, min: 0, label: "Minimum first-year take-home"}
+  - {metric: workload.weekly_time, max: 80, label: "Maximum weekly time"}
+  - {metric: contract.noncompete_months, max: 24, label: "Maximum non-compete"}
+  # - {metric: offer.city, in: [shanghai, hangzhou]}
+
+stress:
+  tenure_months: 12
+  gap_months: 3
+  severance: statutory
+
+robustness:
+  samples: 2000
+  seed: 20261201
+  weight_concentration: 40
+
+checks:
+  hours_tradeoff_annual: null       # [Q11] annual pay you would give up per weekly hour
