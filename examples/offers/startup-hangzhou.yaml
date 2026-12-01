@@ -11,6 +11,7 @@ compensation:
   monthly_base: {value: 42000, source: verified}
   months_per_year: 12
   performance_bonus_months: {base: 1, low: 0, high: 2, source: stated}
+  performance_bonus_certainty: target   # stated target, not owed under the contract
   signing_bonus: {value: 30000, source: stated}
   signing_bonus_clawback_months: 12
   probation_months: 6

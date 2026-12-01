@@ -4,7 +4,7 @@
 
 offer-compass 0.6.1. Profile `example-engineer`: start 2027-01, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
 
-Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 196760492c36, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
+Inputs: `bank-shenzhen.yaml` 878b070f9e0e, `bigtech-shanghai.yaml` 4089b13fd7d9, `profile.yaml` 196760492c36, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` 0952f3fe52ea (SHA-256 prefixes).
 
 ## 1. Ranking
 
@@ -18,6 +18,15 @@ The score is 0-100 (100 = best on every criterion at the anchors). The band runs
 | 4 | Example Robotics Startup - Lead Engineer (`startup-hangzhou`) | 39.3 | 30.4 to 67.5 | 0% / 0% / 0% | to verify |
 
 Constraints: ok = every applicable hard constraint holds even in the pessimistic case; to verify = at least one depends on missing or uncertain information (see section 2); review = a provisional limit (on_fail: review) is violated and needs your decision; excluded = at least one is violated even in the optimistic case.
+
+Decision readiness: an offer is decision-ready only when no material information is missing; otherwise its result is a preliminary comparison.
+
+| Offer | Readiness | Missing or unresolved |
+|---|---|---|
+| `remote-overseas` | preliminary | 1% of the total weight rests on unrated sub-criteria |
+| `bank-shenzhen` | decision-ready | - |
+| `bigtech-shanghai` | preliminary | to verify: Weekly time <= 72 h; review: Non-compete <= 6 months (provisional: weigh compensation and scope) |
+| `startup-hangzhou` | preliminary | 4% of the total weight rests on unrated sub-criteria; to verify: Weekly time <= 72 h |
 
 ## 2. Hard constraints
 
@@ -170,9 +179,9 @@ How much of each offer rests on documents versus estimates and placeholders. Yea
 | Offer | Year-1 gross cash by source | Year-1 gross cash by certainty | Rating weight by source | Money/time inputs by source |
 |---|---|---|---|---|
 | `remote-overseas` | verified 100% | guaranteed 100% | unknown 1%, unspecified 52% | estimate 5, unspecified 1, verified 1 |
-| `bank-shenzhen` | stated 13%, verified 87% | guaranteed 87%, unknown 13% | unspecified 53% | estimate 1, stated 2, unspecified 5, verified 3 |
-| `bigtech-shanghai` | stated 6%, verified 94% | guaranteed 94%, unknown 6% | unspecified 50%, verified 3% | estimate 3, stated 3, unspecified 5, verified 2 |
-| `startup-hangzhou` | stated 14%, verified 86% | guaranteed 92%, unknown 8% | estimate 3%, unknown 4%, unspecified 45% | estimate 4, stated 2, unspecified 4, verified 1 |
+| `bank-shenzhen` | stated 13%, verified 87% | guaranteed 87%, target 13% | unspecified 53% | estimate 1, stated 2, unspecified 5, verified 3 |
+| `bigtech-shanghai` | stated 6%, verified 94% | guaranteed 94%, target 6% | unspecified 50%, verified 3% | estimate 3, stated 3, unspecified 5, verified 2 |
+| `startup-hangzhou` | stated 14%, verified 86% | guaranteed 92%, target 8% | estimate 3%, unknown 4%, unspecified 45% | estimate 4, stated 2, unspecified 4, verified 1 |
 
 ## 7. Notes, assumptions and rules
 

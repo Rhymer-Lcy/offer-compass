@@ -203,6 +203,14 @@ discretionary bonus that is only "target" or verbal should be tagged `stated` wi
 low end is what the contract guarantees (often 0), so its uncertainty enters the band and its
 weakness shows here.
 
+**Decision readiness.** Missing information is never filled in silently, and an unset value
+is not a zero: living costs left unset are reported as not entered (write `0` for a cost known
+to be zero). Every offer is classed as *decision-ready* or *preliminary*, with the list of what
+is missing or unresolved: living costs not entered, placeholder weekly hours (source `unknown` or
+`assumption`), commute not entered for an office job, weight resting on unrated sub-criteria, a
+variable bonus of unknown certainty, and constraints that are "to verify" or "review". A
+preliminary ranking is a comparison of what is known, not a recommendation.
+
 ## 6. Hard constraints
 
 Constraints are conjunctive screens applied before compensatory scoring, because no amount of

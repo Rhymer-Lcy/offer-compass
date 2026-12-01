@@ -191,6 +191,9 @@ class Workload(Strict):
 
 
 class LivingCosts(Strict):
+    """Unset means not yet known (the offer is then reported as preliminary); write 0 for a
+    cost that is known to be zero."""
+
     currency: str | None = Field(None, description="Defaults to the offer currency.")
     rent_monthly: Q | None = None
     other_monthly: Q | None = Field(None, description="Food, transport and other living costs.")

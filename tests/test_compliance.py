@@ -114,3 +114,24 @@ def test_probation_beyond_any_term_is_a_violation_even_without_a_term(rules):
     assert contract_checks(o, rules) == [
         ("violation", "a: probation of 7 months exceeds the statutory maximum of 6 for any "
          "contract term")]
+
+
+def test_readiness_lists_material_gaps_and_separates_zero_from_unknown(rules):
+    prof = make_profile(criteria={"financial": {"swing": 100}, "workload": {"swing": 50},
+                                  "career": {"swing": 50, "sub": {"learning": 1,
+                                                                  "team_quality": 1}}})
+    unknown = make_offer(id="unknown", workload={"weekly_hours": {"value": 50,
+                                                                 "source": "unknown"}})
+    ready = make_offer(id="ready", living_costs={"rent_monthly": 0, "other_monthly": 0},
+                       workload={"weekly_hours": {"value": 45, "source": "stated"},
+                                 "commute_minutes_one_way": 20},
+                       ratings={"career": {"learning": 3, "team_quality": 4}})
+    ev = evaluate(prof, [unknown, ready], rules, robustness=False)
+    by = {r.offer_id: r for r in ev.results}
+    assert by["ready"].ready and by["ready"].gaps == []
+    gaps = by["unknown"].gaps
+    assert "living costs not entered (set 0 explicitly if there are none)" in gaps
+    assert "weekly hours are a placeholder (unknown)" in gaps
+    assert "commute not entered" in gaps
+    assert "25% of the total weight rests on unrated sub-criteria" in gaps
+    assert not by["unknown"].ready

@@ -71,6 +71,11 @@ class OfferResult:
     constraints: list[ConstraintResult]
     excluded: bool
     rank: int | None = None
+    gaps: list[str] = field(default_factory=list)  # material missing information
+
+    @property
+    def ready(self) -> bool:
+        return not self.gaps
 
 
 @dataclass
@@ -480,6 +485,41 @@ def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
     return out
 
 
+# ------------------------------------------------------------------- readiness
+
+
+def readiness_gaps(profile: Profile, weights: dict[str, float], d: OfferData,
+                   cons: list[ConstraintResult]) -> list[str]:
+    """Material information still missing before the result can support a decision. An offer
+    with no gaps is 'decision-ready'; otherwise its result is preliminary. Missing values are
+    never filled in: they are listed here and widen the bands elsewhere."""
+    o = d.offer
+    gaps = []
+    lc = o.living_costs
+    if lc.rent_monthly is None and lc.other_monthly is None:
+        gaps.append("living costs not entered (set 0 explicitly if there are none)")
+    hours = o.workload.weekly_hours
+    if hours.source in (Source.UNKNOWN, Source.ASSUMPTION):
+        gaps.append(f"weekly hours are a placeholder ({hours.source.value})")
+    if o.workload.office_days_per_week > 0 and o.workload.commute_minutes_one_way is None:
+        gaps.append("commute not entered")
+    unrated = sum(weights[key] * w / sum(c.sub.values())
+                  for key, c in profile.criteria.items() if c.metric is None
+                  for sub, w in c.sub.items() if d.rating_sources[f"{key}.{sub}"] == Source.UNKNOWN)
+    if unrated > 1e-9:
+        gaps.append(f"{unrated:.0%} of the total weight rests on unrated sub-criteria")
+    comp = o.compensation
+    if (comp.performance_bonus_months or comp.performance_bonus_amount) is not None \
+            and comp.performance_bonus_certainty == "unknown":
+        gaps.append("variable bonus certainty unknown (guaranteed, target or discretionary)")
+    for c in cons:
+        if c.status in ("uncertain", "unknown"):
+            gaps.append(f"to verify: {c.label}")
+        elif c.status == "review":
+            gaps.append(f"review: {c.label}")
+    return gaps
+
+
 # ------------------------------------------------------------------- constraints
 
 
@@ -558,7 +598,8 @@ def evaluate(profile: Profile, offers: list[Offer], rules: RuleBook | None = Non
         cons = [check_constraint(c, d) for c in profile.constraints]
         excluded = any(c.excludes for c in cons)
         results.append(OfferResult(oid, d.offer.name, crits, lo_t, mid_t, hi_t, point_t,
-                                   cons, excluded))
+                                   cons, excluded, gaps=readiness_gaps(profile, ev.weights,
+                                                                       d, cons)))
     ranked = sorted(results, key=lambda r: (r.excluded, -r.point, r.offer_id))
     for i, r in enumerate(x for x in ranked if not x.excluded):
         r.rank = i + 1

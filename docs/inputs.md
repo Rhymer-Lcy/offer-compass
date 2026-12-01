@@ -39,7 +39,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | | `realization_factor` (Q) | overrides the profile default |
 | | `tax_treatment` | `auto`, `listed_separate`, `private_deferral`, `flat` (+ `flat_tax_rate`) |
 | `workload` | `weekly_hours` (Q, a normal week), `night_hours_per_week` (Q), `sprint_weeks_per_year`, `sprint_weekly_hours` (Q), `low_value_hours_per_week` (Q, part of weekly hours), `commute_minutes_one_way` (Q), `office_days_per_week`, `extra_hours_per_week` (Q), `paid_leave_days`, `annual_workdays` | |
-| `living_costs` | `currency`, `rent_monthly`, `other_monthly`, `relocation_one_off`, `relocation_reimbursed` (Q) | currency defaults to the offer's |
+| `living_costs` | `currency`, `rent_monthly`, `other_monthly`, `relocation_one_off`, `relocation_reimbursed` (Q) | currency defaults to the offer's; unset = not yet known (the offer is reported as preliminary), `0` = known to be zero |
 | `contract` | `term_years`, `noncompete_months`, `noncompete_compensation_ratio` | `noncompete_months: 0` means none; leave it unset when unknown, so a constraint on it reports "to verify" |
 | `ratings` | `<group>: {<sub>: Q}` | 1-5 against the rubrics in `data/criteria.yaml` |
 | `facts` | `<key>: number, text or boolean` | referenced by constraints as `fact.<key>`; red-line conventions: `written_contract`, `wage_arrears`, `illegal_practices`; for overseas remote work `overseas_full_remote`, `remote_legal_basis`, `cross_border_tax_compliant` |
@@ -69,6 +69,8 @@ built-in numeric criteria. Any other numeric criterion needs `metric` and either
 
 | Name | Meaning |
 |---|---|
+| `floor.year1.disposable_cash`, `floor.year1.gross_cash`, `floor.total.disposable_cash`, `floor.pv.cash_savings`, `floor.pv.net_value` | the same scenario without any variable bonus that is not guaranteed |
+| `evidence.year1_written_share`, `evidence.year1_guaranteed_share` | share of year-1 gross cash backed by written terms, and by contractual guarantees |
 | `year<t>.<item>`, `total.<item>`, `pv.<item>` | per-year, undiscounted and discounted sums of: `regular_wages`, `annual_bonus`, `signing_bonus`, `gross_cash`, `income_tax`, `employee_si`, `employee_hf`, `employee_annuity`, `employee_contributions`, `severance`, `disposable_cash`, `housing_fund`, `enterprise_annuity`, `pension_account`, `medical_account`, `restricted_nominal`, `restricted_valued`, `in_kind_nominal`, `in_kind_valued`, `equity_vest_value`, `equity_tax`, `equity_valued`, `living_costs`, `one_off_costs`, `cash_savings`, `net_value`, `employer_cost` |
 | `stress.net_value`, `stress.cash_savings`, `stress.disposable_cash`, `stress.severance`, `stress.equity_valued` | totals of the stress test |
 | `workload.weekly_time` (normal week), `workload.night_hours`, `workload.sprint_weekly_time`, `workload.average_weekly_time`, `workload.burden`, `workload.effective_hours`, `workload.annual_hours`, `workload.effective_hourly` | time and burden |

@@ -137,6 +137,13 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
              "section 2); review = a provisional limit (on_fail: review) is violated and needs "
              "your decision; excluded = at least one is violated even in the optimistic case.")
     L.append("")
+    L.append("Decision readiness: an offer is decision-ready only when no material information "
+             "is missing; otherwise its result is a preliminary comparison.")
+    L.append("")
+    L += _table(["Offer", "Readiness", "Missing or unresolved"],
+                [[f"`{r.offer_id}`", "decision-ready" if r.ready else "preliminary",
+                  "; ".join(r.gaps) or "-"] for r in ev.results])
+    L.append("")
 
     # 2. constraints
     if p.constraints:
@@ -466,6 +473,7 @@ def to_json(ev: Evaluation, meta: dict[str, Any]) -> dict[str, Any]:
                 "criteria": {k: {"weight": c.weight, "point": c.point, "low": c.lo,
                                  "base": c.mid, "high": c.hi} for k, c in r.criteria.items()},
                 "constraints": [vars(c) for c in r.constraints],
+                "readiness": {"ready": r.ready, "gaps": r.gaps},
             }
             for r in ev.results
         ],
