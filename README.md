@@ -42,7 +42,12 @@ the repository holds only code, rule data, templates and synthetic examples.
 - **Red lines**: statutory contract violations are detected automatically, and wage arrears,
   illegal practices or a missing written contract exclude an offer however good it scores.
 - **Remote and contractor offers**: foreign-currency pay taxed as a China resident (service fees
-  counted at 80%), no employer contributions, and an optional explicit preference criterion.
+  counted at 80%), no employer contributions, night hours from time-zone overlap, an optional
+  explicit preference criterion, and conditional red lines (`when`) such as a lawful basis for
+  long-term remote work from mainland China.
+- **Nothing excluded for lack of data**: a city without a rule pack is estimated with national
+  rates and flagged; missing or uncertain information makes a constraint "to verify", never a
+  pass or a fail.
 - **Robustness**: horizon sensitivity (rank by evaluation horizon), weight break-evens (the weight at which the leader changes), cash break-evens
   (extra pay per year a challenger needs to tie), a stress test (job ends at month N, statutory
   severance, job-search gap), seeded Monte Carlo rank stability under input ranges and weight
@@ -103,7 +108,7 @@ what would have to change for the ranking to change. Details, formulas and limit
 
 ## Status and limitations
 
-Version 0.3.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
+Version 0.4.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
 and Hangzhou are marked `partial`: several values (notably 2026 unemployment-insurance rates) could
 not be confirmed from official pages, and each report says which. Check a payslip before relying
 on contribution figures, and override per offer (`social_insurance.city_overrides`) or add your

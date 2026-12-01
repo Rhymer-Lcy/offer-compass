@@ -2,6 +2,14 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.4.0 - 2026-12-01
+
+- Cities without a rule pack are estimated with national standard rates and flagged "to verify"
+  instead of stopping the evaluation.
+- Conditional constraints (`when`), reported as n/a where they do not apply; uncertain and
+  unknown constraint results are shown as "to verify".
+- Night hours from time-zone overlap (`night_hours_per_week`, `night_hour_weight`).
+
 ## 0.3.0 - 2026-12-01
 
 - Project sprints separated from chronic overload: sprint weeks count linearly by default, so a
