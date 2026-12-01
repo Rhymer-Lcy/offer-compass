@@ -95,9 +95,11 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     if p.synthetic:
         L.append("> Synthetic example profile - not a real person's preferences.")
         L.append("")
+    domains = ", ".join(f"{k} {v:.2f}" for k, v in sorted(p.risk_attitude.by_domain.items()))
     L.append(f"offer-compass {__version__}. Profile `{p.name}`: start year {p.start_year}, "
              f"horizon {p.horizon_years} years, discount rate {p.discount_rate:.1%}, pessimism "
-             f"coefficient {ev.pessimism:.2f}, currency {p.base_currency}.")
+             f"coefficient {ev.pessimism:.2f}" + (f" (by risk domain: {domains})" if domains else "")
+             + f", currency {p.base_currency}.")
     L.append("")
     if meta.get("inputs"):
         L.append("Inputs: " + ", ".join(f"`{k}` {v}" for k, v in sorted(meta["inputs"].items()))
@@ -198,17 +200,20 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     L.append("## 4. Criterion scores and contributions")
     L.append("")
     L.append("Each cell: value 0-100 at the point estimate, band, and contribution to the total "
-             "(weight x value).")
+             "(weight x value). Each criterion's point estimate uses the pessimism coefficient "
+             "of its risk domain.")
     L.append("")
     rows = []
     for key, w in ev.weights.items():
-        row = [f"{label(key)} (`{key}`)", pct(w)]
+        dom = p.criteria[key].risk_domain or "general"
+        lam = ev.lambdas.get(key, ev.pessimism)
+        row = [f"{label(key)} (`{key}`)", pct(w), f"{dom} {lam:.2f}"]
         for i in ids:
             r = next(x for x in ev.results if x.offer_id == i)
             c = r.criteria[key]
             row.append(f"{score(c.point)} [{band(c.lo, c.hi, score)}] -> {score(w * c.point)}")
         rows.append(row)
-    L += _table(["Criterion", "Weight"] + [f"`{i}`" for i in ids], rows)
+    L += _table(["Criterion", "Weight", "Risk domain"] + [f"`{i}`" for i in ids], rows)
     L.append("")
     for key, a in ev.anchors.items():
         kind = "local scale from these offers" if a.local else "anchors from the profile"
@@ -367,4 +372,5 @@ def to_json(ev: Evaluation, meta: dict[str, Any]) -> dict[str, Any]:
         "projections": {i: d.projections["base"].as_dict() for i, d in ev.offers.items()},
         "robustness": ev.robustness,
         "notes": ev.notes + [n for d in ev.offers.values() for n in d.notes],
+        "risk": {"default": ev.pessimism, "by_criterion": ev.lambdas},
     })

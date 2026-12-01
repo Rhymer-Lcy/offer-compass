@@ -66,15 +66,12 @@ def weight_breakeven(ev: Evaluator, eligible: list[OfferResult]) -> list[dict]:
 def _point_with_cash(ev: Evaluator, evaluation: Evaluation, offer_id: str, extra: float,
                      need_stress: bool) -> float:
     offer = evaluation.offers[offer_id].offer
-    per = []
+    vals = []
     for s in SCENARIOS:
         m, _, _ = ev.metrics(offer, Picker(s), extra_annual_cash=extra, with_stress=need_stress)
-        if not need_stress:
-            m.update({k: v[SCENARIOS.index(s)] for k, v in evaluation.offers[offer_id]
-                      .numbers.items() if k.startswith("stress.")})
-        per.append(ev.total(ev.criterion_values(m)))
-    lo, hi = min(per), max(per)
-    return ev.point(lo, min(max(per[1], lo), hi), hi)
+        vals.append(ev.criterion_values(m))
+    _, totals = ev.score_scenarios(vals)
+    return totals[3]
 
 
 def cash_breakeven(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResult]) -> list[dict]:

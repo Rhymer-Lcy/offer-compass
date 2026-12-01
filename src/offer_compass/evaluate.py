@@ -91,6 +91,7 @@ class Evaluation:
     pessimism: float
     notes: list[str]
     robustness: dict = field(default_factory=dict)
+    lambdas: dict[str, float] = field(default_factory=dict)
 
 
 # ------------------------------------------------------------------------- metrics
@@ -108,6 +109,8 @@ class Evaluator:
         self.rules = rules if rules is not None else load_rules("cn")
         self.weights = profile.weights()
         self.pessimism = profile.risk_attitude.coefficient()
+        self.lambdas = {k: profile.risk_attitude.for_domain(c.risk_domain or "general")
+                        for k, c in profile.criteria.items()}
         self.anchors: dict[str, Anchor] = {}
 
     # one scenario -> flat metric dict
@@ -247,9 +250,25 @@ class Evaluator:
         w = weights or self.weights
         return sum(w[k] * v for k, v in values.items())
 
-    def point(self, lo: float, mid: float, hi: float) -> float:
-        lam = self.pessimism
+    def point(self, lo: float, mid: float, hi: float, lam: float | None = None) -> float:
+        lam = self.pessimism if lam is None else lam
         return mid - lam * (mid - lo) if lam >= 0 else mid + (-lam) * (hi - mid)
+
+    def score_scenarios(self, vals: list[dict[str, float]]):
+        """Criterion values for (pessimistic, base, optimistic) -> per-criterion
+        (lo, mid, hi, point) and weighted totals (lo, mid, hi, point). Each criterion applies
+        the pessimism of its own risk domain; the total point is the weighted sum of points."""
+        per = {}
+        for key in self.profile.criteria:
+            trio = [v[key] for v in vals]
+            lo, hi = min(trio), max(trio)
+            mid = min(max(vals[1][key], lo), hi)
+            per[key] = (lo, mid, hi, self.point(lo, mid, hi, self.lambdas[key]))
+        w = self.weights
+        totals = tuple(sum(w[k] * per[k][i] for k in per) for i in range(4))
+        return per, totals
+
+
 
 
 def value_function(x: float, worst: float, best: float, shape: float = 0.0) -> float:
@@ -341,36 +360,33 @@ def evaluate(profile: Profile, offers: list[Offer], rules: RuleBook | None = Non
     ev = Evaluator(profile, offers, rules)
     data = {o.id: ev.gather(o) for o in offers}
     notes = ev.set_anchors(data)
-    if ev.pessimism < 0:
-        notes.append(f"pessimism coefficient {ev.pessimism:.2f} is negative (risk seeking): "
-                     "point scores lean toward the optimistic end")
+    for key, lam in ev.lambdas.items():
+        if lam < 0:
+            notes.append(f"criterion '{key}' has a negative pessimism coefficient ({lam:.2f}, "
+                         "risk seeking): its point score leans toward the optimistic end")
     results = []
     for oid, d in data.items():
         per = {s: {k: v[i] for k, v in d.numbers.items()} for i, s in enumerate(SCENARIOS)}
         vals = {s: ev.criterion_values(per[s]) for s in SCENARIOS}
+        scored, (lo_t, mid_t, hi_t, point_t) = ev.score_scenarios([vals[s] for s in SCENARIOS])
         crits = {}
         for key, c in profile.criteria.items():
-            trio = [vals[s][key] for s in SCENARIOS]
-            lo, hi = min(trio), max(trio)
-            mid = min(max(vals["base"][key], lo), hi)
+            lo, mid, hi, pt = scored[key]
             leaves = {}
             if c.metric is None:
                 for sub in c.sub:
                     r = d.numbers[f"rating.{key}.{sub}"]
                     leaves[sub] = tuple((x - 1.0) / 4.0 * 100.0 for x in r)
-            crits[key] = CriterionResult(key, ev.weights[key], lo, mid, hi,
-                                         ev.point(lo, mid, hi), leaves)
-        lo = sum(ev.weights[k] * c.lo for k, c in crits.items())
-        mid = sum(ev.weights[k] * c.mid for k, c in crits.items())
-        hi = sum(ev.weights[k] * c.hi for k, c in crits.items())
+            crits[key] = CriterionResult(key, ev.weights[key], lo, mid, hi, pt, leaves)
         cons = [check_constraint(c, d) for c in profile.constraints]
         excluded = any(c.excludes for c in cons)
-        results.append(OfferResult(oid, d.offer.name, crits, lo, mid, hi, ev.point(lo, mid, hi),
+        results.append(OfferResult(oid, d.offer.name, crits, lo_t, mid_t, hi_t, point_t,
                                    cons, excluded))
     ranked = sorted(results, key=lambda r: (r.excluded, -r.point, r.offer_id))
     for i, r in enumerate(x for x in ranked if not x.excluded):
         r.rank = i + 1
-    evaluation = Evaluation(profile, data, ranked, ev.anchors, ev.weights, ev.pessimism, notes)
+    evaluation = Evaluation(profile, data, ranked, ev.anchors, ev.weights, ev.pessimism, notes,
+                            lambdas=dict(ev.lambdas))
     if robustness:
         from .robustness import analyse
 

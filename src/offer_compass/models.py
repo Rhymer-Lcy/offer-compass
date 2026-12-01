@@ -21,6 +21,13 @@ NUMERIC_DEFAULTS = {
     "financial": ("pv.net_value", True),
     "workload": ("workload.weekly_time", False),
 }
+# Which risk attitude governs the uncertainty of each built-in criterion.
+DEFAULT_DOMAINS = {
+    "financial": "financial",
+    "career": "technical",
+    "company": "employment",
+    "security": "employment",
+}
 
 
 class Strict(BaseModel):
@@ -191,6 +198,9 @@ class Criterion(Strict):
     swing: float = Field(ge=0, description="Swing points; weights are swing / sum(swing).")
     label: str | None = None
     metric: str | None = Field(None, description="Numeric criteria: the metric being scored.")
+    risk_domain: str | None = Field(
+        None, description="Which risk attitude applies: financial, technical, employment, general."
+    )
     higher_is_better: bool | None = None
     worst: float | None = None
     best: float | None = None
@@ -229,12 +239,23 @@ class RiskAttitude(Strict):
         None, ge=-1, le=1, description="0 = score at the base case, 1 = at the pessimistic end."
     )
     certainty_equivalent: CertaintyEquivalent | None = None
+    by_domain: dict[str, float] = Field(
+        default_factory=dict,
+        description="Pessimism per risk domain (financial, technical, employment, general); "
+        "domains not listed use the coefficient above.",
+    )
 
     @model_validator(mode="after")
     def _one(self) -> RiskAttitude:
         if (self.pessimism is None) == (self.certainty_equivalent is None):
             raise ValueError("give exactly one of pessimism or certainty_equivalent")
+        bad = {k: v for k, v in self.by_domain.items() if not -1 <= v <= 1}
+        if bad:
+            raise ValueError(f"by_domain coefficients must lie in [-1, 1]: {bad}")
         return self
+
+    def for_domain(self, domain: str) -> float:
+        return self.by_domain.get(domain, self.coefficient())
 
     def coefficient(self) -> float:
         if self.pessimism is not None:
@@ -334,6 +355,8 @@ class Profile(Strict):
         if sum(c.swing for c in self.criteria.values()) <= 0:
             raise ValueError("at least one criterion needs a positive swing")
         for key, c in self.criteria.items():
+            if c.risk_domain is None:
+                c.risk_domain = DEFAULT_DOMAINS.get(key, "general")
             if key in NUMERIC_DEFAULTS:
                 metric, higher = NUMERIC_DEFAULTS[key]
                 if c.metric is None:

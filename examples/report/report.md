@@ -65,17 +65,17 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 
 ## 4. Criterion scores and contributions
 
-Each cell: value 0-100 at the point estimate, band, and contribution to the total (weight x value).
+Each cell: value 0-100 at the point estimate, band, and contribution to the total (weight x value). Each criterion's point estimate uses the pessimism coefficient of its risk domain.
 
-| Criterion | Weight | `bank-shenzhen` | `bigtech-shanghai` | `startup-hangzhou` |
-|---|---|---|---|---|
-| Risk-adjusted economic value (`financial`) | 28% | 15.5 [6.2 to 31.7] -> 4.3 | 51.6 [34.3 to 100.0] -> 14.3 | 17.9 [0.0 to 77.4] -> 5.0 |
-| Time burden (`workload`) | 17% | 66.7 [55.0 to 81.7] -> 11.1 | 5.8 [0.0 to 25.0] -> 1.0 | 22.6 [0.0 to 55.6] -> 3.8 |
-| Career development (`career`) | 19% | 45.9 [43.8 to 50.0] -> 8.9 | 66.8 [64.6 to 70.8] -> 13.0 | 86.2 [83.3 to 91.7] -> 16.8 |
-| Company health (`company`) | 10% | 72.5 [72.5] -> 7.0 | 69.2 [67.5 to 72.5] -> 6.7 | 38.0 [27.5 to 65.0] -> 3.7 |
-| Organisation and management (`organization`) | 8% | 58.3 [58.3] -> 4.9 | 39.2 [33.3 to 50.0] -> 3.3 | 61.7 [50.0 to 83.3] -> 5.1 |
-| Employment security and terms (`security`) | 7% | 95.0 [95.0] -> 6.6 | 60.0 [60.0] -> 4.2 | 53.5 [50.0 to 60.0] -> 3.7 |
-| Location and lifestyle (`lifestyle`) | 11% | 65.0 [65.0] -> 7.2 | 50.0 [50.0] -> 5.6 | 50.0 [50.0] -> 5.6 |
+| Criterion | Weight | Risk domain | `bank-shenzhen` | `bigtech-shanghai` | `startup-hangzhou` |
+|---|---|---|---|---|---|
+| Risk-adjusted economic value (`financial`) | 28% | financial 0.30 | 15.5 [6.2 to 31.7] -> 4.3 | 51.6 [34.3 to 100.0] -> 14.3 | 17.9 [0.0 to 77.4] -> 5.0 |
+| Time burden (`workload`) | 17% | general 0.30 | 66.7 [55.0 to 81.7] -> 11.1 | 5.8 [0.0 to 25.0] -> 1.0 | 22.6 [0.0 to 55.6] -> 3.8 |
+| Career development (`career`) | 19% | technical 0.30 | 45.9 [43.8 to 50.0] -> 8.9 | 66.8 [64.6 to 70.8] -> 13.0 | 86.2 [83.3 to 91.7] -> 16.8 |
+| Company health (`company`) | 10% | employment 0.30 | 72.5 [72.5] -> 7.0 | 69.2 [67.5 to 72.5] -> 6.7 | 38.0 [27.5 to 65.0] -> 3.7 |
+| Organisation and management (`organization`) | 8% | general 0.30 | 58.3 [58.3] -> 4.9 | 39.2 [33.3 to 50.0] -> 3.3 | 61.7 [50.0 to 83.3] -> 5.1 |
+| Employment security and terms (`security`) | 7% | employment 0.30 | 95.0 [95.0] -> 6.6 | 60.0 [60.0] -> 4.2 | 53.5 [50.0 to 60.0] -> 3.7 |
+| Location and lifestyle (`lifestyle`) | 11% | general 0.30 | 65.0 [65.0] -> 7.2 | 50.0 [50.0] -> 5.6 | 50.0 [50.0] -> 5.6 |
 
 - `financial` value function: 0 at 927,903, 100 at 1,777,832 (local scale from these offers; shape 0), metric `pv.net_value`.
 - `workload` value function: 0 at 70, 100 at 40 (anchors from the profile; shape 0), metric `workload.weekly_time`.

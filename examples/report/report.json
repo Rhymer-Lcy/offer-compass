@@ -3291,5 +3291,17 @@
     "hangzhou social insurance rules (2026-01-01 to 2026-12-31) are marked 'partial': Unemployment rates not confirmed (0.5%/0.5% assumed). Medical base inferred from the 60%/300% rule. Housing fund from the provincial-agency centre's notice (search summary only), not the city centre's. No common housing fund rate: set it in the offer.",
     "social insurance (hangzhou): no published version is in force on 1 July of 2027-2029; reused the version effective 2026-01-01 to 2026-12-31",
     "2028-2029: separate annual-bonus taxation expired on 2027-12-31; bonus taxed with comprehensive income"
-  ]
+  ],
+  "risk": {
+    "default": 0.3,
+    "by_criterion": {
+      "financial": 0.3,
+      "workload": 0.3,
+      "career": 0.3,
+      "company": 0.3,
+      "organization": 0.3,
+      "security": 0.3,
+      "lifestyle": 0.3
+    }
+  }
 }
