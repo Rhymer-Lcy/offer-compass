@@ -60,6 +60,8 @@ organization:
     management:
       label: {en: "Direct manager / leadership", zh: "直属领导与管理层"}
       rubric: {1: "Poor references or signals", 3: "Competent, neutral", 5: "Strong references; invests in people"}
+      signals: ["Do the manager's past commitments to people (promotions, scope, headcount) check out with current and former reports?",
+                "Is the hiring manager the person you will report to, and how long have they been in the role?"]
     culture:
       label: {en: "Culture and ways of working", zh: "文化与工作方式"}
       rubric: {1: "Blame, politics, opaque", 3: "Mixed", 5: "Candid, collaborative, transparent"}
@@ -69,9 +71,13 @@ organization:
     performance_fairness:
       label: {en: "Performance evaluation fairness", zh: "绩效评价公平性"}
       rubric: {1: "Forced curve used to cut costs; opaque", 3: "Standard process", 5: "Transparent criteria, calibrated, appealable"}
+      signals: ["Compensation transparency: are the salary band, bonus formula and the last two years' actual payout ratios disclosed?",
+                "Are promotion criteria written down, and what share of the team was promoted or managed out last cycle?"]
     resources:
       label: {en: "Resource adequacy", zh: "资源充足度"}
       rubric: {1: "Chronically under-resourced", 3: "Adequate", 5: "Well resourced for the goals"}
+      signals: ["Resource commitment: is the compute, data, budget and headcount for your project approved, and for how long?",
+                "Talent investment: training budget, conference and publication policy, mentoring, internal mobility."]
 security:
   label: {en: "Employment security and terms", zh: "雇佣保障与合同条款"}
   sub:
@@ -81,9 +87,13 @@ security:
     compensation_reliability:
       label: {en: "Compensation reliability", zh: "薪酬兑现可靠性"}
       rubric: {1: "History of delayed pay or bonus cuts", 3: "No signal either way", 5: "Bonus/salary terms in writing and reliably paid"}
+      signals: ["Is the bonus contractual, a written target, or discretionary? Tag the amount verified / stated accordingly and give the guaranteed floor as the low end.",
+                "Court records and employee reports of wage or bonus arrears (a confirmed arrear is a red-line fact, not a rating)."]
     exit_freedom:
       label: {en: "Freedom to leave", zh: "离职自由度"}
       rubric: {1: "Long non-compete, clawbacks, service bonds", 3: "Some restrictions with compensation", 5: "No meaningful restrictions"}
+      signals: ["Non-compete: length, monthly compensation (and who decides whether it is enforced), the list of competitors and the territory.",
+                "Opportunity cost: which of your likely next employers would the non-compete exclude?"]
     probation_risk:
       label: {en: "Probation risk", zh: "试用期风险"}
       rubric: {1: "Long probation, reports of mass probation failures", 3: "Normal", 5: "Short or waived probation"}

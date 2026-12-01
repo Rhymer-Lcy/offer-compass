@@ -110,8 +110,12 @@ Ground rules:
 
 ## Round 4: personal tax information (affects tax only)
 
-16. Total monthly special additional deductions (children's education, infant care, elderly
-    support, mortgage interest or rent, continuing education)? -> `tax.special_deductions_monthly`
+16. Total monthly special additional deductions you are confirmed to be eligible for? China
+    amounts since 2023 (Guofa [2023] No. 13): children's education and infant care 2,000 per
+    child; elderly support 3,000 (shared by siblings, at most 1,500 each); first-home mortgage
+    interest 1,000 (at most 240 months), or rent 800-1,500 by city, not both; degree continuing
+    education 400. -> `tax.special_deductions_monthly` (serious-illness costs and a one-off
+    certificate deduction of 3,600 go into question 17)
 17. Other annual deductions, such as private pension contributions (capped at 12,000 a year)?
     -> `tax.other_deductions_annual`
 
