@@ -134,6 +134,11 @@ class Workload(Strict):
         description="Actual working hours in a normal week, routine overtime included; "
         "temporary project sprints go in the sprint fields."
     )
+    night_hours_per_week: Q | None = Field(
+        None,
+        description="Part of weekly_hours worked between 22:00 and 07:00 local time, e.g. "
+        "meetings that overlap with a distant time zone.",
+    )
     sprint_weeks_per_year: float = Field(
         0, ge=0, le=52, description="Weeks per year spent in time-limited project sprints."
     )
@@ -343,6 +348,9 @@ class WorkloadModel(Strict):
     low_value_weight: float = Field(1.0, ge=1.0, le=5.0)
     overload_threshold: float | None = Field(None, ge=20, le=100)
     overload_multiplier: float = Field(1.0, ge=1.0, le=5.0)
+    night_hour_weight: float = Field(
+        1.0, ge=1.0, le=5.0, description="Weight of an hour worked at night local time."
+    )
     sprint_overload_multiplier: float = Field(
         1.0, ge=1.0, le=5.0,
         description="Overload factor for sprint weeks; 1 = sprint hours count linearly, "

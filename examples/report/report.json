@@ -888,6 +888,11 @@
         45.0,
         42.0
       ],
+      "workload.night_hours": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "workload.sprint_weekly_time": [
         53.5,
         48.5,
@@ -1759,6 +1764,11 @@
         66.0,
         60.0,
         55.0
+      ],
+      "workload.night_hours": [
+        0.0,
+        0.0,
+        0.0
       ],
       "workload.sprint_weekly_time": [
         73.5,
@@ -2637,6 +2647,11 @@
         45.0,
         42.0
       ],
+      "workload.night_hours": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "workload.sprint_weekly_time": [
         56.0,
         48.0,
@@ -3508,6 +3523,11 @@
         65.0,
         55.0,
         50.0
+      ],
+      "workload.night_hours": [
+        0.0,
+        0.0,
+        0.0
       ],
       "workload.sprint_weekly_time": [
         73.333333,

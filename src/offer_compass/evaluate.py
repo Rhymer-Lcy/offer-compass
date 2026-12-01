@@ -145,8 +145,11 @@ class Evaluator:
         m["workload.sprint_weekly_time"] = sprint
         m["workload.average_weekly_time"] = average
         low_value = pick(w.low_value_hours_per_week, benefit=False)
-        m["workload.burden"] = ((1.0 - share) * burden(p, weekly, low_value)
-                                + share * burden(p, sprint, low_value, chronic=False))
+        night = pick(w.night_hours_per_week, benefit=False)
+        m["workload.night_hours"] = night
+        m["workload.burden"] = ((1.0 - share) * burden(p, weekly, low_value, night=night)
+                                + share * burden(p, sprint, low_value, chronic=False,
+                                                 night=night))
         m["workload.effective_hours"] = hours - low_value
         m["workload.annual_hours"] = annual_hours
         m["workload.effective_hourly"] = m["year1.disposable_cash"] / annual_hours
@@ -308,17 +311,19 @@ class Evaluator:
 
 
 def burden(profile: Profile, weekly_time: float, low_value_hours: float,
-           chronic: bool = True) -> float:
+           chronic: bool = True, night: float = 0.0) -> float:
     """Weekly time burden in equivalent hours.
 
     Low-value hours (inefficient overtime, face-time) count `low_value_weight` times; every hour
     of total weekly time above `overload_threshold` counts `overload_multiplier` times, so
     sustained overwork costs more than proportionally. Sprint weeks (`chronic=False`) use
     `sprint_overload_multiplier` instead (1 by default), so a time-limited crunch is counted
-    once, linearly, rather than as chronic overload as well. Neutral parameters return
+    once, linearly, rather than as chronic overload as well. Hours worked at night local
+    time (time-zone overlap) count `night_hour_weight` times. Neutral parameters return
     weekly_time."""
     wm = profile.workload_model
     b = weekly_time + (wm.low_value_weight - 1.0) * max(low_value_hours, 0.0)
+    b += (wm.night_hour_weight - 1.0) * max(night, 0.0)
     factor = wm.overload_multiplier if chronic else wm.sprint_overload_multiplier
     if wm.overload_threshold is not None and weekly_time > wm.overload_threshold:
         b += (factor - 1.0) * (weekly_time - wm.overload_threshold)

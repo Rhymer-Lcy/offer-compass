@@ -58,3 +58,13 @@ def test_low_value_hours_weighted_three_times(rules):
     n = evaluate(prof, [o], rules).offers["a"].numbers
     assert n["workload.burden"][1] == 50 + 2 * 6
     assert n["workload.effective_hours"][1] == 44
+
+
+def test_night_hours_from_time_zone_overlap(rules):
+    o = make_offer(workload={"weekly_hours": 45, "night_hours_per_week": 6,
+                             "low_value_hours_per_week": 2})
+    prof = make_profile(workload_model={"low_value_weight": 3.0, "night_hour_weight": 2.0})
+    n = evaluate(prof, [o], rules).offers["a"].numbers
+    assert n["workload.night_hours"][1] == 6
+    assert n["workload.burden"][1] == 45 + 2 * 2 + 1 * 6
+    assert burden(make_profile(), 45, 0, night=6) == 45  # neutral weight: no extra cost
