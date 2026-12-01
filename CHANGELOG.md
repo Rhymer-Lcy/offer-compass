@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes are recorded here. The project follows semantic versioning.
+
+## 0.1.0 - 2026-12-01
+
+First public release.
+
+- Cash-flow projection with China income tax (annual table, separate or combined annual-bonus
+  taxation with notch warnings), social insurance and housing fund by city, enterprise annuity,
+  equity with vesting and tax treatments, in-kind benefits, living costs, and a flat-rate mode.
+- Provenance-tagged ranges for every input; pessimistic, base and optimistic scenarios.
+- Swing-weighted additive scoring with numeric and rubric-rated criteria, hard constraints,
+  pessimism coefficient from a certainty equivalent.
+- Robustness: weight and cash break-evens, stress test with statutory severance, seeded Monte
+  Carlo rank stability, implied trade-off consistency check.
+- Rule packs: China IIT and labour parameters (sourced); Beijing, Shanghai, Shenzhen, Guangzhou
+  and Hangzhou social insurance (status `partial`).
+- CLI (`init`, `questionnaire`, `validate`, `profile`, `evaluate`, `rules`), bilingual
+  questionnaire, Markdown and JSON reports, privacy guard with git hooks.
