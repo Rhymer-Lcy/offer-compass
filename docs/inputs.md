@@ -55,7 +55,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | `missing.rating_base` | base value of an unrated sub-criterion (range stays 1-5) |
 | `constraints` | list of `{metric, min, max, in, when, label, strict, on_fail}`; `when` restricts a constraint to offers where that metric is set and positive; `on_fail: review` flags a violation for your decision instead of excluding the offer |
 | `stress` | `tenure_months`, `gap_months`, `severance` (`statutory` or `none`) |
-| `robustness` | `horizons` (extra horizons for the sensitivity table), `samples`, `seed`, `weight_concentration` |
+| `robustness` | `horizons` (extra horizons for the sensitivity table), `samples`, `seed`, `weight_concentration`, `weight_sets: {name: {criterion: swing}}` (alternative swing points to compare with) |
 | `checks.hours_tradeoff_annual` | stated annual pay you would give up per weekly hour |
 
 `financial` (default metric `pv.net_value`) and `workload` (default `workload.burden`) are

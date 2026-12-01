@@ -405,6 +405,19 @@ class Robustness(Strict):
     weight_concentration: float = Field(
         40.0, gt=0, description="Dirichlet concentration; larger = weights perturbed less."
     )
+    weight_sets: dict[str, dict[str, float]] = Field(
+        default_factory=dict,
+        description="Alternative swing points to compare with, e.g. an earlier calibration: "
+        "{name: {criterion: swing}}; criteria not listed keep their current swing.",
+    )
+
+    @field_validator("weight_sets")
+    @classmethod
+    def _sets(cls, v: dict[str, dict[str, float]]) -> dict[str, dict[str, float]]:
+        for name, swings in v.items():
+            if any(s < 0 for s in swings.values()):
+                raise ValueError(f"weight set '{name}': swing points must be non-negative")
+        return v
 
     @field_validator("horizons")
     @classmethod
@@ -504,6 +517,12 @@ class Profile(Strict):
                 raise ValueError(f"rating criterion '{key}' needs at least one sub-criterion")
             elif sum(c.sub.values()) <= 0:
                 raise ValueError(f"criterion '{key}' needs a positive sub-criterion weight")
+        for name, swings in self.robustness.weight_sets.items():
+            unknown = sorted(set(swings) - set(self.criteria))
+            if unknown:
+                raise ValueError(f"weight set '{name}' names unknown criteria {unknown}")
+            if sum(swings.get(k, c.swing) for k, c in self.criteria.items()) <= 0:
+                raise ValueError(f"weight set '{name}' needs a positive swing")
         self.fx.setdefault(self.base_currency, FxRate(rate=Q.exact(1.0)))
         base = self.fx[self.base_currency].rate
         if not (base.low == base.high == 1.0):

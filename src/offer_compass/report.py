@@ -310,6 +310,25 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                  "The leader changes with the horizon: the decision depends on how long you "
                  "expect to stay.")
         L.append("")
+    ws = rb.get("weight_sets")
+    if ws:
+        names = list(ws["by_set"])
+        L.append("Alternative weight sets (swing points from `robustness.weight_sets`; "
+                 "everything else unchanged):")
+        L.append("")
+        rows = []
+        for i in ids:
+            row = [f"`{i}`"]
+            for n in names:
+                cell = ws["by_set"][n].get(i, {})
+                row.append(f"#{cell['rank']} ({score(cell['score'])})" if cell.get("rank") else
+                           f"excluded ({score(cell['score'])})")
+            rows.append(row)
+        L += _table(["Offer"] + names, rows)
+        L.append("")
+        L.append("The leader is the same under every weight set." if ws["stable"] else
+                 "The leader depends on the weight set: settle the weights before deciding.")
+        L.append("")
     rr = rb.get("rank_reversal")
     if rr is not None:
         scales = ", ".join(rr["local"])

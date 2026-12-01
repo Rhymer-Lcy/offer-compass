@@ -35,6 +35,8 @@ def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
         out["monte_carlo"] = monte_carlo(ev, evaluation, eligible)
     if ev.profile.robustness.horizons:
         out["horizons"] = horizon_sensitivity(ev, evaluation)
+    if ev.profile.robustness.weight_sets:
+        out["weight_sets"] = weight_set_sensitivity(ev, evaluation)
     local = any(a.local for a in ev.anchors.values())
     if local and len(eligible) >= 2 and len(evaluation.results) >= 3:
         out["rank_reversal"] = rank_reversal(ev, evaluation)
@@ -106,6 +108,27 @@ def horizon_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:
                for h, r in rows.items()}
     return {"base": base_h, "by_horizon": dict(sorted(rows.items())), "leaders": leaders,
             "stable": len(set(leaders.values())) == 1}
+
+
+def weight_set_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:
+    """Re-evaluate under each alternative set of swing points (everything else unchanged),
+    for example an earlier calibration kept as a comparison group."""
+    from .evaluate import evaluate
+
+    rows: dict[str, dict] = {"current": {r.offer_id: {"rank": r.rank, "score": r.point}
+                                         for r in evaluation.results}}
+    offers = [d.offer for d in evaluation.offers.values()]
+    for name, swings in ev.profile.robustness.weight_sets.items():
+        prof = ev.profile.model_copy(deep=True)
+        prof.robustness.samples = 0
+        prof.robustness.horizons = []
+        prof.robustness.weight_sets = {}
+        for k, s in swings.items():
+            prof.criteria[k].swing = s
+        alt = evaluate(prof, offers, ev.rules, robustness=False)
+        rows[name] = {r.offer_id: {"rank": r.rank, "score": r.point} for r in alt.results}
+    leaders = {n: next((o for o, v in r.items() if v["rank"] == 1), None) for n, r in rows.items()}
+    return {"by_set": rows, "leaders": leaders, "stable": len(set(leaders.values())) == 1}
 
 
 def weight_breakeven(ev: Evaluator, eligible: list[OfferResult]) -> list[dict]:

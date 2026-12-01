@@ -135,3 +135,26 @@ def test_swing_values_follow_weights_and_financial_scale():
     sv = swing_values(prof, w, {"financial": Anchor(0, 400000, False, 0.0)})
     assert sv == pytest.approx({"financial": 400000, "workload": 200000, "career": 200000})
     assert swing_values(prof, w, {"financial": Anchor(0, 400000, False, 2.0)}) == {}
+
+
+def test_weight_sets_reproduce_direct_evaluations(rules):
+    a = make_offer(id="a", compensation={"monthly_base": 30000}, workload={"weekly_hours": 60})
+    b = make_offer(id="b", compensation={"monthly_base": 22000}, workload={"weekly_hours": 40})
+    crit = {"financial": {"swing": 100}, "workload": {"swing": 20, "worst": 70, "best": 40},
+            "career": {"swing": 0, "sub": {"learning": 1}}}
+    prof = make_profile(criteria=crit, robustness={"samples": 0,
+                                                   "weight_sets": {"hours-first": {"workload": 300}}})
+    ws = evaluate(prof, [a, b], rules).robustness["weight_sets"]
+    assert list(ws["by_set"]) == ["current", "hours-first"]
+    direct = evaluate(make_profile(criteria={**crit, "workload": {**crit["workload"], "swing": 300}}),
+                      [a, b], rules, robustness=False)
+    for r in direct.results:
+        assert ws["by_set"]["hours-first"][r.offer_id]["score"] == pytest.approx(r.point)
+    assert ws["leaders"] == {"current": "a", "hours-first": "b"} and not ws["stable"]
+
+
+def test_weight_sets_reject_unknown_criteria():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="unknown criteria"):
+        make_profile(robustness={"weight_sets": {"old": {"remote": 50}}})

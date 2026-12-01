@@ -297,6 +297,9 @@ fitted utility function.
   exchange rate they encode does not drift with the horizon; without this, a longer horizon
   would silently give money more weight. Offers with steep raises or back-loaded
   vesting typically gain with longer horizons.
+- **Alternative weight sets.** `robustness.weight_sets` names other sets of swing points (for
+  example an earlier calibration kept as a comparison group); the evaluation is repeated with
+  each, everything else unchanged, and the report shows every offer's rank and score per set.
 - **Rank reversal.** A local scale is normalised by the range of the offers being compared, so
   the relative order of two offers can depend on a third one (the rank-reversal property of
   range normalisation discussed in the MCDA literature, e.g. Belton and Stewart 2002). When any
