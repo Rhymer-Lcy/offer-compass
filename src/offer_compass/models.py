@@ -178,7 +178,10 @@ class LivingCosts(Strict):
 
 class Contract(Strict):
     term_years: float | None = Field(None, ge=0)
-    noncompete_months: float = Field(0, ge=0)
+    noncompete_months: float | None = Field(
+        None, ge=0, description="0 = no non-compete; leave unset when the terms are not known, so "
+        "a constraint on it reports 'to verify' instead of passing."
+    )
     noncompete_compensation_ratio: float | None = Field(None, ge=0, le=1)
 
 

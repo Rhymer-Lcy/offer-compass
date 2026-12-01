@@ -179,7 +179,8 @@ class Evaluator:
                 m[f"fact.{k}"] = float(val)
             elif isinstance(val, bool):
                 m[f"fact.{k}"] = 1.0 if val else 0.0
-        m["contract.noncompete_months"] = offer.contract.noncompete_months
+        if offer.contract.noncompete_months is not None:
+            m["contract.noncompete_months"] = offer.contract.noncompete_months
         m["contract.statutory_violations"] = float(
             sum(1 for kind, _ in contract_checks(offer, self.rules) if kind == "violation"))
         if offer.contract.term_years is not None:
@@ -401,10 +402,11 @@ def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
                     "contract term stated; it is lawful only with a fixed term of at least "
                     + (f"{need:g} years or an open-ended contract" if need is not None
                        else "the longest term") + " - confirm the term"))
-    if c.noncompete_months > lab.noncompete_max_months:
+    nc = c.noncompete_months or 0.0
+    if nc > lab.noncompete_max_months:
         out.append(("violation", f"{offer.id}: non-compete of {c.noncompete_months:g} months "
                     f"exceeds the statutory maximum of {lab.noncompete_max_months:g}"))
-    if c.noncompete_months > 0 and c.noncompete_compensation_ratio is None:
+    if nc > 0 and c.noncompete_compensation_ratio is None:
         out.append(("warning", f"{offer.id}: non-compete without stated compensation; the "
                     f"judicial default is {lab.noncompete_default_compensation_ratio:.0%} of the "
                     "average wage of the last 12 months - get the amount in writing"))

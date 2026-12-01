@@ -75,7 +75,7 @@ living_costs:
 
 contract:
   term_years: 3
-  noncompete_months: 0
+  noncompete_months: 0                # 0 = none; leave unset if not yet known
   # noncompete_compensation_ratio: 0.3
 
 ratings:                            # 1-5 against the rubrics; ranges allowed; omit if unknown

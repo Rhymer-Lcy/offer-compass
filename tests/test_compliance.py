@@ -97,3 +97,12 @@ def test_probation_without_a_contract_term_warns(rules):
     o2 = make_offer(compensation={"monthly_base": 20000, "probation_months": 2},
                     contract={"term_years": 3})
     assert not any("no contract term" in m for _, m in contract_checks(o2, rules))
+
+
+def test_unstated_noncompete_is_to_verify_not_pass(rules):
+    prof = make_profile(constraints=[{"metric": "contract.noncompete_months", "max": 6}])
+    ev = evaluate(prof, [make_offer(id="silent"), make_offer(id="none",
+                                                              contract={"noncompete_months": 0})],
+                  rules, robustness=False)
+    status = {r.offer_id: r.constraints[0].status for r in ev.results}
+    assert status == {"silent": "unknown", "none": "pass"}

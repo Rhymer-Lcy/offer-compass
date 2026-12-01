@@ -37,7 +37,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | | `tax_treatment` | `auto`, `listed_separate`, `private_deferral`, `flat` (+ `flat_tax_rate`) |
 | `workload` | `weekly_hours` (Q, a normal week), `night_hours_per_week` (Q), `sprint_weeks_per_year`, `sprint_weekly_hours` (Q), `low_value_hours_per_week` (Q, part of weekly hours), `commute_minutes_one_way` (Q), `office_days_per_week`, `extra_hours_per_week` (Q), `paid_leave_days`, `annual_workdays` | |
 | `living_costs` | `currency`, `rent_monthly`, `other_monthly`, `relocation_one_off`, `relocation_reimbursed` (Q) | currency defaults to the offer's |
-| `contract` | `term_years`, `noncompete_months`, `noncompete_compensation_ratio` | |
+| `contract` | `term_years`, `noncompete_months`, `noncompete_compensation_ratio` | `noncompete_months: 0` means none; leave it unset when unknown, so a constraint on it reports "to verify" |
 | `ratings` | `<group>: {<sub>: Q}` | 1-5 against the rubrics in `data/criteria.yaml` |
 | `facts` | `<key>: number, text or boolean` | referenced by constraints as `fact.<key>`; red-line conventions: `written_contract`, `wage_arrears`, `illegal_practices`; for overseas remote work `overseas_full_remote`, `remote_legal_basis`, `cross_border_tax_compliant` |
 
