@@ -2,6 +2,15 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.6.1 - 2026-12-01
+
+- Nanjing contribution rules (2026-07 to 2027-06); Shenzhen rules re-checked against official
+  pages, with the remaining unconfirmed values listed in the version note.
+- An unstated non-compete is unknown ("to verify"), no longer silently "none".
+- Warning when a probation period is given without a contract term.
+- `robustness.weight_sets`: compare alternative swing points, e.g. an earlier calibration.
+- Lifestyle rubrics exclude remote work, commute and living costs that other criteria count.
+
 ## 0.6.0 - 2026-12-01
 
 - China income tax settled per calendar year: `start_month`, `tax.other_income`, full-year
