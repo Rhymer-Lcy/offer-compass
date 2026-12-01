@@ -113,6 +113,17 @@ is still evaluated: contributions are estimated with national standard rates on 
 contractual wage, with no city floor or ceiling and no severance cap, and the report flags the
 estimate as "to verify". Correct it with `social_insurance.city_overrides` or a rules file.
 
+**Working remotely from mainland China for a foreign employer.** Income from services
+performed in China is China-source income regardless of where it is paid (Individual Income
+Tax Law Implementation Regulations, article 3), so a mainland resident who works remotely for a
+foreign company is taxed in China on that pay: model it as a `cn` offer, usually with
+`social_insurance.base: none` and, for a contractor agreement, `income_type: service_fee`. The
+person must declare and pay the tax (there is no local withholding agent), which is what the
+`cross_border_tax_compliant` fact records. Self-paid flexible-employment pension and medical
+insurance belong in living costs. Exchange-rate risk enters through the dated rate range
+(section 3, foreign-currency offers). Foreign tax withheld abroad is not credited by the model:
+if a foreign employer withholds tax, record the net amount and check the credit rules.
+
 **Flat jurisdiction.** For other countries the offer supplies an effective income-tax rate, an
 employee contribution rate and an employer retirement contribution rate; amounts are converted to
 the base currency with the profile's exchange rates.
@@ -295,14 +306,51 @@ fitted utility function.
   Samples use values without the pessimism adjustment, so an offer with more upside may win more
   samples than the point-score leader; that split means the decision turns on risk attitude.
 
-## 9. Rules (`rules.py`, `data/rules/`)
+  Assumptions and how to read the shares. Inputs are sampled independently, each from a
+  triangular distribution on its stated range; in reality some are correlated (a company's
+  bonus pool, equity value and raise move together). Independence lets errors partly cancel, so
+  the "inputs" share understates how often a risky offer loses; the pessimistic and optimistic
+  scenarios are the opposite, fully correlated case, and the truth lies between the two. The
+  ranges are your stated ranges, not calibrated probability intervals, so a share of 90% means
+  "the ranking holds under 90% of combinations of the ranges you gave", not a 90% probability.
+  Weight perturbation measures how much the ranking depends on the exact weights; a leader that
+  wins with inputs but not with weights is a preference question, not a data question. With
+  2,000 samples, the sampling error of a share is at most about 1.1 percentage points (one
+  standard error), so differences of a few points between offers are noise.
+
+## 9. Correlated criteria, double counting and career dynamics
+
+The additive model is valid only if each consequence is scored once. The design rules are:
+
+- **Money is counted once, in the financial criterion.** Pay level must not be rated again under
+  career or company; company health excludes equity upside (already valued); the housing fund
+  is valued once and housing costs stay in living costs.
+- **Hours are counted once, in workload.** Flexibility (lifestyle) rates *when and where* you
+  work, not how much.
+- **Contract terms that are red lines are constraints, not ratings.** A non-compete is screened
+  by length (constraint, possibly `on_fail: review`) and rated for its practical restrictiveness
+  under `security.exit_freedom`; its compensation is not added to money, because whether it is
+  paid depends on a future exit.
+- **Correlated evidence.** Several ratings often rest on the same evidence (one interview day
+  informs management, culture and execution). Rate each sub-criterion against its own rubric and
+  leave a sub-criterion unrated rather than copying a neighbour's score; the data-quality section
+  shows how much weight rests on unrated items.
+
+Career dynamics are represented without a speculative career model: future salary growth is the
+offer's `annual_raise` range; the risk of an early exit is the stress test (tenure, statutory
+severance, sign-on clawback, a job-search gap of `gap_months` without income); career
+optionality and employability are rated (`career.employability`, `career.learning`); and the
+horizon table shows whether the ranking depends on how long you stay. A model of next-job salary
+or promotion probability would rest on inputs nobody can verify, so it is deliberately absent.
+
+## 10. Rules (`rules.py`, `data/rules/`)
 
 Rule versions carry `effective_from`, `effective_to`, `status` and sources. The engine uses the
 version in force on 1 July of each projection year; if none is, it reuses the latest earlier
 version and says so. Policies with an expiry date (separate bonus and listed-equity taxation) are
 applied only while in force unless the profile assumes extension. See [rules.md](rules.md).
 
-## 10. Limitations
+## 11. Limitations
 
 - Tax is the annual reconciliation result per calendar year; cumulative monthly withholding
   (monthly take-home varies through the year) is not modelled. The annual bonus is assumed to
