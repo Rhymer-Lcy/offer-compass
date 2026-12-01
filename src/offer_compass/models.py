@@ -312,6 +312,10 @@ class Constraint(Strict):
     min: float | None = None
     max: float | None = None
     in_: list[str] | None = Field(None, alias="in")
+    when: str | None = Field(
+        None, description="Apply only to offers where this metric is set and positive "
+        "(e.g. fact.overseas_full_remote); elsewhere the constraint is not applicable."
+    )
     label: str | None = None
     strict: bool = Field(
         False, description="If true, an offer that only might violate it is excluded too."

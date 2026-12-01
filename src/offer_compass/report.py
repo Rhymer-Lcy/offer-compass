@@ -44,6 +44,9 @@ def label(group: str, sub: str | None = None) -> str:
     return cat.get("sub", {}).get(sub, {}).get("label", {}).get("en", sub)
 
 
+STATUS_TEXT = {"uncertain": "to verify (range)", "unknown": "to verify (missing)"}
+
+
 def money(x: float | None) -> str:
     if x is None:
         return "n/a"
@@ -117,7 +120,8 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     rows = []
     for r in ev.results:
         status = "excluded" if r.excluded else (
-            "check" if any(c.status in ("uncertain", "unknown") for c in r.constraints) else "ok")
+            "to verify" if any(c.status in ("uncertain", "unknown") for c in r.constraints)
+            else "ok")
         first = " / ".join(pct(mc[m].get(r.offer_id, 0.0)) for m in ("inputs", "weights", "both")
                            ) if mc and not r.excluded else "-"
         rows.append([str(r.rank) if r.rank else "-", f"{r.name} (`{r.offer_id}`)", score(r.point),
@@ -125,9 +129,9 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     L += _table(["Rank", "Offer", "Score", "Band", "First in samples (inputs / weights / both)",
                  "Constraints"], rows)
     L.append("")
-    L.append("Constraints: ok = every hard constraint holds even in the pessimistic case; check = "
-             "at least one depends on unresolved uncertainty (see section 2); excluded = at least "
-             "one is violated even in the optimistic case.")
+    L.append("Constraints: ok = every applicable hard constraint holds even in the pessimistic "
+             "case; to verify = at least one depends on missing or uncertain information (see "
+             "section 2); excluded = at least one is violated even in the optimistic case.")
     L.append("")
 
     # 2. constraints
@@ -135,7 +139,10 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
         L.append("## 2. Hard constraints")
         L.append("")
         L.append("pass = holds even in the pessimistic case; fail = violated even in the "
-                 "optimistic case; uncertain = depends on where the truth falls in the range.")
+                 "optimistic case; to verify (range) = depends on where the truth falls in the "
+                 "stated range; to verify (missing) = the information is not available yet; "
+                 "n/a = the constraint does not apply to this offer. Insufficient information is "
+                 "never treated as a pass or a fail.")
         L.append("")
         header = ["Constraint"] + [f"`{i}`" for i in ids]
         rows = []
@@ -144,7 +151,7 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
             row = [first.label]
             for r in ev.results:
                 cr = r.constraints[j]
-                row.append(f"{cr.status} ({cr.detail})")
+                row.append(f"{STATUS_TEXT.get(cr.status, cr.status)} ({cr.detail})")
             rows.append(row)
         L += _table(header, rows)
         L.append("")

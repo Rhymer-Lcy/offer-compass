@@ -383,7 +383,12 @@ def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
 
 
 def check_constraint(c: Constraint, d: OfferData) -> ConstraintResult:
+    """pass / fail / uncertain (the range straddles the bound) / unknown (no information) /
+    n/a (a `when` condition does not hold). Only 'fail', or 'uncertain'/'unknown' under
+    `strict`, excludes an offer; insufficient information is flagged, never decided."""
     label = c.label or _describe(c)
+    if c.when is not None and d.numbers.get(c.when, (0.0, 0.0, 0.0))[1] <= 0:
+        return ConstraintResult(label, "n/a", f"{c.when} not set", False)
     if c.in_ is not None:
         val = d.texts.get(c.metric)
         if val is None:

@@ -49,3 +49,22 @@ def test_red_lines_exclude_regardless_of_score(rules):
     strict = [dict(c, strict=True) for c in RED_LINES]
     ev = evaluate(make_profile(constraints=strict), [good, unclear], rules)
     assert {r.offer_id for r in ev.results if r.excluded} == {"unclear"}
+
+
+def test_conditional_constraints_apply_only_where_relevant(rules):
+    lawful_remote = [
+        {"metric": "fact.remote_legal_basis", "min": 1, "when": "fact.overseas_full_remote",
+         "label": "Lawful long-term remote work from mainland China"},
+    ]
+    local = make_offer(id="local")
+    remote_unverified = make_offer(id="remote", facts={"overseas_full_remote": True})
+    remote_ok = make_offer(id="ok", facts={"overseas_full_remote": True,
+                                           "remote_legal_basis": True})
+    remote_bad = make_offer(id="bad", facts={"overseas_full_remote": True,
+                                             "remote_legal_basis": False})
+    ev = evaluate(make_profile(constraints=lawful_remote),
+                  [local, remote_unverified, remote_ok, remote_bad], rules)
+    status = {r.offer_id: r.constraints[0].status for r in ev.results}
+    assert status == {"local": "n/a", "remote": "unknown", "ok": "pass", "bad": "fail"}
+    excluded = {r.offer_id for r in ev.results if r.excluded}
+    assert excluded == {"bad"}  # missing information is flagged, not decided
