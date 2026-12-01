@@ -175,3 +175,20 @@ def test_offers_beyond_fixed_anchors_are_reported(rules):
     ev = evaluate(ext, [a, b], rules, robustness=False)
     assert not any("beyond the anchors" in n for n in ev.notes)
     assert {r.offer_id: r.criteria["workload"].mid for r in ev.results}["a"] == -50.0
+
+
+@pytest.mark.parametrize("over,match", [
+    ({"compensation": {"monthly_base": -5000}}, "monthly_base cannot be negative"),
+    ({"living_costs": {"rent_monthly": -100}}, "rent_monthly cannot be negative"),
+    ({"compensation": {"monthly_base": 1000, "performance_bonus_months": -1}},
+     "performance_bonus_months cannot be negative"),
+    ({"workload": {"weekly_hours": 200}}, "exceeds the 168 hours"),
+    ({"workload": {"weekly_hours": 40, "low_value_hours_per_week": 60}}, "cannot exceed weekly"),
+])
+def test_impossible_inputs_are_rejected(over, match):
+    with pytest.raises(ValidationError, match=match):
+        make_offer(**over)
+
+
+def test_a_pay_cut_is_allowed():
+    assert make_offer(compensation={"monthly_base": 1000, "annual_raise": -0.1})

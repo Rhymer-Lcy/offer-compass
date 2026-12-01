@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -35,10 +35,25 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class NonNegative(Strict):
+    """Every quantity in these sections is money, months, hours or minutes: never negative
+    (except the fields named in `MAY_BE_NEGATIVE`, e.g. a pay cut)."""
+
+    MAY_BE_NEGATIVE: ClassVar[frozenset[str]] = frozenset({"annual_raise"})
+
+    @model_validator(mode="after")
+    def _non_negative(self) -> NonNegative:
+        for name in type(self).model_fields:
+            q = getattr(self, name)
+            if isinstance(q, Q) and q.low < 0 and name not in self.MAY_BE_NEGATIVE:
+                raise ValueError(f"{name} cannot be negative (got {q.low:g})")
+        return self
+
+
 # --------------------------------------------------------------------------- offer
 
 
-class Compensation(Strict):
+class Compensation(NonNegative):
     monthly_base: Q = Field(description="Contractual monthly base salary before tax.")
     months_per_year: float = Field(
         12, ge=12, le=24,
@@ -134,12 +149,12 @@ class FlatTax(Strict):
     equity_tax_rate: float | None = Field(None, ge=0, lt=1)
 
 
-class Benefits(Strict):
+class Benefits(NonNegative):
     in_kind_monthly: Q | None = Field(None, description="Untaxed in-kind value per month.")
     in_kind_annual: Q | None = Field(None, description="Insurance, health checks, etc. per year.")
 
 
-class Equity(Strict):
+class Equity(NonNegative):
     kind: Literal["rsu", "option", "restricted_stock"]
     units: float = Field(gt=0)
     strike_price: float = Field(0.0, ge=0)
@@ -168,7 +183,7 @@ class Equity(Strict):
         return v
 
 
-class Workload(Strict):
+class Workload(NonNegative):
     weekly_hours: Q = Field(
         description="Actual working hours in a normal week, routine overtime included; "
         "temporary project sprints go in the sprint fields."
@@ -199,8 +214,21 @@ class Workload(Strict):
         None, ge=100, le=366, description="Override the jurisdiction's working days per year."
     )
 
+    @model_validator(mode="after")
+    def _hours(self) -> Workload:
+        week = 168.0
+        for name in ("weekly_hours", "sprint_weekly_hours", "extra_hours_per_week"):
+            q = getattr(self, name)
+            if q is not None and q.high > week:
+                raise ValueError(f"{name} exceeds the {week:g} hours of a week")
+        for name in ("low_value_hours_per_week", "night_hours_per_week"):
+            q = getattr(self, name)
+            if q is not None and q.high > self.weekly_hours.high:
+                raise ValueError(f"{name} cannot exceed weekly_hours (they are part of it)")
+        return self
 
-class LivingCosts(Strict):
+
+class LivingCosts(NonNegative):
     """Unset means not yet known (the offer is then reported as preliminary); write 0 for a
     cost that is known to be zero."""
 
