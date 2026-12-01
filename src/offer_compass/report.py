@@ -277,6 +277,27 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                     "value is capped)") if x is None else f"{money(x)} per year"
             L.append(f"- `{row['offer']}`: {text}")
         L.append("")
+    hz_rb = rb.get("horizons")
+    if hz_rb:
+        hs = list(hz_rb["by_horizon"])
+        L.append(f"Horizon sensitivity (base {hz_rb['base']} years; local scales re-derived for "
+                 "each horizon, so compare ranks rather than scores across columns):")
+        L.append("")
+        rows = []
+        for i in ids:
+            row = [f"`{i}`"]
+            for h in hs:
+                cell = hz_rb["by_horizon"][h].get(i, {})
+                rank = cell.get("rank")
+                row.append(f"#{rank} ({score(cell['score'])})" if rank else
+                           f"excluded ({score(cell['score'])})")
+            rows.append(row)
+        L += _table(["Offer"] + [f"{h} y" for h in hs], rows)
+        L.append("")
+        L.append("The leader is the same at every horizon." if hz_rb["stable"] else
+                 "The leader changes with the horizon: the decision depends on how long you "
+                 "expect to stay.")
+        L.append("")
     to = rb.get("tradeoffs") or {}
     if to.get("per_weekly_hour_per_year"):
         L.append(f"Implied trade-off: under these weights and scales, one fewer hour per week is "

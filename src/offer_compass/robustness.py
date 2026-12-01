@@ -32,7 +32,32 @@ def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
     out["tradeoffs"] = implied_tradeoffs(ev.profile, ev.weights, ev.anchors)
     if len(eligible) >= 2 and ev.profile.robustness.samples > 0:
         out["monte_carlo"] = monte_carlo(ev, evaluation, eligible)
+    if ev.profile.robustness.horizons:
+        out["horizons"] = horizon_sensitivity(ev, evaluation)
     return out
+
+
+def horizon_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:
+    """Re-evaluate under each alternative horizon (anchors re-derived when local)."""
+    from .evaluate import evaluate
+
+    base_h = ev.profile.horizon_years
+    rows: dict[int, dict] = {base_h: {r.offer_id: {"rank": r.rank, "score": r.point}
+                                      for r in evaluation.results}}
+    offers = [d.offer for d in evaluation.offers.values()]
+    for h in ev.profile.robustness.horizons:
+        if h == base_h:
+            continue
+        prof = ev.profile.model_copy(deep=True)
+        prof.horizon_years = h
+        prof.robustness.samples = 0
+        prof.robustness.horizons = []
+        alt = evaluate(prof, offers, ev.rules, robustness=False)
+        rows[h] = {r.offer_id: {"rank": r.rank, "score": r.point} for r in alt.results}
+    leaders = {h: next((o for o, v in r.items() if v["rank"] == 1), None)
+               for h, r in rows.items()}
+    return {"base": base_h, "by_horizon": dict(sorted(rows.items())), "leaders": leaders,
+            "stable": len(set(leaders.values())) == 1}
 
 
 def weight_breakeven(ev: Evaluator, eligible: list[OfferResult]) -> list[dict]:

@@ -324,11 +324,21 @@ class WorkloadModel(Strict):
 
 
 class Robustness(Strict):
+    horizons: list[int] = Field(
+        default_factory=list, description="Extra horizons (years) for a sensitivity table."
+    )
     samples: int = Field(2000, ge=0, le=100000)
     seed: int = 20261201
     weight_concentration: float = Field(
         40.0, gt=0, description="Dirichlet concentration; larger = weights perturbed less."
     )
+
+    @field_validator("horizons")
+    @classmethod
+    def _horizons(cls, v: list[int]) -> list[int]:
+        if any(not 1 <= h <= 10 for h in v):
+            raise ValueError("horizons must lie within 1..10 years")
+        return sorted(set(v))
 
 
 class Checks(Strict):
