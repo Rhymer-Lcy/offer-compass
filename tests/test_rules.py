@@ -6,7 +6,7 @@ import pytest
 
 from offer_compass.rules import load_rules, year_span
 
-STATUSES = {"verified", "partial", "unverified"}
+STATUSES = {"verified", "partial", "unverified", "estimated"}
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +55,9 @@ def test_user_rules_extend_builtin(tmp_path, builtin):
         encoding="utf-8")
     book = load_rules("cn", [tmp_path])
     assert "mycity" in book.cities and "shanghai" in book.cities
+    v, note = book.city_for("atlantis", 2026)  # no pack: national fallback, flagged
+    assert v.status == "estimated" and "to verify" in note
+    book.cities.pop("_national_fallback")
     with pytest.raises(KeyError, match="no social insurance rules for city 'atlantis'"):
         book.city_for("atlantis", 2026)
 

@@ -132,3 +132,28 @@ cities:
         - "Zhejiang 2026 SI bases (interpretation): https://rlsbt.zj.gov.cn/col/col1229101513/art/2026/art_e8b496ab59834390884b8d375cff1651.html"
         - "杭政函〔2025〕88号 medical rates: https://zfgb.hangzhou.gov.cn/upload/default/bigfile/2025/10/15/20251015_ec3d3e35772bc2a066570411d334c03f.pdf"
         - "Housing fund (search summary only): http://gjj.jgswj.zj.gov.cn/col/col1229443037/art/2026/art_5918c73da54c42c58fe37c9e7567be78.html"
+  # Used for any city without its own rule pack, so such an offer is still evaluated (and flagged)
+  # instead of being dropped. Employee and employer rates are the national standard rates; there
+  # are no base floors or ceilings, so the full contractual wage is the base (contributions of
+  # high earners are overstated where a real ceiling would bind). Verify against a payslip, or
+  # add a rules file for the city.
+  _national_fallback:
+    - effective_from: 2019-05-01
+      effective_to: null
+      si_base_min: 1
+      si_base_max: 1000000000
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.005}
+      employer_rates: {pension: 0.16, medical: 0.08, unemployment: 0.005, injury: 0.002}
+      hf_base_min: 1
+      hf_base_max: 1000000000
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.05
+      status: estimated
+      note: >-
+        No rule pack for this city: national standard rates on the full contractual wage, with no
+        city floors or ceilings and no severance cap. Employer medical 8% and unemployment 0.5%
+        each side are typical values, not a national rule.
+      sources:
+        - "国办发〔2019〕13号 employer pension 16% (search summary only): https://www.gov.cn/zhengce/content/2019-04/04/content_5379629.htm"
+        - "国发〔1998〕44号 employee medical 'generally 2%' (search summary only; provincial sites disagree on its current validity): https://www.nhsa.gov.cn/art/1998/12/14/art_37_1189.html"

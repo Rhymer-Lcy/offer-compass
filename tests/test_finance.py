@@ -207,3 +207,15 @@ def test_missing_fx_rate_is_an_error(rules):
                            "vesting_schedule": [1.0]})
     with pytest.raises(ValueError, match="no exchange rate for EUR"):
         year1(o, rules=rules)
+
+
+def test_city_without_rule_pack_is_estimated_not_dropped(rules):
+    o = make_offer(city="atlantis", compensation={"monthly_base": 50000})
+    p = year1(o, rules=rules)
+    y = p.years[0]
+    # national standard employee rates on the full wage (no ceiling): 8% + 2% + 0.5%
+    assert y.employee_si == pytest.approx(12 * 50000 * 0.105)
+    assert y.employee_hf == pytest.approx(12 * 50000 * 0.05)
+    assert any("atlantis: no social insurance rule pack" in n and "to verify" in n
+               for n in p.notes)
+    assert any("marked 'estimated'" in n for n in p.notes)

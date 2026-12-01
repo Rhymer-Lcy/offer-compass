@@ -116,6 +116,9 @@ class Labour(_Strict):
     note: str = ""
 
 
+FALLBACK = "_national_fallback"
+
+
 @dataclass
 class RuleBook:
     iit: list[IITVersion] = field(default_factory=list)
@@ -127,7 +130,14 @@ class RuleBook:
         return _pick(self.iit, year, "individual income tax")
 
     def city_for(self, city: str, year: int) -> tuple[CityVersion, str | None]:
+        """Rules for `city`; a city without its own pack falls back to national standard
+        rates (with a note) rather than being dropped from the evaluation."""
         if city not in self.cities:
+            if FALLBACK in self.cities:
+                v, _ = _pick(self.cities[FALLBACK], year, "social insurance (fallback)")
+                return v, (f"{city}: no social insurance rule pack; contributions estimated with "
+                           "national standard rates - to verify (payslip, city_overrides or a "
+                           "rules file)")
             known = ", ".join(sorted(self.cities)) or "none"
             raise KeyError(
                 f"no social insurance rules for city '{city}' (known: {known}); add a rules "
