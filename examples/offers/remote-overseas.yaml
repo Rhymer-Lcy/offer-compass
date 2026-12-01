@@ -18,7 +18,8 @@ social_insurance:
 
 workload:
   weekly_hours: {base: 48, low: 44, high: 56, source: estimate}
-  low_value_hours_per_week: {base: 3, low: 2, high: 6, source: estimate, note: "late time-zone meetings"}
+  low_value_hours_per_week: {base: 3, low: 2, high: 6, source: estimate}
+  night_hours_per_week: {base: 4, low: 2, high: 6, source: estimate, note: "overlap with US Pacific time"}
   office_days_per_week: 0
   paid_leave_days: 15
 
@@ -40,3 +41,5 @@ ratings:
 
 facts:
   overseas_full_remote: true
+  remote_legal_basis: true          # service contract; income declared in China
+  cross_border_tax_compliant: true

@@ -57,8 +57,9 @@ constraints:
   - {metric: workload.weekly_time, max: 72, label: "Weekly time <= 72 h"}
   - {metric: contract.noncompete_months, max: 12, label: "Non-compete <= 12 months"}
   - {metric: offer.city, in: [shanghai, hangzhou, shenzhen, none], label: "Acceptable city (none = remote)"}
+  - {metric: fact.remote_legal_basis, min: 1, when: fact.overseas_full_remote, label: "Lawful remote work"}
 
 stress: {tenure_months: 12, gap_months: 3, severance: statutory}
 robustness: {samples: 1000, seed: 20261201, weight_concentration: 40, horizons: [1, 2, 4, 5]}
-workload_model: {low_value_weight: 1.5, overload_threshold: 55, overload_multiplier: 2.0}
+workload_model: {low_value_weight: 1.5, overload_threshold: 55, overload_multiplier: 2.0, night_hour_weight: 1.5}
 checks: {hours_tradeoff_annual: 6000}

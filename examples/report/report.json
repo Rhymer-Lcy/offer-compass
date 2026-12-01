@@ -4,10 +4,10 @@
     "version": "0.3.0"
   },
   "inputs": {
-    "profile.yaml": "162be74748d6",
+    "profile.yaml": "0b96a9aa99b6",
     "bank-shenzhen.yaml": "e829caf9ecfa",
     "bigtech-shanghai.yaml": "293b4c65a23b",
-    "remote-overseas.yaml": "50824cb70c1f",
+    "remote-overseas.yaml": "9686e3d8b3c2",
     "startup-hangzhou.yaml": "c76a235a9fad"
   },
   "profile": {
@@ -52,10 +52,10 @@
       "rank": 1,
       "excluded": false,
       "score": {
-        "point": 57.185442,
-        "low": 51.132094,
-        "base": 59.648156,
-        "high": 65.029255
+        "point": 55.974916,
+        "low": 49.553147,
+        "base": 58.595524,
+        "high": 64.502939
       },
       "criteria": {
         "financial": {
@@ -67,10 +67,10 @@
         },
         "workload": {
           "weight": 0.157895,
-          "point": 57.833333,
-          "low": 33.333333,
-          "base": 68.333333,
-          "high": 83.333333
+          "point": 50.166667,
+          "low": 23.333333,
+          "base": 61.666667,
+          "high": 80.0
         },
         "career": {
           "weight": 0.184211,
@@ -138,6 +138,12 @@
           "label": "Acceptable city (none = remote)",
           "status": "pass",
           "detail": "offer.city = none",
+          "excludes": false
+        },
+        {
+          "label": "Lawful remote work",
+          "status": "pass",
+          "detail": "1.00",
           "excludes": false
         }
       ]
@@ -235,6 +241,12 @@
           "status": "pass",
           "detail": "offer.city = shenzhen",
           "excludes": false
+        },
+        {
+          "label": "Lawful remote work",
+          "status": "n/a",
+          "detail": "fact.overseas_full_remote not set",
+          "excludes": false
         }
       ]
     },
@@ -331,6 +343,12 @@
           "status": "pass",
           "detail": "offer.city = shanghai",
           "excludes": false
+        },
+        {
+          "label": "Lawful remote work",
+          "status": "n/a",
+          "detail": "fact.overseas_full_remote not set",
+          "excludes": false
         }
       ]
     },
@@ -426,6 +444,12 @@
           "label": "Acceptable city (none = remote)",
           "status": "pass",
           "detail": "offer.city = hangzhou",
+          "excludes": false
+        },
+        {
+          "label": "Lawful remote work",
+          "status": "n/a",
+          "detail": "fact.overseas_full_remote not set",
           "excludes": false
         }
       ]
@@ -2212,7 +2236,17 @@
         0.0,
         0.0
       ],
+      "fact.cross_border_tax_compliant": [
+        1.0,
+        1.0,
+        1.0
+      ],
       "fact.overseas_full_remote": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fact.remote_legal_basis": [
         1.0,
         1.0,
         1.0
@@ -2633,9 +2667,9 @@
         44.0
       ],
       "workload.burden": [
-        60.0,
-        49.5,
-        45.0
+        63.0,
+        51.5,
+        46.0
       ],
       "workload.effective_hourly": [
         190.626916,
@@ -2648,9 +2682,9 @@
         42.0
       ],
       "workload.night_hours": [
-        0.0,
-        0.0,
-        0.0
+        6.0,
+        4.0,
+        2.0
       ],
       "workload.sprint_weekly_time": [
         56.0,
@@ -4401,37 +4435,37 @@
       {
         "criterion": "financial",
         "weight": 0.263158,
-        "flip_weight": 0.489312,
+        "flip_weight": 0.473631,
         "challenger": "bigtech-shanghai"
       },
       {
         "criterion": "workload",
         "weight": 0.157895,
-        "flip_weight": 0.595751,
+        "flip_weight": 0.441017,
         "challenger": "bank-shenzhen"
       },
       {
         "criterion": "career",
         "weight": 0.184211,
-        "flip_weight": 0.618506,
+        "flip_weight": 0.604166,
         "challenger": "startup-hangzhou"
       },
       {
         "criterion": "company",
         "weight": 0.092105,
-        "flip_weight": 0.365113,
+        "flip_weight": 0.340003,
         "challenger": "bank-shenzhen"
       },
       {
         "criterion": "organization",
         "weight": 0.078947,
-        "flip_weight": 0.797905,
+        "flip_weight": 0.786567,
         "challenger": "startup-hangzhou"
       },
       {
         "criterion": "security",
         "weight": 0.065789,
-        "flip_weight": 0.291687,
+        "flip_weight": 0.269333,
         "challenger": "bank-shenzhen"
       },
       {
@@ -4450,15 +4484,15 @@
     "cash_breakeven": [
       {
         "offer": "bank-shenzhen",
-        "extra_annual_cash": 107642.062646
+        "extra_annual_cash": 94022.959075
       },
       {
         "offer": "bigtech-shanghai",
-        "extra_annual_cash": 184700.383249
+        "extra_annual_cash": 139303.371344
       },
       {
         "offer": "startup-hangzhou",
-        "extra_annual_cash": 200121.097811
+        "extra_annual_cash": 186501.99424
       }
     ],
     "tradeoffs": {
@@ -4482,16 +4516,16 @@
           "startup-hangzhou": 0.0
         },
         "weights": {
-          "remote-overseas": 0.975,
-          "bank-shenzhen": 0.003,
-          "bigtech-shanghai": 0.022,
+          "remote-overseas": 0.963,
+          "bank-shenzhen": 0.007,
+          "bigtech-shanghai": 0.03,
           "startup-hangzhou": 0.0
         },
         "both": {
-          "remote-overseas": 0.926,
-          "bank-shenzhen": 0.017,
-          "bigtech-shanghai": 0.056,
-          "startup-hangzhou": 0.001
+          "remote-overseas": 0.908,
+          "bank-shenzhen": 0.025,
+          "bigtech-shanghai": 0.065,
+          "startup-hangzhou": 0.002
         }
       }
     },
@@ -4501,7 +4535,7 @@
         "1": {
           "remote-overseas": {
             "rank": 1,
-            "score": 57.588577
+            "score": 56.37805
           },
           "bank-shenzhen": {
             "rank": 2,
@@ -4519,7 +4553,7 @@
         "2": {
           "remote-overseas": {
             "rank": 1,
-            "score": 57.294401
+            "score": 56.083875
           },
           "bank-shenzhen": {
             "rank": 2,
@@ -4537,7 +4571,7 @@
         "3": {
           "remote-overseas": {
             "rank": 1,
-            "score": 57.185442
+            "score": 55.974916
           },
           "bank-shenzhen": {
             "rank": 2,
@@ -4555,7 +4589,7 @@
         "4": {
           "remote-overseas": {
             "rank": 1,
-            "score": 57.12527
+            "score": 55.914744
           },
           "bank-shenzhen": {
             "rank": 2,
@@ -4573,7 +4607,7 @@
         "5": {
           "remote-overseas": {
             "rank": 1,
-            "score": 57.368307
+            "score": 56.157781
           },
           "bank-shenzhen": {
             "rank": 2,

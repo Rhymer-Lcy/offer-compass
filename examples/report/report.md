@@ -4,7 +4,7 @@
 
 offer-compass 0.3.0. Profile `example-engineer`: start year 2027, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
 
-Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 162be74748d6, `remote-overseas.yaml` 50824cb70c1f, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
+Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 0b96a9aa99b6, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
 
 ## 1. Ranking
 
@@ -12,9 +12,9 @@ The score is 0-100 (100 = best on every criterion at the anchors). The band runs
 
 | Rank | Offer | Score | Band | First in samples (inputs / weights / both) | Constraints |
 |---|---|---|---|---|---|
-| 1 | Example Overseas SaaS Co. - Remote Engineer (contractor) (`remote-overseas`) | 57.2 | 51.1 to 65.0 | 100% / 98% / 93% | ok |
-| 2 | Example Foreign Bank Tech Centre - Engineer (`bank-shenzhen`) | 47.6 | 42.7 to 54.8 | 0% / 0% / 2% | ok |
-| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.7 | 39.0 to 59.2 | 0% / 2% / 6% | to verify |
+| 1 | Example Overseas SaaS Co. - Remote Engineer (contractor) (`remote-overseas`) | 56.0 | 49.6 to 64.5 | 100% / 96% / 91% | ok |
+| 2 | Example Foreign Bank Tech Centre - Engineer (`bank-shenzhen`) | 47.6 | 42.7 to 54.8 | 0% / 1% / 2% | ok |
+| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.7 | 39.0 to 59.2 | 0% / 3% / 6% | to verify |
 | 4 | Example Robotics Startup - Lead Engineer (`startup-hangzhou`) | 39.4 | 30.4 to 67.8 | 0% / 0% / 0% | to verify |
 
 Constraints: ok = every applicable hard constraint holds even in the pessimistic case; to verify = at least one depends on missing or uncertain information (see section 2); excluded = at least one is violated even in the optimistic case.
@@ -29,6 +29,7 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 | Weekly time <= 72 h | pass (44.00 to 56.00) | pass (45.50 to 53.50) | to verify (range) (62.50 to 73.50) | to verify (range) (53.33 to 73.33) |
 | Non-compete <= 12 months | pass (0.00) | pass (0.00) | pass (12.00) | pass (0.00) |
 | Acceptable city (none = remote) | pass (offer.city = none) | pass (offer.city = shenzhen) | pass (offer.city = shanghai) | pass (offer.city = hangzhou) |
+| Lawful remote work | pass (1.00) | n/a (fact.overseas_full_remote not set) | n/a (fact.overseas_full_remote not set) | n/a (fact.overseas_full_remote not set) |
 
 ## 3. Money (base scenario, CNY)
 
@@ -71,7 +72,7 @@ Each cell: value 0-100 at the point estimate, band, and contribution to the tota
 | Criterion | Weight | Risk domain | `remote-overseas` | `bank-shenzhen` | `bigtech-shanghai` | `startup-hangzhou` |
 |---|---|---|---|---|---|---|
 | Risk-adjusted economic value (`financial`) | 26% | financial 0.30 | 23.5 [20.3 to 29.3] -> 6.2 | 15.5 [6.2 to 31.7] -> 4.1 | 51.6 [34.3 to 100.0] -> 13.6 | 17.9 [0.0 to 77.4] -> 4.7 |
-| Time burden (`workload`) | 16% | general 0.30 | 57.8 [33.3 to 83.3] -> 9.1 | 66.7 [55.0 to 81.7] -> 10.5 | 0.0 [0.0] -> 0.0 | 10.1 [0.0 to 55.6] -> 1.6 |
+| Time burden (`workload`) | 16% | general 0.30 | 50.2 [23.3 to 80.0] -> 7.9 | 66.7 [55.0 to 81.7] -> 10.5 | 0.0 [0.0] -> 0.0 | 10.1 [0.0 to 55.6] -> 1.6 |
 | Career development (`career`) | 18% | technical 0.00 | 71.9 [68.8 to 75.0] -> 13.2 | 46.9 [43.8 to 50.0] -> 8.6 | 67.7 [64.6 to 70.8] -> 12.5 | 87.5 [83.3 to 91.7] -> 16.1 |
 | Company health (`company`) | 9% | employment 0.40 | 50.2 [45.0 to 62.5] -> 4.6 | 72.5 [72.5] -> 6.7 | 69.0 [67.5 to 72.5] -> 6.4 | 36.5 [27.5 to 65.0] -> 3.4 |
 | Organisation and management (`organization`) | 8% | general 0.30 | 56.7 [52.8 to 63.9] -> 4.5 | 58.3 [58.3] -> 4.6 | 39.2 [33.3 to 50.0] -> 3.1 | 61.7 [50.0 to 83.3] -> 4.9 |
@@ -116,26 +117,26 @@ Monte Carlo: 1000 samples per mode, seed 20261201. Shares are stability under th
 
 Weight break-even for the leader `remote-overseas` (other weights rescaled proportionally):
 
-- `financial` (weight 26%): `bigtech-shanghai` leads if this weight rises above 49%.
-- `workload` (weight 16%): `bank-shenzhen` leads if this weight rises above 60%.
-- `career` (weight 18%): `startup-hangzhou` leads if this weight rises above 62%.
-- `company` (weight 9%): `bank-shenzhen` leads if this weight rises above 37%.
-- `organization` (weight 8%): `startup-hangzhou` leads if this weight rises above 80%.
-- `security` (weight 7%): `bank-shenzhen` leads if this weight rises above 29%.
+- `financial` (weight 26%): `bigtech-shanghai` leads if this weight rises above 47%.
+- `workload` (weight 16%): `bank-shenzhen` leads if this weight rises above 44%.
+- `career` (weight 18%): `startup-hangzhou` leads if this weight rises above 60%.
+- `company` (weight 9%): `bank-shenzhen` leads if this weight rises above 34%.
+- `organization` (weight 8%): `startup-hangzhou` leads if this weight rises above 79%.
+- `security` (weight 7%): `bank-shenzhen` leads if this weight rises above 27%.
 - `lifestyle` (weight 11%): no weight in 0-100% changes the leader.
 - `remote` (weight 5%): no weight in 0-100% changes the leader.
 
 Cash break-even (extra disposable cash per year, every year of the horizon, that would tie the leader):
 
-- `bank-shenzhen`: 107,642 per year
-- `bigtech-shanghai`: 184,700 per year
-- `startup-hangzhou`: 200,121 per year
+- `bank-shenzhen`: 94,023 per year
+- `bigtech-shanghai`: 139,303 per year
+- `startup-hangzhou`: 186,502 per year
 
 Horizon sensitivity (base 3 years; local scales re-derived for each horizon, so compare ranks rather than scores across columns):
 
 | Offer | 1 y | 2 y | 3 y | 4 y | 5 y |
 |---|---|---|---|---|---|
-| `remote-overseas` | #1 (57.6) | #1 (57.3) | #1 (57.2) | #1 (57.1) | #1 (57.4) |
+| `remote-overseas` | #1 (56.4) | #1 (56.1) | #1 (56.0) | #1 (55.9) | #1 (56.2) |
 | `bank-shenzhen` | #2 (48.8) | #2 (47.9) | #2 (47.6) | #2 (47.5) | #2 (47.7) |
 | `bigtech-shanghai` | #3 (47.1) | #3 (45.5) | #3 (44.7) | #3 (44.1) | #3 (43.7) |
 | `startup-hangzhou` | #4 (37.5) | #4 (38.5) | #4 (39.4) | #4 (40.2) | #4 (41.0) |
@@ -151,7 +152,7 @@ How much of each offer rests on documents versus estimates and placeholders. Wei
 
 | Offer | Rating weight by source | Money/time inputs by source |
 |---|---|---|
-| `remote-overseas` | unknown 1%, unspecified 52% | estimate 4, unspecified 1, verified 1 |
+| `remote-overseas` | unknown 1%, unspecified 52% | estimate 5, unspecified 1, verified 1 |
 | `bank-shenzhen` | unspecified 53% | estimate 1, stated 2, unspecified 5, verified 3 |
 | `bigtech-shanghai` | unspecified 50%, verified 3% | estimate 3, stated 3, unspecified 5, verified 2 |
 | `startup-hangzhou` | estimate 3%, unknown 4%, unspecified 45% | estimate 4, stated 2, unspecified 4, verified 1 |
