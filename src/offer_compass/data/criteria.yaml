@@ -32,6 +32,10 @@ career:
     employability:
       label: {en: "Future employability", zh: "未来可雇佣性"}
       rubric: {1: "Harms or hides your record", 3: "Neutral line on the CV", 5: "Opens doors: recognised brand, visible results, network"}
+    frontier_exploration:
+      label: {en: "Exploration value", zh: "探索价值（明确的技术价值与成长空间）"}
+      rubric: {1: "Routine work on settled technology", 3: "Some new problems, mostly known methods", 5: "Frontier R&D with clear technical value, a credible path to results and room to grow"}
+      note: "Rate what is known about the work. Unclear or undisclosed plans are not exploration value: leave the rating out (unknown) rather than rating it high."
 company:
   label: {en: "Company health", zh: "公司基本面"}
   sub:
