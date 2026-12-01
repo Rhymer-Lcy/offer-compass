@@ -1,0 +1,33 @@
+# offer-compass: what must never reach a public history.
+#
+# Real offers, personal preferences, calibrated weights, research notes and generated reports
+# live under private/ (or any *.local.* file) and stay on the owner's machine. Ignoring a path
+# does not remove it from history, so scripts/privacy_check.py also scans every reachable blob
+# before a push.
+
+# Private workspace (default location of `offer-compass init`)
+private/
+*.local.yaml
+*.local.yml
+*.local.md
+*.local.json
+reports/
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
