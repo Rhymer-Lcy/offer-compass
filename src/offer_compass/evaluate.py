@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from .finance import Projection, fx_rate, pick_rates, project, render_notes
+from .finance import Projection, fx_directions, fx_rate, pick_rates, project, render_notes
 from .models import Constraint, Criterion, Offer, Profile, unknown_rating
 from .quantity import SCENARIOS, Picker, Q, Source
 from .rules import RuleBook, load_rules
@@ -118,13 +118,21 @@ class Evaluator:
         self.lambdas = {k: profile.risk_attitude.for_domain(c.risk_domain or "general")
                         for k, c in profile.criteria.items()}
         self.anchors: dict[str, Anchor] = {}
+        self._fx_directions: dict[str, dict[str, bool]] = {}
+
+    def directions(self, offer: Offer) -> dict[str, bool]:
+        """Exchange-rate directions of an offer, measured once (see `fx_directions`)."""
+        if offer.id not in self._fx_directions:
+            rules = self.rules if offer.jurisdiction == "cn" else None
+            self._fx_directions[offer.id] = fx_directions(self.profile, offer, rules)
+        return self._fx_directions[offer.id]
 
     # one scenario -> flat metric dict
     def metrics(self, offer: Offer, pick: Picker, extra_annual_cash: float = 0.0,
                 with_stress: bool = True) -> tuple[dict[str, float], Projection, Projection | None]:
         p = self.profile
         rules = self.rules if offer.jurisdiction == "cn" else None
-        rates = pick_rates(p, offer, pick)
+        rates = pick_rates(p, offer, pick, self.directions(offer))
         proj = project(offer, p, rules, pick, extra_annual_cash=extra_annual_cash, rates=rates)
         m = proj.metrics()
         stress = None
@@ -265,7 +273,8 @@ class Evaluator:
         if pol is None or not pol.monthly_brackets:
             return m, proj, stress
         pick = Picker(scenario)
-        unit = fx_rate(self.profile, offer.currency, "CNY", pick_rates(self.profile, offer, pick))
+        unit = fx_rate(self.profile, offer.currency, "CNY",
+                       pick_rates(self.profile, offer, pick, self.directions(offer)))
         base0 = pick(comp.monthly_base) * unit
         raise_ = pick(comp.annual_raise, default=0.0)
         guaranteed = pick(comp.guaranteed_bonus) * unit

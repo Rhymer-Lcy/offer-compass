@@ -133,43 +133,33 @@ class FxError(ValueError):
 Rates = dict[str, float]
 
 
-def currency_exposure(offer: Offer) -> dict[str, float]:
-    """Net base-case amount held in each currency over one year: pay, bonuses, sign-on and the
-    equity grant's intrinsic value, minus living and relocation costs. Only the sign is used: a
-    currency you are long in (positive) hurts when it weakens, one you are short in when it
-    strengthens. Taxes are ignored, which matters only for a currency whose income and costs
-    nearly cancel."""
-    comp = offer.compensation
-    out: dict[str, float] = {}
+def fx_directions(profile: Profile, offer: Offer, rules: RuleBook | None) -> dict[str, bool]:
+    """For each currency with a rate range: True when a higher rate is better for this offer.
 
-    def add(cur: str, amount: float) -> None:
-        out[cur] = out.get(cur, 0.0) + amount
-
-    def base(q) -> float:
-        return q.base if q is not None else 0.0
-
-    salary = base(comp.monthly_base)
-    add(offer.currency, salary * comp.months_per_year + 12 * base(comp.cash_allowances_monthly)
-        + salary * base(comp.performance_bonus_months) + base(comp.performance_bonus_amount)
-        + base(comp.guaranteed_bonus) + base(comp.signing_bonus))
-    eq = offer.equity
-    if eq is not None:
-        add(eq.currency or offer.currency,
-            eq.units * max(eq.price_per_unit.base - eq.strike_price, 0.0))
-    lc = offer.living_costs
-    add(lc.currency or offer.currency,
-        -(12 * (base(lc.rent_monthly) + base(lc.other_monthly)) + base(lc.relocation_one_off)
-          - base(lc.relocation_reimbursed)))
+    Measured, not estimated: the offer is projected in the base case with that rate at the low
+    and at the high end of its range (every other rate at its base value), and the present value
+    of net economic value is compared. This includes tax, contributions, vesting, the equity
+    realization factor and the horizon, so an offer that is long a currency before tax but short
+    after tax gets the right direction. Exact rates need no direction."""
+    base = {cur: fx.rate.base for cur, fx in profile.fx.items()}
+    out: dict[str, bool] = {}
+    for cur, fx in profile.fx.items():
+        q = fx.rate
+        if q.low == q.high:
+            out[cur] = True
+            continue
+        values = [project(offer, profile, rules, Picker("base"), rates={**base, cur: r})
+                  .pv("net_value") for r in (q.low, q.high)]
+        out[cur] = values[1] >= values[0]
     return out
 
 
-def pick_rates(profile: Profile, offer: Offer, pick: Picker) -> Rates:
+def pick_rates(profile: Profile, offer: Offer, pick: Picker,
+               directions: dict[str, bool]) -> Rates:
     """One exchange rate per currency for one scenario (or sample), drawn once so that every
-    conversion in the projection uses the same rate. The direction follows the offer's net
-    exposure: for a currency it is long in (more income than costs), the pessimistic scenario
-    takes the low end of the range; for one it is short in, the high end."""
-    exposure = currency_exposure(offer)
-    return {cur: pick(fx.rate, benefit=exposure.get(cur, 0.0) >= 0.0)
+    conversion in the projection uses the same rate; `directions` (from `fx_directions`) says
+    for each currency whether the high end is the favourable one."""
+    return {cur: pick(fx.rate, benefit=directions.get(cur, True))
             for cur, fx in profile.fx.items()}
 
 
@@ -285,7 +275,7 @@ def project(
     # China rules are in CNY: a foreign-currency China offer is converted first.
     calc_cur = "CNY" if offer.jurisdiction == "cn" else offer.currency
     if rates is None:
-        rates = pick_rates(profile, offer, pick)
+        rates = pick_rates(profile, offer, pick, fx_directions(profile, offer, rules))
     unit = fx_rate(profile, offer.currency, calc_cur, rates)
     to_base = fx_rate(profile, calc_cur, profile.base_currency, rates)
     v = profile.valuation

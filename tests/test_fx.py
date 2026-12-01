@@ -88,3 +88,17 @@ def test_direction_follows_net_exposure(rules):
     assert nv["pessimistic"] < nv["base"] < nv["optimistic"]
     assert project(o, p, rules, Picker("pessimistic")).years[0].living_costs == \
         pytest.approx(12 * 3000 * 7.5)
+
+
+def test_direction_uses_after_tax_exposure(rules):
+    # Review finding F15: 10,000 USD pay taxed at 30% against 8,000 USD rent is long USD before
+    # tax but short after tax (7,000 - 8,000 a month): a stronger USD is the pessimistic case.
+    from offer_compass.evaluate import Evaluator
+
+    p = make_profile(fx={"USD": {"rate": [6.5, 7.0, 7.5]}})
+    o = make_offer(currency="USD", jurisdiction="flat", city=None,
+                   flat_tax={"income_tax_rate": 0.3}, compensation={"monthly_base": 10000},
+                   living_costs={"currency": "USD", "rent_monthly": 8000})
+    lo, base, hi = Evaluator(p, [o], rules).gather(o).numbers["pv.net_value"]
+    assert lo == pytest.approx(-12 * 1000 * 7.5)
+    assert lo < base < hi

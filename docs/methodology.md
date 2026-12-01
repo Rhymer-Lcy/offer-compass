@@ -116,11 +116,11 @@ pooled funds and are not counted as personal assets.
 **Foreign-currency and contractor offers taxed in China.** A `cn` offer may be stated in any
 currency; amounts are converted to CNY with the profile's exchange rates before China rules apply
 (living costs may carry their own currency). Each rate is dated and sourced and may be a range.
-Within one scenario every conversion uses the same rate. The direction follows the offer's net
-exposure to each currency (pay, bonuses, sign-on and the equity grant's intrinsic value, minus
-living and relocation costs, before tax): for a currency the offer is long in, the pessimistic
-scenario takes the low end of the range; for one it is short in (costs abroad larger than income
-there), the high end. The Monte Carlo samples each rate once per draw and uses that draw for
+Within one scenario every conversion uses the same rate. The direction is measured for each
+offer: the base case is projected with the rate at the low and at the high end of its range, and
+the end with the lower present value of net economic value is the pessimistic one. This uses the
+after-tax exposure, including vesting, equity realization and the horizon: pay that is long a
+currency before tax can be short after tax when costs in that currency are large. The Monte Carlo samples each rate once per draw and uses that draw for
 every offer, because the exchange rate is the same for all of them. The report
 lists the rates used with their dates and sources. `social_insurance.base: none` models an employer that
 pays no contributions (a foreign company without a local entity, a contractor arrangement): no
