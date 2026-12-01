@@ -1,0 +1,7 @@
+#!/bin/sh
+# Block a commit that stages private data. Enable with:
+#   git config core.hooksPath .githooks
+python scripts/privacy_check.py || {
+  echo "pre-commit: privacy check failed; fix the problems above." >&2
+  exit 1
+}
