@@ -27,6 +27,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | | `housing_fund_base` | `same` (follows `base`), `full`, `minimum`, or an amount |
 | | `housing_fund_rate`, `housing_fund_employer_rate` | fractions, clamped to the city range |
 | | `enterprise_annuity_employer_rate`, `enterprise_annuity_employee_rate` | |
+| | `housing_fund_value` (Q) | offer-specific cash value of the housing fund (overrides the profile) |
 | | `city_overrides` | replace any city rule field for this offer |
 | `flat_tax` | `income_tax_rate`, `employee_contribution_rate`, `restricted_contribution_rate`, `equity_tax_rate` | effective rates for non-CN offers |
 | `benefits` | `in_kind_monthly`, `in_kind_annual` (Q) | untaxed benefit value |
@@ -47,7 +48,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | `start_year`, `horizon_years`, `discount_rate` | projection frame |
 | `base_currency`, `fx` | base-currency units per unit of each other currency |
 | `risk_attitude` | `certainty_equivalent: {low, high, ce}` or `pessimism` in [-1, 1]; `by_domain: {financial, technical, employment, general}` coefficients |
-| `valuation` | cash value of one unit of housing fund, medical/pension accounts, annuity, in-kind; equity realization (Q) for listed and private equity |
+| `valuation` | cash value of one unit of housing fund (Q), medical/pension accounts, annuity, in-kind; equity realization (Q) for listed and private equity (scenario parameters) |
 | `tax` | `special_deductions_monthly`, `other_deductions_annual`, `assume_expiring_policies_extended` |
 | `criteria` | `<key>: {swing, label, risk_domain, ...}`; numeric criteria take `metric`, `default` (for offers lacking it), `higher_is_better`, `worst`, `best`, `shape`; rated criteria take `sub: {<sub>: points}` |
 | `workload_model` | `low_value_weight`, `overload_threshold`, `overload_multiplier`, `sprint_overload_multiplier`, `night_hour_weight` (see methodology section 4) |

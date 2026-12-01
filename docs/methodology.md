@@ -73,6 +73,12 @@ the realization factor (liquidity, dilution, failure, price drift) is a personal
 | equity | as above | already risk-valued |
 | costs | rent and living costs, net relocation | subtracted |
 
+The housing-fund factor may be a range and may be set per offer
+(`social_insurance.housing_fund_value`), because whether the fund can repay a given mortgage or
+pay rent depends on the contributing city, the property location, the loan type and the
+extraction rules. To avoid double counting, living costs keep the full rent or mortgage payment:
+the fund enters once, as a valued restricted asset, and is never also deducted from costs.
+
 `cash_savings = disposable + in-kind valued - living - one-off` and
 `net_value = cash_savings + restricted valued + equity valued`. Present values discount year `t`
 at `(1 + d)^-(t - 0.5)` (mid-year convention). Employer pension and medical contributions go to
