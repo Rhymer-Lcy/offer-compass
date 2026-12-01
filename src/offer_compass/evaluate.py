@@ -212,8 +212,11 @@ class Evaluator:
         per: dict[str, dict[str, float]] = {}
         projs: dict[str, Projection] = {}
         stresses: dict[str, Projection] = {}
+        extra_notes: list[str] = []
         for s in SCENARIOS:
             m, proj, stress = self.metrics(offer, Picker(s))
+            if s != "base":
+                m, proj, stress = self._extreme_bonus(offer, s, m, proj, stress, extra_notes)
             per[s] = m
             projs[s] = proj
             assert stress is not None
@@ -234,10 +237,57 @@ class Evaluator:
         for k, v in s.yearly_notes.items():
             yearly.setdefault(k, []).extend(v)
         plain = b.plain_notes + [n for n in s.plain_notes if n not in b.plain_notes]
-        notes = render_notes(plain, yearly) + [
+        notes = render_notes(plain, yearly) + extra_notes + [
             f"{kind}: {msg}" for kind, msg in contract_checks(offer, self.rules)]
         return OfferData(offer, numbers, texts, sources, projs, stresses, notes,
                          projs["base"].rules_used)
+
+    def _extreme_bonus(self, offer: Offer, scenario: str, m, proj, stress, notes: list[str]):
+        """Make the pessimistic (optimistic) scenario the true minimum (maximum) over the range
+        of the variable bonus. Separate annual-bonus taxation has thresholds at which one more
+        yuan of bonus costs thousands in tax, so a bonus just above a threshold inside the range
+        can leave less than the low end. Every threshold crossing inside the range (just above
+        and at the threshold, for each year of the horizon) is evaluated and the worst (best)
+        present value of net economic value is kept; the report says when that happened."""
+        comp = offer.compensation
+        q = comp.performance_bonus_months or comp.performance_bonus_amount
+        if offer.jurisdiction != "cn" or comp.income_type != "wages" or q is None \
+                or q.low == q.high:
+            return m, proj, stress
+        pol = self.rules.iit_for(self.profile.start_year)[0].policies.get("annual_bonus_separate")
+        if pol is None or not pol.monthly_brackets:
+            return m, proj, stress
+        pick = Picker(scenario)
+        unit = fx_rate(self.profile, offer.currency, "CNY", pick_rates(self.profile, offer, pick))
+        base0 = pick(comp.monthly_base) * unit
+        raise_ = pick(comp.annual_raise, default=0.0)
+        guaranteed = pick(comp.guaranteed_bonus) * unit
+        candidates = set()
+        for t in range(1, self.profile.horizon_years + 1):
+            growth = (1.0 + raise_) ** (t - 1)
+            fixed = (comp.months_per_year - 12) * base0 * growth + guaranteed
+            for b in pol.monthly_brackets:
+                if b.upto is None:
+                    continue
+                for total in (12 * b.upto, 12 * b.upto + 1.0):
+                    perf = total - fixed
+                    v = (perf / (base0 * growth) if comp.performance_bonus_months is not None
+                         else perf / (unit * growth))
+                    if q.low < v < q.high:
+                        candidates.add(v)
+        sign = 1.0 if scenario == "optimistic" else -1.0
+        best, chosen = sign * m["pv.net_value"], None
+        for v in sorted(candidates):
+            m2, p2, s2 = self.metrics(offer, Picker(scenario, pinned={id(q): v}))
+            if sign * m2["pv.net_value"] > best + 1e-6:
+                best, chosen, m, proj, stress = sign * m2["pv.net_value"], v, m2, p2, s2
+        if chosen is not None:
+            unit_txt = "months" if comp.performance_bonus_months is not None else offer.currency
+            notes.append(f"{offer.id}: the {scenario} scenario uses a variable bonus of "
+                         f"{chosen:,.4g} {unit_txt} rather than the end of its range: at that point "
+                         "separate annual-bonus taxation makes the outcome "
+                         + ("worse" if sign < 0 else "better") + " than at the end")
+        return m, proj, stress
 
     # ------------------------------------------------------------------- scoring
 

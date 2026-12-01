@@ -108,7 +108,7 @@ class Picker:
     """
 
     def __init__(self, scenario: str = "base", rng: random.Random | None = None,
-                 shared: dict[int, float] | None = None):
+                 shared: dict[int, float] | None = None, pinned: dict[int, float] | None = None):
         """With `rng`, each quantity is drawn at most once per picker: the same `Q` object
         (an exchange rate or a personal valuation factor in the profile) gets the same value
         wherever it is used, so one picker reused for every offer makes one coherent sample of
@@ -118,10 +118,15 @@ class Picker:
         self.scenario = scenario if rng is None else "sample"
         self.rng = rng
         self.shared: dict[int, float] = {} if shared is None else shared
+        # `pinned` fixes chosen quantities (by object) to a value inside their range, e.g. a
+        # bonus just above a tax threshold when searching a scenario for its true extreme.
+        self.pinned: dict[int, float] = pinned or {}
 
     def __call__(self, q: Q | None, benefit: bool = True, default: float = 0.0) -> float:
         if q is None:
             return default
+        if id(q) in self.pinned:
+            return self.pinned[id(q)]
         if self.rng is not None:
             if q.low == q.high:
                 return q.base

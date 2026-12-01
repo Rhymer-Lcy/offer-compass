@@ -30,6 +30,17 @@ worse (hours, rent): the **pessimistic** scenario takes the bad end of every ran
 **optimistic** the good end. This perfectly correlated choice yields the widest band the ranges
 allow; the Monte Carlo (section 8) samples inputs independently instead.
 
+What the scenarios guarantee. Most outcomes move in one direction with each input (more salary
+is better, more rent is worse), so taking every input at its unfavourable end gives the lowest
+value the stated ranges allow. Separate annual-bonus taxation breaks that monotonicity: at each
+threshold of its monthly table one more yuan of bonus can cost thousands in tax, so a bonus just
+above a threshold *inside* the range can leave less than the low end. For a variable bonus with a
+range, the pessimistic (optimistic) scenario therefore also evaluates the bonus at and just above
+every threshold inside the range, for each year of the horizon, and keeps the lowest (highest)
+present value of net economic value; the report notes when an interior point replaced the end.
+The ends are then bounds on that metric over the bonus range; other metrics of the chosen
+scenario follow from the same inputs. The Monte Carlo samples interior points directly.
+
 ## 3. Cash-flow projection (`finance.py`)
 
 For each job year `t = 1..H` of the horizon, starting in `start_month` of `start_year`:
