@@ -105,6 +105,8 @@ class Projection:
     evidence: dict[str, float] = field(default_factory=dict)
     # Year-1 gross cash by certainty: guaranteed, target, discretionary, unknown.
     certainty: dict[str, float] = field(default_factory=dict)
+    # The guaranteed part of year-1 gross cash by evidence: written (verified) or not.
+    floor_evidence: dict[str, float] = field(default_factory=dict)
     yearly_notes: dict[str, list[int]] = field(default_factory=dict)
 
     def total(self, name: str) -> float:
@@ -322,6 +324,7 @@ def project(
     pieces: list[_Piece] = []
     evidence: dict[str, float] = {}
     certainty: dict[str, float] = {}
+    floor_evidence: dict[str, float] = {}
     # Income tax is settled per calendar year. When the job starts after January, the last
     # calendar year of the horizon is completed with one more (discarded) job year, so that its
     # annual deductions are not spread over a part-year of income.
@@ -339,28 +342,40 @@ def project(
         y.regular_wages = (
             base_t * (months - prob) + base_t * comp.probation_pay_ratio * prob + allowance * months
         )
-        # Guaranteed extra months and fixed bonuses accrue pro rata. The variable bonus needs a
-        # full year and, in a stress test, is forfeited for the final year (it is normally paid
-        # after the performance year closes).
+        # Guaranteed extra months and fixed bonuses accrue pro rata. The variable bonus of the
+        # year in which the job ends (stress test) follows `bonus_if_leaving`: by default a
+        # guaranteed bonus accrues pro rata and any other bonus is forfeited.
         perf = perf_months * base_t if perf_months is not None else perf_amount * growth
-        if months < 12 or (stress and t == n_years):
+        if stress and t == n_years:
+            rule = comp.bonus_if_leaving
+            if rule == "auto":
+                rule = "pro_rata" if comp.performance_bonus_certainty == "guaranteed" else "forfeit"
+            perf = {"forfeit": 0.0, "pro_rata": perf * months / 12.0, "full": perf}[rule]
+        elif months < 12:
             perf = 0.0
         y.annual_bonus = ((comp.months_per_year - 12) * base_t + guaranteed) * months / 12.0 + perf
         y.signing_bonus = signing if t == 1 else 0.0
         if t == 1:
             perf_q = comp.performance_bonus_months or comp.performance_bonus_amount
-            for q, amount in (
-                (comp.monthly_base, y.regular_wages - allowance * months
-                 + (comp.months_per_year - 12) * base_t * months / 12.0),
-                (comp.cash_allowances_monthly, allowance * months),
-                (comp.guaranteed_bonus, guaranteed * months / 12.0),
-                (perf_q, perf),
-                (comp.signing_bonus, signing),
+            extra_src = comp.extra_months_source or comp.monthly_base.source
+            items = [
+                (comp.monthly_base.source, "guaranteed", y.regular_wages - allowance * months),
+                (extra_src, "guaranteed", (comp.months_per_year - 12) * base_t * months / 12.0),
+            ]
+            for q, kind, amount in (
+                (comp.cash_allowances_monthly, "guaranteed", allowance * months),
+                (comp.guaranteed_bonus, "guaranteed", guaranteed * months / 12.0),
+                (perf_q, comp.performance_bonus_certainty, perf),
+                (comp.signing_bonus, "guaranteed", signing),
             ):
-                if q is not None and amount > 0:
-                    evidence[q.source.value] = evidence.get(q.source.value, 0.0) + amount
-                    kind = (comp.performance_bonus_certainty if q is perf_q else "guaranteed")
+                if q is not None:
+                    items.append((q.source, kind, amount))
+            for src, kind, amount in items:
+                if amount > 0:
+                    evidence[src.value] = evidence.get(src.value, 0.0) + amount
                     certainty[kind] = certainty.get(kind, 0.0) + amount
+                    if kind == "guaranteed":
+                        floor_evidence[src.value] = floor_evidence.get(src.value, 0.0) + amount
         y.gross_cash = y.regular_wages + y.annual_bonus + y.signing_bonus
 
         # ---------------- contributions (China income tax is settled per calendar year below)
@@ -521,7 +536,7 @@ def project(
 
     return Projection(years=years, notes=notes.render(), rules_used=used,
                       plain_notes=list(notes), yearly_notes=dict(notes._yearly),
-                      evidence=evidence, certainty=certainty)
+                      evidence=evidence, certainty=certainty, floor_evidence=floor_evidence)
 
 
 @dataclass

@@ -61,7 +61,8 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 | Net economic value | 383,460 | 375,749 | 519,285 | 350,055 |
 | Employer's total cost | 553,800 | 641,132 | 838,056 | 543,300 |
 | Annual bonus taxed | service fee | separate | separate | separate |
-| Guaranteed floor: disposable cash without non-guaranteed bonuses | 497,460 | 314,999 | 500,704 | 411,083 |
+| Floor: disposable cash without non-guaranteed bonuses | 497,460 | 314,999 | 500,704 | 411,083 |
+| Floor basis | contractual (in writing) | contractual (in writing) | contractual (in writing) | provisional: 6% not in writing |
 
 ### Whole horizon (3 years)
 
@@ -70,7 +71,7 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 | Present value of net economic value | 1,138,583 (1,047,069 to 1,233,651) | 1,093,648 (980,573 to 1,197,446) | 1,429,648 (1,217,144 to 1,788,478) | 1,144,877 (927,903 to 1,585,594) |
 | Present value of cash savings | 1,138,583 (1,047,069 to 1,233,651) | 772,240 (666,601 to 871,096) | 1,078,447 (953,671 to 1,311,967) | 1,096,182 (913,656 to 1,281,979) |
 | Total disposable cash (undiscounted) | 1,532,652 (1,436,220 to 1,632,877) | 1,125,048 (1,014,177 to 1,228,695) | 1,521,291 (1,389,615 to 1,766,471) | 1,456,237 (1,263,848 to 1,652,165) |
-| Guaranteed floor: present value of net economic value | 1,138,583 (1,047,069 to 1,233,651) | 936,831 (903,604 to 959,402) | 1,352,774 (1,217,144 to 1,535,990) | 1,045,200 (927,903 to 1,374,895) |
+| Floor: present value of net economic value | 1,138,583 (1,047,069 to 1,233,651) | 936,831 (903,604 to 959,402) | 1,352,774 (1,217,144 to 1,535,990) | 1,045,200 (927,903 to 1,374,895) |
 | Equity share of net value | 0% | 0% | 10% (5% to 15%) | 3% (0% to 18%) |
 | Stress: net value if the job ends at month 12 + 3 months gap | 354,960 (336,240 to 373,680) | 316,052 | 501,316 (465,082 to 556,450) | 313,656 (301,656 to 402,456) |
 | Weekly time incl. commute (h) | 48.0 (44.0 to 56.0) | 48.5 (45.5 to 53.5) | 67.5 (62.5 to 73.5) | 60.3 (53.3 to 73.3) |

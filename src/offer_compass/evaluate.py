@@ -185,6 +185,9 @@ class Evaluator:
                                              if cash > 0 else 0.0)
         m["evidence.year1_guaranteed_share"] = (proj.certainty.get("guaranteed", 0.0) / cash
                                                 if cash > 0 else 0.0)
+        floor_cash = sum(proj.floor_evidence.values())
+        m["evidence.floor_written_share"] = (proj.floor_evidence.get("verified", 0.0) / floor_cash
+                                             if floor_cash > 0 else 0.0)
         if offer.equity is not None:
             eq = offer.equity
             unit = fx_rate(p, eq.currency or offer.currency, p.base_currency, rates)

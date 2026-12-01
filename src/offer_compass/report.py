@@ -189,8 +189,14 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
         rows.append([title] + [money(ev.offers[i].numbers[f"year1.{f}"][1]) for i in ids])
     methods = [ev.offers[i].projections["base"].years[0].bonus_method for i in ids]
     rows.append(["Annual bonus taxed"] + methods)
-    rows.append(["Guaranteed floor: disposable cash without non-guaranteed bonuses"]
+    rows.append(["Floor: disposable cash without non-guaranteed bonuses"]
                 + [money(ev.offers[i].numbers["floor.year1.disposable_cash"][1]) for i in ids])
+    basis = []
+    for i in ids:
+        share = ev.offers[i].numbers["evidence.floor_written_share"][1]
+        basis.append("contractual (in writing)" if share >= 0.999 else
+                     f"provisional: {pct(1 - share)} not in writing")
+    rows.append(["Floor basis"] + basis)
     L += _table(["Item"] + [f"`{i}`" for i in ids], rows)
     L.append("")
     L.append(f"### Whole horizon ({p.horizon_years} years)")
@@ -199,7 +205,7 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
         ("Present value of net economic value", "pv.net_value", money),
         ("Present value of cash savings", "pv.cash_savings", money),
         ("Total disposable cash (undiscounted)", "total.disposable_cash", money),
-        ("Guaranteed floor: present value of net economic value", "floor.pv.net_value", money),
+        ("Floor: present value of net economic value", "floor.pv.net_value", money),
         ("Equity share of net value", "equity.share_of_net_value", pct),
         (f"Stress: net value if the job ends at month {p.stress.tenure_months} "
          f"+ {p.stress.gap_months} months gap", "stress.net_value", money),

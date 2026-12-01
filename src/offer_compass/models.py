@@ -64,6 +64,16 @@ class Compensation(Strict):
         "", description="Eligibility and payment conditions as stated (e.g. employed on the "
         "payment date, rated at least 'meets'), or what is still unknown."
     )
+    bonus_if_leaving: Literal["auto", "forfeit", "pro_rata", "full"] = Field(
+        "auto",
+        description="What happens to the variable bonus of the year in which you leave (stress "
+        "test): forfeit, pro_rata (the accrued share) or full. 'auto' = pro_rata for a "
+        "guaranteed bonus, forfeit otherwise; set it from the bonus rules when they are known.",
+    )
+    extra_months_source: Source | None = Field(
+        None, description="Evidence for the guaranteed extra months in months_per_year, when it "
+        "differs from the base salary's (e.g. salary in writing, 13th month only stated)."
+    )
     bonus_payment_delay_months: int = Field(
         0, ge=0, le=12,
         description="Months after the end of the performance (job) year in which the annual "

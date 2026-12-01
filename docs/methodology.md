@@ -149,8 +149,10 @@ if a foreign employer withholds tax, record the net amount and check the credit 
 employee contribution rate and an employer retirement contribution rate; amounts are converted to
 the base currency with the profile's exchange rates.
 
-**Stress test.** The job ends after `tenure_months`: the variable bonus of the final year is
-forfeited, guaranteed extra months accrue pro rata, a sign-on inside its clawback window is
+**Stress test.** The job ends after `tenure_months`: the variable bonus of the final year
+follows `bonus_if_leaving` (default: a guaranteed bonus accrues pro rata, any other bonus is
+forfeited; set forfeit, pro_rata or full from the bonus rules when known), guaranteed extra
+months accrue pro rata, a sign-on inside its clawback window is
 repaid, statutory severance is paid in China (N months: one per full year, a remainder of six
 months or more counts as one, less as half; monthly wage = average of the final months, capped at
 3x the local average wage with N capped at 12; the cap is approximated by the contribution
@@ -201,7 +203,11 @@ target, not a guarantee. `months_per_year` holds only guaranteed months; a varia
 carries `performance_bonus_certainty` (guaranteed, target, discretionary, unknown) and its
 conditions. Every scenario is also projected without non-guaranteed bonuses, giving the
 `floor.*` metrics (year-1 disposable cash, present values); a constraint on a take-home
-minimum can use the floor when only guaranteed pay should count. `bonus_payment_delay_months`
+minimum can use the floor when only guaranteed pay should count. The floor is not
+automatically a contractual floor: the report states its basis, "contractual (in writing)" when
+every guaranteed component is verified, otherwise "provisional" with the share not in writing
+(an oral quotation's floor is provisional however it is classified). Guaranteed extra months
+can carry their own evidence tag (`extra_months_source`). `bonus_payment_delay_months`
 places the annual bonus and extra months in the calendar year in which they are paid: a bonus
 for 2027 paid in February 2028 is taxed in 2028, after separate annual-bonus taxation has
 expired.

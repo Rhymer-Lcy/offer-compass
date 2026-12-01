@@ -21,6 +21,8 @@ and `note`. Ratings are `Q` values within 1-5.
 | | `performance_bonus_months` or `performance_bonus_amount` (Q) | variable annual bonus; its source tag is the evidence (written or not) |
 | | `performance_bonus_certainty` | `guaranteed`, `target`, `discretionary` or `unknown`; only `guaranteed` counts in the guaranteed floor (`floor.*` metrics) |
 | | `performance_bonus_conditions` | eligibility and payment conditions as stated, or what is unknown |
+| | `bonus_if_leaving` | `auto` (pro rata if guaranteed, else forfeit), `forfeit`, `pro_rata` or `full`: the variable bonus of the year in which you leave (stress test) |
+| | `extra_months_source` | evidence for the guaranteed extra months when it differs from the base salary's |
 | | `bonus_payment_delay_months` | months after the job year in which the annual bonus and extra months are paid (decides their tax year) |
 | | `guaranteed_bonus`, `signing_bonus` (Q), `signing_bonus_clawback_months` | |
 | | `probation_months`, `probation_pay_ratio` | |

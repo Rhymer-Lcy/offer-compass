@@ -509,6 +509,11 @@
         0.0,
         0.0
       ],
+      "evidence.floor_written_share": [
+        1.0,
+        1.0,
+        1.0
+      ],
       "evidence.year1_guaranteed_share": [
         0.928571,
         0.866667,
@@ -1421,6 +1426,11 @@
         0.100189,
         0.150153
       ],
+      "evidence.floor_written_share": [
+        1.0,
+        1.0,
+        1.0
+      ],
       "evidence.year1_guaranteed_share": [
         1.0,
         0.942029,
@@ -2332,6 +2342,11 @@
         0.0,
         0.0,
         0.0
+      ],
+      "evidence.floor_written_share": [
+        1.0,
+        1.0,
+        1.0
       ],
       "evidence.year1_guaranteed_share": [
         1.0,
@@ -3259,6 +3274,11 @@
         0.0,
         0.030089,
         0.182499
+      ],
+      "evidence.floor_written_share": [
+        0.937965,
+        0.937965,
+        0.937965
       ],
       "evidence.year1_guaranteed_share": [
         1.0,
