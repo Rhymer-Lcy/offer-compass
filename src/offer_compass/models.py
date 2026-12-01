@@ -1,0 +1,367 @@
+"""Input schemas: an offer and a personal preference profile.
+
+All models forbid unknown keys, so a typo in a YAML file is an error rather than a silently
+ignored field. Money is in the offer's currency unless a field says otherwise.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from .quantity import Q, Source
+
+SCHEMA_VERSION = 1
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+
+# Built-in numeric criteria: key -> (default metric, higher is better).
+NUMERIC_DEFAULTS = {
+    "financial": ("pv.net_value", True),
+    "workload": ("workload.weekly_time", False),
+}
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# --------------------------------------------------------------------------- offer
+
+
+class Compensation(Strict):
+    monthly_base: Q = Field(description="Contractual monthly base salary before tax.")
+    months_per_year: float = Field(12, ge=12, le=24, description="12 + guaranteed extra months.")
+    performance_bonus_months: Q | None = Field(
+        None, description="Variable annual bonus expressed in months of base salary."
+    )
+    performance_bonus_amount: Q | None = Field(
+        None, description="Variable annual bonus as an amount (alternative to months)."
+    )
+    guaranteed_bonus: Q | None = Field(None, description="Fixed annual bonus amount.")
+    signing_bonus: Q | None = None
+    signing_bonus_clawback_months: int = Field(0, ge=0, le=60)
+    probation_months: int = Field(0, ge=0, le=12)
+    probation_pay_ratio: float = Field(1.0, gt=0, le=1)
+    annual_raise: Q | None = Field(None, description="Expected yearly raise as a fraction.")
+    cash_allowances_monthly: Q | None = Field(
+        None, description="Taxable cash allowances paid monthly (meal, transport, housing cash)."
+    )
+
+    @model_validator(mode="after")
+    def _one_bonus_form(self) -> Compensation:
+        if self.performance_bonus_months is not None and self.performance_bonus_amount is not None:
+            raise ValueError("give performance_bonus_months or performance_bonus_amount, not both")
+        return self
+
+
+class SocialInsurance(Strict):
+    base: Literal["full", "minimum"] | float = Field(
+        "full", description="Contribution base: full salary, the city minimum, or an amount."
+    )
+    housing_fund_base: Literal["same", "full", "minimum"] | float = "same"
+    housing_fund_rate: float | None = Field(None, ge=0, le=0.12)
+    housing_fund_employer_rate: float | None = Field(None, ge=0, le=0.12)
+    enterprise_annuity_employer_rate: float = Field(0.0, ge=0, le=0.08)
+    enterprise_annuity_employee_rate: float = Field(0.0, ge=0, le=0.08)
+    city_overrides: dict[str, float] = Field(
+        default_factory=dict, description="Replace individual city rule values for this offer."
+    )
+
+
+class FlatTax(Strict):
+    """Simplified jurisdiction: effective rates supplied by the user."""
+
+    income_tax_rate: float = Field(ge=0, lt=1)
+    employee_contribution_rate: float = Field(0.0, ge=0, lt=1)
+    restricted_contribution_rate: float = Field(
+        0.0, ge=0, lt=1, description="Employer retirement/fund contributions as a share of salary."
+    )
+    equity_tax_rate: float | None = Field(None, ge=0, lt=1)
+
+
+class Benefits(Strict):
+    in_kind_monthly: Q | None = Field(None, description="Untaxed in-kind value per month.")
+    in_kind_annual: Q | None = Field(None, description="Insurance, health checks, etc. per year.")
+
+
+class Equity(Strict):
+    kind: Literal["rsu", "option", "restricted_stock"]
+    units: float = Field(gt=0)
+    strike_price: float = Field(0.0, ge=0)
+    price_per_unit: Q = Field(description="Current fair value per unit (listed price, last round).")
+    currency: str | None = None
+    vesting_schedule: list[float] = Field(description="Fraction of the grant vesting in each year.")
+    cliff_months: int = Field(12, ge=0, le=48)
+    listed: bool = False
+    realization_factor: Q | None = Field(
+        None,
+        description="Share of paper value expected to become money (liquidity, dilution, "
+        "failure). Defaults to the profile's assumption for listed/private equity.",
+    )
+    tax_treatment: Literal["auto", "listed_separate", "private_deferral", "flat"] = "auto"
+    flat_tax_rate: float | None = Field(None, ge=0, lt=1)
+
+    @field_validator("vesting_schedule")
+    @classmethod
+    def _schedule(cls, v: list[float]) -> list[float]:
+        if not v:
+            raise ValueError("vesting_schedule needs at least one year")
+        if any(x < 0 for x in v):
+            raise ValueError("vesting fractions must be non-negative")
+        if sum(v) > 1.0 + 1e-9:
+            raise ValueError(f"vesting fractions sum to {sum(v):.4f}, more than the whole grant")
+        return v
+
+
+class Workload(Strict):
+    weekly_hours: Q = Field(description="Actual working hours per week, overtime included.")
+    commute_minutes_one_way: Q | None = None
+    office_days_per_week: float = Field(5, ge=0, le=7)
+    extra_hours_per_week: Q | None = Field(
+        None, description="On-call, travel and other burden expressed as hours per week."
+    )
+    paid_leave_days: float = Field(5, ge=0, le=60)
+    annual_workdays: float | None = Field(
+        None, ge=100, le=366, description="Override the jurisdiction's working days per year."
+    )
+
+
+class LivingCosts(Strict):
+    rent_monthly: Q | None = None
+    other_monthly: Q | None = Field(None, description="Food, transport and other living costs.")
+    relocation_one_off: Q | None = None
+    relocation_reimbursed: Q | None = None
+
+
+class Contract(Strict):
+    term_years: float | None = Field(None, ge=0)
+    noncompete_months: float = Field(0, ge=0)
+    noncompete_compensation_ratio: float | None = Field(None, ge=0, le=1)
+
+
+class Offer(Strict):
+    schema_version: Literal[1] = SCHEMA_VERSION
+    id: str
+    name: str
+    synthetic: bool = False
+    currency: str = "CNY"
+    jurisdiction: Literal["cn", "flat"] = "cn"
+    city: str | None = None
+    compensation: Compensation
+    social_insurance: SocialInsurance = Field(default_factory=SocialInsurance)
+    flat_tax: FlatTax | None = None
+    benefits: Benefits = Field(default_factory=Benefits)
+    equity: Equity | None = None
+    workload: Workload
+    living_costs: LivingCosts = Field(default_factory=LivingCosts)
+    contract: Contract = Field(default_factory=Contract)
+    ratings: dict[str, dict[str, Q | None]] = Field(default_factory=dict)
+    facts: dict[str, float | str | bool] = Field(default_factory=dict)
+    notes: str = ""
+
+    @field_validator("id")
+    @classmethod
+    def _id(cls, v: str) -> str:
+        if not _ID_RE.match(v):
+            raise ValueError("id must be lowercase letters, digits, '-' or '_' (max 64)")
+        return v
+
+    @model_validator(mode="after")
+    def _jurisdiction(self) -> Offer:
+        if self.jurisdiction == "cn":
+            if not self.city:
+                raise ValueError("a 'cn' offer needs a city (a rule-pack key such as 'shanghai')")
+            if self.currency != "CNY":
+                raise ValueError("a 'cn' offer must be stated in CNY (equity may use another)")
+        if self.jurisdiction == "flat" and self.flat_tax is None:
+            raise ValueError("a 'flat' offer needs a flat_tax section")
+        for group, subs in self.ratings.items():
+            for sub, q in subs.items():
+                if q is not None and (q.low < 1 or q.high > 5):
+                    raise ValueError(f"rating {group}.{sub} must lie within 1..5")
+        return self
+
+
+# --------------------------------------------------------------------------- profile
+
+
+class Criterion(Strict):
+    swing: float = Field(ge=0, description="Swing points; weights are swing / sum(swing).")
+    label: str | None = None
+    metric: str | None = Field(None, description="Numeric criteria: the metric being scored.")
+    higher_is_better: bool | None = None
+    worst: float | None = None
+    best: float | None = None
+    shape: float = Field(
+        0.0, ge=-10, le=10, description="0 = linear value function; > 0 = diminishing returns."
+    )
+    sub: dict[str, float] = Field(default_factory=dict, description="Rating groups: sub-weights.")
+
+    @model_validator(mode="after")
+    def _anchors(self) -> Criterion:
+        if (self.worst is None) != (self.best is None):
+            raise ValueError("give both worst and best anchors, or neither")
+        if self.worst is not None and self.worst == self.best:
+            raise ValueError("worst and best anchors must differ")
+        if any(w < 0 for w in self.sub.values()):
+            raise ValueError("sub-criterion weights must be non-negative")
+        return self
+
+
+class CertaintyEquivalent(Strict):
+    """Answer to: a 50/50 gamble between `low` and `high`, or `ce` for sure - indifferent."""
+
+    low: float
+    high: float
+    ce: float
+
+    @model_validator(mode="after")
+    def _range(self) -> CertaintyEquivalent:
+        if not (self.low < self.high and self.low <= self.ce <= self.high):
+            raise ValueError("need low < high and low <= ce <= high")
+        return self
+
+
+class RiskAttitude(Strict):
+    pessimism: float | None = Field(
+        None, ge=-1, le=1, description="0 = score at the base case, 1 = at the pessimistic end."
+    )
+    certainty_equivalent: CertaintyEquivalent | None = None
+
+    @model_validator(mode="after")
+    def _one(self) -> RiskAttitude:
+        if (self.pessimism is None) == (self.certainty_equivalent is None):
+            raise ValueError("give exactly one of pessimism or certainty_equivalent")
+        return self
+
+    def coefficient(self) -> float:
+        if self.pessimism is not None:
+            return self.pessimism
+        ce = self.certainty_equivalent
+        assert ce is not None
+        mid = (ce.low + ce.high) / 2.0
+        return (mid - ce.ce) / ((ce.high - ce.low) / 2.0)
+
+
+class Valuation(Strict):
+    """How much one unit of a restricted or in-kind benefit is worth to you in cash."""
+
+    housing_fund: float = Field(ge=0, le=1.2)
+    medical_account: float = Field(ge=0, le=1.2)
+    pension_account: float = Field(ge=0, le=1.2)
+    enterprise_annuity: float = Field(ge=0, le=1.2)
+    in_kind: float = Field(ge=0, le=1.2)
+    equity_realization_listed: Q
+    equity_realization_private: Q
+
+
+class TaxPersonal(Strict):
+    special_deductions_monthly: float = Field(0.0, ge=0)
+    other_deductions_annual: float = Field(0.0, ge=0)
+    assume_expiring_policies_extended: bool = False
+
+
+class Constraint(Strict):
+    metric: str
+    min: float | None = None
+    max: float | None = None
+    in_: list[str] | None = Field(None, alias="in")
+    label: str | None = None
+    strict: bool = Field(
+        False, description="If true, an offer that only might violate it is excluded too."
+    )
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @model_validator(mode="after")
+    def _some(self) -> Constraint:
+        if self.min is None and self.max is None and self.in_ is None:
+            raise ValueError("a constraint needs min, max or in")
+        return self
+
+
+class Stress(Strict):
+    tenure_months: int = Field(12, ge=1, le=120)
+    gap_months: int = Field(3, ge=0, le=36)
+    severance: Literal["statutory", "none"] = "statutory"
+
+
+class Robustness(Strict):
+    samples: int = Field(2000, ge=0, le=100000)
+    seed: int = 20261201
+    weight_concentration: float = Field(
+        40.0, gt=0, description="Dirichlet concentration; larger = weights perturbed less."
+    )
+
+
+class Checks(Strict):
+    hours_tradeoff_annual: float | None = Field(
+        None,
+        ge=0,
+        description="Annual pay you would give up for one fewer working hour per week.",
+    )
+
+
+class Missing(Strict):
+    rating_base: float = Field(3.0, ge=1, le=5)
+
+
+class Profile(Strict):
+    schema_version: Literal[1] = SCHEMA_VERSION
+    name: str = "profile"
+    synthetic: bool = False
+    base_currency: str = "CNY"
+    fx: dict[str, float] = Field(default_factory=dict, description="Base-currency units per unit.")
+    start_year: int = Field(ge=2019, le=2100)
+    horizon_years: int = Field(3, ge=1, le=10)
+    discount_rate: float = Field(0.03, ge=-0.05, le=0.5)
+    risk_attitude: RiskAttitude
+    valuation: Valuation
+    tax: TaxPersonal = Field(default_factory=TaxPersonal)
+    criteria: dict[str, Criterion]
+    missing: Missing = Field(default_factory=Missing)
+    constraints: list[Constraint] = Field(default_factory=list)
+    stress: Stress = Field(default_factory=Stress)
+    robustness: Robustness = Field(default_factory=Robustness)
+    checks: Checks = Field(default_factory=Checks)
+
+    @model_validator(mode="after")
+    def _criteria(self) -> Profile:
+        if not self.criteria:
+            raise ValueError("profile needs at least one criterion")
+        if sum(c.swing for c in self.criteria.values()) <= 0:
+            raise ValueError("at least one criterion needs a positive swing")
+        for key, c in self.criteria.items():
+            if key in NUMERIC_DEFAULTS:
+                metric, higher = NUMERIC_DEFAULTS[key]
+                if c.metric is None:
+                    c.metric = metric
+                if c.higher_is_better is None:
+                    c.higher_is_better = higher
+            if c.metric is not None:
+                if c.sub:
+                    raise ValueError(f"criterion '{key}' is numeric and takes no sub-criteria")
+                if c.higher_is_better is None:
+                    if c.worst is None:
+                        raise ValueError(
+                            f"numeric criterion '{key}' needs higher_is_better or anchors"
+                        )
+                    c.higher_is_better = c.best > c.worst  # type: ignore[operator]
+                if c.worst is not None and (c.best > c.worst) != c.higher_is_better:  # type: ignore[operator]
+                    raise ValueError(f"criterion '{key}': anchors contradict higher_is_better")
+            elif not c.sub:
+                raise ValueError(f"rating criterion '{key}' needs at least one sub-criterion")
+            elif sum(c.sub.values()) <= 0:
+                raise ValueError(f"criterion '{key}' needs a positive sub-criterion weight")
+        self.fx.setdefault(self.base_currency, 1.0)
+        return self
+
+    def weights(self) -> dict[str, float]:
+        total = sum(c.swing for c in self.criteria.values())
+        return {k: c.swing / total for k, c in self.criteria.items()}
+
+
+def unknown_rating(base: float) -> Q:
+    return Q(low=1.0, base=base, high=5.0, source=Source.UNKNOWN)
