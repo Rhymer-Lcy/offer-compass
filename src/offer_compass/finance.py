@@ -282,10 +282,12 @@ def project(
                             - pick(lc.relocation_reimbursed))
 
     eq = offer.equity
-    eq_price = eq_real = 0.0
+    eq_price = eq_strike = eq_real = 0.0
     if eq is not None:
-        eq_price = pick(eq.price_per_unit) * fx_rate(profile, eq.currency or offer.currency,
-                                                     calc_cur, rates)
+        # price and strike are quoted in the equity currency: convert both at the same rate
+        eq_unit = fx_rate(profile, eq.currency or offer.currency, calc_cur, rates)
+        eq_price = pick(eq.price_per_unit) * eq_unit
+        eq_strike = eq.strike_price * eq_unit
         realization = eq.realization_factor or (
             v.equity_realization_listed if eq.listed else v.equity_realization_private
         )
@@ -438,7 +440,7 @@ def project(
         if eq is not None:
             frac = vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1) + months) \
                 - vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1))
-            y.equity_vest_value = eq.units * frac * max(eq_price - eq.strike_price, 0.0)
+            y.equity_vest_value = eq.units * frac * max(eq_price - eq_strike, 0.0)
             y.equity_tax = _equity_tax(offer, rules, profile, y, comp_taxable.get(t, 0.0),
                                        notes)
             y.equity_valued = (y.equity_vest_value - y.equity_tax) * eq_real

@@ -249,3 +249,12 @@ def test_year1_cash_evidence_by_source(rules):
                                         "estimate": 20000})
     m, _, _ = Evaluator(make_profile(), [o], rules).metrics(o, BASE)
     assert m["evidence.year1_written_share"] == pytest.approx(260000 / 320000)
+
+
+def test_foreign_currency_option_strike_is_converted(rules):
+    # Review finding F05: 1,000 USD options, price 10, strike 5, 7 CNY per USD -> 35,000 CNY.
+    o = make_offer(equity={"kind": "option", "units": 1000, "strike_price": 5,
+                           "price_per_unit": 10, "currency": "USD", "vesting_schedule": [1.0],
+                           "cliff_months": 0, "listed": True})
+    y = year1(o, make_profile(fx={"USD": 7.0}), rules).years[0]
+    assert y.equity_vest_value == pytest.approx(35000)
