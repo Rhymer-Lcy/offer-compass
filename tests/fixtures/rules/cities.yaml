@@ -1,0 +1,33 @@
+# Fictional city with round numbers, used only by the tests so that real rule updates never
+# change expected test values.
+jurisdiction: cn
+kind: cities
+cities:
+  testville:
+    - effective_from: 2024-07-01
+      effective_to: 2025-06-30
+      si_base_min: 4000
+      si_base_max: 20000
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.005}
+      employer_rates: {pension: 0.16, medical: 0.09, unemployment: 0.005, injury: 0.002}
+      hf_base_min: 4000
+      hf_base_max: 20000
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.07
+      status: fictional
+      sources: []
+    - effective_from: 2025-07-01
+      effective_to: 2026-06-30
+      si_base_min: 5000
+      si_base_max: 30000
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.005}
+      employee_fixed_monthly: 3
+      employer_rates: {pension: 0.16, medical: 0.09, unemployment: 0.005, injury: 0.002}
+      hf_base_min: 5000
+      hf_base_max: 30000
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.07
+      status: fictional
+      sources: []

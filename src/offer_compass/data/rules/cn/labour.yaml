@@ -1,0 +1,19 @@
+jurisdiction: cn
+kind: labour
+rules:
+  # 365 days - 104 weekend days - 13 statutory holidays (13 days since 2025-01-01).
+  annual_workdays: 248
+  probation_pay_floor: 0.8
+  # Maximum probation by contract term (years): <1 -> 1 month, 1..<3 -> 2 months, >=3 or open-ended -> 6.
+  probation_max_months: {"0": 0, "0.25": 1, "1": 2, "3": 6}
+  noncompete_max_months: 24
+  noncompete_default_compensation_ratio: 0.30
+  # Statutory severance: N months; monthly wage capped at 3x the local average monthly wage, in
+  # which case N is capped at 12. The engine uses the city's SI base ceiling / 3 as the average wage.
+  severance_cap_multiple: 3
+  severance_years_cap: 12
+  sources:
+    - "劳动合同法 Arts. 19, 20, 24, 47: https://www.shanghai.gov.cn/rcjygj/20250606/658d064be68c46fc892530a8cde92258.html"
+    - "法释〔2020〕26号 Arts. 36, 39 (non-compete compensation): https://www.court.gov.cn/fabu/xiangqing/282121.html"
+    - "财税〔2018〕164号 §5(1) severance within 3x average wage exempt: https://www.gov.cn/zhengce/zhengceku/2018-12/31/content_5440172.htm"
+    - "国务院令第795号 (13 statutory holidays from 2025): https://www.gov.cn/zhengce/202411/content_6986415.htm"

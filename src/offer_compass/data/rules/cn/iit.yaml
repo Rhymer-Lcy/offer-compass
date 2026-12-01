@@ -1,0 +1,48 @@
+jurisdiction: cn
+kind: iit
+versions:
+  - effective_from: 2019-01-01
+    effective_to: null
+    basic_deduction_annual: 60000
+    # Annual comprehensive-income table (综合所得税率表).
+    annual_brackets:
+      - {upto: 36000, rate: 0.03, quick_deduction: 0}
+      - {upto: 144000, rate: 0.10, quick_deduction: 2520}
+      - {upto: 300000, rate: 0.20, quick_deduction: 16920}
+      - {upto: 420000, rate: 0.25, quick_deduction: 31920}
+      - {upto: 660000, rate: 0.30, quick_deduction: 52920}
+      - {upto: 960000, rate: 0.35, quick_deduction: 85920}
+      - {upto: null, rate: 0.45, quick_deduction: 181920}
+    # Pre-tax caps: housing fund contribution rate (and base <= 3x local average wage, which the
+    # city rules encode as hf_base_max); employee enterprise-annuity contribution <= 4% of base.
+    housing_fund_rate_deductible_cap: 0.12
+    annuity_employee_deductible_cap: 0.04
+    policies:
+      annual_bonus_separate:
+        effective_to: 2027-12-31
+        monthly_brackets:
+          - {upto: 3000, rate: 0.03, quick_deduction: 0}
+          - {upto: 12000, rate: 0.10, quick_deduction: 210}
+          - {upto: 25000, rate: 0.20, quick_deduction: 1410}
+          - {upto: 35000, rate: 0.25, quick_deduction: 2660}
+          - {upto: 55000, rate: 0.30, quick_deduction: 4410}
+          - {upto: 80000, rate: 0.35, quick_deduction: 7160}
+          - {upto: null, rate: 0.45, quick_deduction: 15160}
+        sources:
+          - "财政部 税务总局公告2023年第30号 (to 2027-12-31): https://www.gov.cn/zhengce/zhengceku/202308/content_6900595.htm"
+          - "Monthly table (attachment): https://www.gov.cn/zhengce/zhengceku/202308/P020230828633757032068.pdf"
+        note: "One annual bonus per year may be taxed separately: bonus/12 selects the monthly rate, tax = bonus x rate - quick deduction."
+      listed_equity_separate:
+        effective_to: 2027-12-31
+        sources:
+          - "财政部 税务总局公告2023年第25号 (to 2027-12-31): https://www.gov.cn/zhengce/zhengceku/202308/content_6900234.htm"
+        note: "Listed-company equity incentive income is taxed separately on the annual table, without deductions."
+      private_equity_deferral:
+        effective_to: null
+        rate: 0.20
+        sources:
+          - "财税〔2016〕101号 (search summary only): https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/201609/t20160920_780069.html"
+        note: "Qualifying non-listed equity incentives may defer tax to transfer, taxed at 20% as property-transfer income; modelled as a flat 20% on realised value."
+    sources:
+      - "Annual table (STA attachment): https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/202402/P020240202362406243753.pdf"
+      - "国家税务总局令第57号 (60,000 basic deduction): https://www.gov.cn/zhengce/202502/content_7006605.htm"

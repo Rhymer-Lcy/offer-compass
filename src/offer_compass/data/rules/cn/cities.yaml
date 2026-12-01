@@ -1,0 +1,134 @@
+jurisdiction: cn
+kind: cities
+# Social insurance (SI) and housing fund (HF) parameters for an ordinary urban employee.
+# Retrieved 2026-12-01. Each version lists its sources; "(search summary only)" marks a value seen
+# in a search-result excerpt of the official URL rather than read from the opened page.
+#
+# status: verified = every value read from an official page; partial = some values unconfirmed
+# (listed in `note`, printed in every report that uses the version). No city is fully verified yet:
+# the 1% phased unemployment-insurance rate was confirmed only to 2025-12-31 nationally and in every
+# city notice found, and no 2026 extension was located.
+#
+# Employer rates affect only the informational "employer's total cost"; employee rates and bases
+# drive take-home pay. The injury rate shown is the class-1 base rate (offices, IT, finance).
+# Where no common housing-fund rate exists, hf_rate_default is the legal minimum: set
+# social_insurance.housing_fund_rate in each offer.
+cities:
+  beijing:
+    - effective_from: 2026-07-01
+      effective_to: 2027-06-30
+      si_base_min: 7270
+      si_base_max: 36348
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.005}
+      employee_fixed_monthly: 3
+      employer_rates: {pension: 0.16, medical: 0.098, unemployment: 0.005, injury: 0.002}
+      hf_base_min: 2540
+      hf_base_max: 36348
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.12
+      status: partial
+      note: >-
+        Unemployment 0.5%/0.5% is long-standing practice; the 1% phased rate was confirmed only to
+        2025-12-31. Employer medical 9.8% rests on a news report of the 2021 notice. Housing fund
+        figures from a search summary of the official notice.
+      sources:
+        - "京人社发〔2026〕7号 SI bases from 2026-07: https://www.beijing.gov.cn/zhengce/zhengcefagui/202608/t20260821_4831679.html"
+        - "北京市基本医疗保险规定 (employee 2% + 3 yuan): https://www.beijing.gov.cn/gongkai/zfxxgk/zc/gz/202112/t20211215_2561945.html"
+        - "京人社发〔2024〕15号 unemployment 1% to 2025-12-31: https://rsj.beijing.gov.cn/xxgk/2024zcwj/202412/t20241227_3974925.html"
+        - "京房公积金管委会办〔2026〕6号 housing fund (search summary only): https://www.beijing.gov.cn/zhengce/zhengcefagui/202608/t20260824_4834975.html"
+        - "Employer medical 9.8% (news report): https://m.bjnews.com.cn/detail/161050449515293.html"
+  shanghai:
+    - effective_from: 2026-07-01
+      effective_to: 2027-06-30
+      si_base_min: 7546
+      si_base_max: 37731
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.005}
+      employer_rates: {pension: 0.16, medical: 0.09, unemployment: 0.005, injury: 0.002}
+      hf_base_min: 2740
+      hf_base_max: 37731
+      hf_rate_min: 0.05
+      hf_rate_max: 0.07
+      hf_rate_default: 0.07
+      status: partial
+      note: >-
+        Unemployment 0.5%/0.5% confirmed only to 2025-12-31. Employee rates from a search summary
+        of the official Q&A. The voluntary supplementary housing fund (1%-5% each side) is not
+        modelled. Employer medical 9% valid to 2027-02-28.
+      sources:
+        - "SI bases 2026: https://rsj.sh.gov.cn/tgsgg_17341/20260818/t0035_1443203.html"
+        - "沪医保规〔2026〕2号 medical rates: https://ybj.sh.gov.cn/cmsres/63/63eea49f9baa436c93a12759749d40d6/8d71a6ae4f2035f213b41a359da317a9.pdf"
+        - "Employer rates Q&A: https://rsj.sh.gov.cn/tdjjf_17554/20250120/t0035_1430072.html"
+        - "Employee rates Q&A (search summary only): https://rsj.sh.gov.cn/tdjjf_17554/20200828/t0035_1393484.html"
+        - "沪公积金管委会〔2026〕3号 housing fund: https://www.shanghai.gov.cn/gwk/affairs/content/0064@f3d788ec72e9404ebcbf3d27fda98435"
+  shenzhen:
+    - effective_from: 2026-07-01
+      effective_to: 2027-06-30
+      si_base_min: 5521
+      si_base_max: 27603
+      medical_base_min: 6727
+      medical_base_max: 33633
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.002}
+      employer_rates: {pension: 0.16, medical: 0.065, unemployment: 0.008, injury: 0.002}
+      hf_base_min: 2700
+      hf_base_max: 48471
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.05
+      status: partial
+      note: >-
+        Medical tier 1 (mandatory for local hukou; employer 6% + 0.5% maternity), medical base for
+        calendar 2026. Unemployment 0.8%/0.2% confirmed only to 2024-12-31. Employer pension 16% is
+        the national rate (a local 1% for local hukou not confirmed). Housing fund bounds from a
+        non-official site. No common housing fund rate: set it in the offer.
+      sources:
+        - "粤人社发〔2026〕24号 pension bases from 2026-07: https://hrss.gd.gov.cn/zwgk/gsgg/content/post_4957552.html"
+        - "Medical base and tier-1 rate 2026: https://hsa.sz.gov.cn/xwzx/tzgg/content/post_12567884.html"
+        - "深圳市医疗保障办法 (tiers): https://hsa.sz.gov.cn/zwgk/zcfgjzcjd/zcfg/ylbx/content/post_10826882.html"
+        - "Unemployment rates (search summary only): https://hrss.sz.gov.cn/szsi/gzfw/ywzsk/sbgx/qycbywbslc/content/post_11384499.html"
+        - "Housing fund rules: https://zjj.sz.gov.cn/hdjl/ywzs/gjj/content/post_12893588.html"
+  guangzhou:
+    - effective_from: 2026-07-01
+      effective_to: 2027-06-30
+      si_base_min: 5521
+      si_base_max: 27603
+      medical_base_min: 6234
+      medical_base_max: 31170
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.002}
+      employer_rates: {pension: 0.16, medical: 0.0685, unemployment: 0.008, injury: 0.002}
+      hf_base_min: 2680
+      hf_base_max: 41697
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.05
+      status: partial
+      note: >-
+        Medical base amounts, unemployment rates (0.8%/0.2%) and employer pension 16% from news
+        reports only. Employer medical 6% + 0.85% maternity from 2026-01-01. Housing fund values
+        from search summaries of official pages. No common housing fund rate: set it in the offer.
+      sources:
+        - "粤人社发〔2026〕24号 pension bases from 2026-07: https://hrss.gd.gov.cn/zwgk/gsgg/content/post_4957552.html"
+        - "穗医保规字〔2026〕4号 medical rates: https://www.gz.gov.cn/gzybj/gkmlpt/content/11/11029/post_11029015.html"
+        - "Housing fund 2026 (search summary only): https://gjj.gz.gov.cn/gg/tzgg/content/post_10879601.html"
+        - "Housing fund minimum from 2026-09-01 (search summary only): http://gjj.gz.gov.cn/gkmlpt/content/10/10983/post_10983424.html"
+  hangzhou:
+    - effective_from: 2026-01-01
+      effective_to: 2026-12-31
+      si_base_min: 5122
+      si_base_max: 25611
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.005}
+      employer_rates: {pension: 0.16, medical: 0.095, unemployment: 0.005, injury: 0.002}
+      hf_base_min: 2660
+      hf_base_max: 42151
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.05
+      status: partial
+      note: >-
+        Unemployment rates not confirmed (0.5%/0.5% assumed). Medical base inferred from the
+        60%/300% rule. Housing fund from the provincial-agency centre's notice (search summary
+        only), not the city centre's. No common housing fund rate: set it in the offer.
+      sources:
+        - "Zhejiang 2026 SI bases (interpretation): https://rlsbt.zj.gov.cn/col/col1229101513/art/2026/art_e8b496ab59834390884b8d375cff1651.html"
+        - "杭政函〔2025〕88号 medical rates: https://zfgb.hangzhou.gov.cn/upload/default/bigfile/2025/10/15/20251015_ec3d3e35772bc2a066570411d334c03f.pdf"
+        - "Housing fund (search summary only): http://gjj.jgswj.zj.gov.cn/col/col1229443037/art/2026/art_5918c73da54c42c58fe37c9e7567be78.html"
