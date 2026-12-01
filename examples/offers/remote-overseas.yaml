@@ -1,0 +1,42 @@
+# SYNTHETIC example offer: fully remote contract with an overseas company, paid in USD as
+# service fees, no employer social insurance. Tax resident in mainland China.
+schema_version: 1
+id: remote-overseas
+name: "Example Overseas SaaS Co. - Remote Engineer (contractor)"
+synthetic: true
+currency: USD
+jurisdiction: cn
+city: null
+
+compensation:
+  monthly_base: {value: 6500, source: verified}
+  income_type: service_fee
+  annual_raise: {base: 0.03, low: 0.0, high: 0.06, source: estimate}
+
+social_insurance:
+  base: none                        # no employer contributions
+
+workload:
+  weekly_hours: {base: 48, low: 44, high: 56, source: estimate}
+  low_value_hours_per_week: {base: 3, low: 2, high: 6, source: estimate, note: "late time-zone meetings"}
+  office_days_per_week: 0
+  paid_leave_days: 15
+
+living_costs:
+  currency: CNY
+  rent_monthly: 4000
+  other_monthly: {value: 5500, source: estimate, note: "includes self-paid flexible-employment social insurance"}
+
+contract:
+  term_years: 1
+  noncompete_months: 0
+
+ratings:
+  career: {technical_relevance: 4, learning: [3, 4], scope_autonomy: 4, team_quality: 4, employability: 4}
+  company: {financial_health: [3, 4], core_business: 3, growth_prospects: 3, competitive_position: 3, stability: [2, 4]}
+  organization: {management: 3, culture: 4, execution: 4, performance_fairness: 3}
+  security: {contract_protection: 2, compensation_reliability: 4, exit_freedom: 5, probation_risk: 3}
+  lifestyle: {location_fit: 5, flexibility: 5, personal_constraints: 4}
+
+facts:
+  overseas_full_remote: true

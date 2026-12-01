@@ -4,22 +4,24 @@
     "version": "0.1.0"
   },
   "inputs": {
-    "profile.yaml": "32e4e5251c1f",
+    "profile.yaml": "162be74748d6",
     "bank-shenzhen.yaml": "e829caf9ecfa",
     "bigtech-shanghai.yaml": "293b4c65a23b",
+    "remote-overseas.yaml": "50824cb70c1f",
     "startup-hangzhou.yaml": "c76a235a9fad"
   },
   "profile": {
     "name": "example-engineer",
     "synthetic": true,
     "weights": {
-      "financial": 0.277778,
-      "workload": 0.166667,
-      "career": 0.194444,
-      "company": 0.097222,
-      "organization": 0.083333,
-      "security": 0.069444,
-      "lifestyle": 0.111111
+      "financial": 0.263158,
+      "workload": 0.157895,
+      "career": 0.184211,
+      "company": 0.092105,
+      "organization": 0.078947,
+      "security": 0.065789,
+      "lifestyle": 0.105263,
+      "remote": 0.052632
     },
     "pessimism": 0.3
   },
@@ -35,69 +37,178 @@
       "best": 40.0,
       "local": false,
       "shape": 0.0
+    },
+    "remote": {
+      "worst": 0.0,
+      "best": 1.0,
+      "local": false,
+      "shape": 0.0
     }
   },
   "ranking": [
     {
-      "offer": "bank-shenzhen",
-      "name": "Example Foreign Bank Tech Centre - Engineer",
+      "offer": "remote-overseas",
+      "name": "Example Overseas SaaS Co. - Remote Engineer (contractor)",
       "rank": 1,
       "excluded": false,
       "score": {
-        "point": 50.080877,
-        "low": 45.124182,
-        "base": 52.205175,
-        "high": 57.871829
+        "point": 57.185442,
+        "low": 51.132094,
+        "base": 59.648156,
+        "high": 65.029255
       },
       "criteria": {
         "financial": {
-          "weight": 0.277778,
+          "weight": 0.263158,
+          "point": 23.454681,
+          "low": 20.343624,
+          "base": 24.787991,
+          "high": 29.319503
+        },
+        "workload": {
+          "weight": 0.157895,
+          "point": 57.833333,
+          "low": 33.333333,
+          "base": 68.333333,
+          "high": 83.333333
+        },
+        "career": {
+          "weight": 0.184211,
+          "point": 71.875,
+          "low": 68.75,
+          "base": 71.875,
+          "high": 75.0
+        },
+        "company": {
+          "weight": 0.092105,
+          "point": 50.25,
+          "low": 45.0,
+          "base": 53.75,
+          "high": 62.5
+        },
+        "organization": {
+          "weight": 0.078947,
+          "point": 56.666667,
+          "low": 52.777778,
+          "base": 58.333333,
+          "high": 63.888889
+        },
+        "security": {
+          "weight": 0.065789,
+          "point": 65.0,
+          "low": 65.0,
+          "base": 65.0,
+          "high": 65.0
+        },
+        "lifestyle": {
+          "weight": 0.105263,
+          "point": 95.0,
+          "low": 95.0,
+          "base": 95.0,
+          "high": 95.0
+        },
+        "remote": {
+          "weight": 0.052632,
+          "point": 100.0,
+          "low": 100.0,
+          "base": 100.0,
+          "high": 100.0
+        }
+      },
+      "constraints": [
+        {
+          "label": "First-year take-home >= 250k",
+          "status": "pass",
+          "detail": "497,460",
+          "excludes": false
+        },
+        {
+          "label": "Weekly time <= 72 h",
+          "status": "pass",
+          "detail": "44.00 to 56.00",
+          "excludes": false
+        },
+        {
+          "label": "Non-compete <= 12 months",
+          "status": "pass",
+          "detail": "0.00",
+          "excludes": false
+        },
+        {
+          "label": "Acceptable city (none = remote)",
+          "status": "pass",
+          "detail": "offer.city = none",
+          "excludes": false
+        }
+      ]
+    },
+    {
+      "offer": "bank-shenzhen",
+      "name": "Example Foreign Bank Tech Centre - Engineer",
+      "rank": 2,
+      "excluded": false,
+      "score": {
+        "point": 47.617739,
+        "low": 42.749225,
+        "base": 49.457534,
+        "high": 54.825943
+      },
+      "criteria": {
+        "financial": {
+          "weight": 0.263158,
           "point": 15.509906,
           "low": 6.197054,
           "base": 19.501129,
           "high": 31.713585
         },
         "workload": {
-          "weight": 0.166667,
+          "weight": 0.157895,
           "point": 66.666667,
           "low": 55.0,
           "base": 71.666667,
           "high": 81.666667
         },
         "career": {
-          "weight": 0.194444,
-          "point": 45.9375,
+          "weight": 0.184211,
+          "point": 46.875,
           "low": 43.75,
           "base": 46.875,
           "high": 50.0
         },
         "company": {
-          "weight": 0.097222,
+          "weight": 0.092105,
           "point": 72.5,
           "low": 72.5,
           "base": 72.5,
           "high": 72.5
         },
         "organization": {
-          "weight": 0.083333,
+          "weight": 0.078947,
           "point": 58.333333,
           "low": 58.333333,
           "base": 58.333333,
           "high": 58.333333
         },
         "security": {
-          "weight": 0.069444,
+          "weight": 0.065789,
           "point": 95.0,
           "low": 95.0,
           "base": 95.0,
           "high": 95.0
         },
         "lifestyle": {
-          "weight": 0.111111,
+          "weight": 0.105263,
           "point": 65.0,
           "low": 65.0,
           "base": 65.0,
           "high": 65.0
+        },
+        "remote": {
+          "weight": 0.052632,
+          "point": 0.0,
+          "low": 0.0,
+          "base": 0.0,
+          "high": 0.0
         }
       },
       "constraints": [
@@ -120,7 +231,7 @@
           "excludes": false
         },
         {
-          "label": "Acceptable city",
+          "label": "Acceptable city (none = remote)",
           "status": "pass",
           "detail": "offer.city = shenzhen",
           "excludes": false
@@ -130,63 +241,70 @@
     {
       "offer": "bigtech-shanghai",
       "name": "Example Listed Internet Co. - Senior Engineer",
-      "rank": 2,
+      "rank": 3,
       "excluded": false,
       "score": {
-        "point": 48.012274,
-        "low": 41.15137,
-        "base": 50.952662,
-        "high": 66.655093
+        "point": 44.713931,
+        "low": 38.985509,
+        "base": 46.955153,
+        "high": 59.199561
       },
       "criteria": {
         "financial": {
-          "weight": 0.277778,
+          "weight": 0.263158,
           "point": 51.617104,
           "low": 34.3116,
           "base": 59.033749,
           "high": 100.0
         },
         "workload": {
-          "weight": 0.166667,
-          "point": 5.833333,
+          "weight": 0.157895,
+          "point": 0.0,
           "low": 0.0,
-          "base": 8.333333,
-          "high": 25.0
+          "base": 0.0,
+          "high": 0.0
         },
         "career": {
-          "weight": 0.194444,
-          "point": 66.770833,
+          "weight": 0.184211,
+          "point": 67.708333,
           "low": 64.583333,
           "base": 67.708333,
           "high": 70.833333
         },
         "company": {
-          "weight": 0.097222,
-          "point": 69.25,
+          "weight": 0.092105,
+          "point": 69.0,
           "low": 67.5,
           "base": 70.0,
           "high": 72.5
         },
         "organization": {
-          "weight": 0.083333,
+          "weight": 0.078947,
           "point": 39.166667,
           "low": 33.333333,
           "base": 41.666667,
           "high": 50.0
         },
         "security": {
-          "weight": 0.069444,
+          "weight": 0.065789,
           "point": 60.0,
           "low": 60.0,
           "base": 60.0,
           "high": 60.0
         },
         "lifestyle": {
-          "weight": 0.111111,
+          "weight": 0.105263,
           "point": 50.0,
           "low": 50.0,
           "base": 50.0,
           "high": 50.0
+        },
+        "remote": {
+          "weight": 0.052632,
+          "point": 0.0,
+          "low": 0.0,
+          "base": 0.0,
+          "high": 0.0
         }
       },
       "constraints": [
@@ -209,7 +327,7 @@
           "excludes": false
         },
         {
-          "label": "Acceptable city",
+          "label": "Acceptable city (none = remote)",
           "status": "pass",
           "detail": "offer.city = shanghai",
           "excludes": false
@@ -219,63 +337,70 @@
     {
       "offer": "startup-hangzhou",
       "name": "Example Robotics Startup - Lead Engineer",
-      "rank": 3,
+      "rank": 4,
       "excluded": false,
       "score": {
-        "point": 43.598132,
-        "low": 32.071759,
-        "base": 48.538006,
-        "high": 71.56443
+        "point": 39.397792,
+        "low": 30.383772,
+        "base": 43.176357,
+        "high": 67.797881
       },
       "criteria": {
         "financial": {
-          "weight": 0.277778,
+          "weight": 0.263158,
           "point": 17.869942,
           "low": 0.0,
           "base": 25.528489,
           "high": 77.38195
         },
         "workload": {
-          "weight": 0.166667,
-          "point": 22.555556,
+          "weight": 0.157895,
+          "point": 10.111111,
           "low": 0.0,
-          "base": 32.222222,
+          "base": 14.444444,
           "high": 55.555556
         },
         "career": {
-          "weight": 0.194444,
-          "point": 86.25,
+          "weight": 0.184211,
+          "point": 87.5,
           "low": 83.333333,
           "base": 87.5,
           "high": 91.666667
         },
         "company": {
-          "weight": 0.097222,
-          "point": 38.0,
+          "weight": 0.092105,
+          "point": 36.5,
           "low": 27.5,
           "base": 42.5,
           "high": 65.0
         },
         "organization": {
-          "weight": 0.083333,
+          "weight": 0.078947,
           "point": 61.666667,
           "low": 50.0,
           "base": 66.666667,
           "high": 83.333333
         },
         "security": {
-          "weight": 0.069444,
-          "point": 53.5,
+          "weight": 0.065789,
+          "point": 53.0,
           "low": 50.0,
           "base": 55.0,
           "high": 60.0
         },
         "lifestyle": {
-          "weight": 0.111111,
+          "weight": 0.105263,
           "point": 50.0,
           "low": 50.0,
           "base": 50.0,
           "high": 50.0
+        },
+        "remote": {
+          "weight": 0.052632,
+          "point": 0.0,
+          "low": 0.0,
+          "base": 0.0,
+          "high": 0.0
         }
       },
       "constraints": [
@@ -298,7 +423,7 @@
           "excludes": false
         },
         {
-          "label": "Acceptable city",
+          "label": "Acceptable city (none = remote)",
           "status": "pass",
           "detail": "offer.city = hangzhou",
           "excludes": false
@@ -1596,9 +1721,9 @@
         2975.0
       ],
       "workload.burden": [
-        73.5,
-        67.5,
-        62.5
+        92.0,
+        80.0,
+        70.0
       ],
       "workload.effective_hourly": [
         143.115439,
@@ -2009,6 +2134,868 @@
         72443.52,
         72443.52,
         72443.52
+      ],
+      "year3.severance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.signing_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remote-overseas": {
+      "contract.noncompete_months": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contract.term_years": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "equity.paper_value": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "equity.share_of_net_value": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fact.overseas_full_remote": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pv.annual_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.cash_savings": [
+        1100808.972376,
+        1138582.936007,
+        1177097.565591
+      ],
+      "pv.disposable_cash": [
+        1428071.849471,
+        1465845.813102,
+        1504360.442686
+      ],
+      "pv.employee_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.employee_contributions": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.employee_hf": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.employee_si": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.employer_cost": [
+        1589808.608204,
+        1637026.062742,
+        1685169.349723
+      ],
+      "pv.enterprise_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.equity_tax": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.equity_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.equity_vest_value": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.gross_cash": [
+        1589808.608204,
+        1637026.062742,
+        1685169.349723
+      ],
+      "pv.housing_fund": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.in_kind_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.in_kind_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.income_tax": [
+        161736.758733,
+        171180.24964,
+        180808.907037
+      ],
+      "pv.living_costs": [
+        327262.877095,
+        327262.877095,
+        327262.877095
+      ],
+      "pv.medical_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.net_value": [
+        1100808.972376,
+        1138582.936007,
+        1177097.565591
+      ],
+      "pv.one_off_costs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.pension_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.regular_wages": [
+        1589808.608204,
+        1637026.062742,
+        1685169.349723
+      ],
+      "pv.restricted_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.restricted_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.severance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "pv.signing_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rating.career.employability": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.career.learning": [
+        3.0,
+        3.5,
+        4.0
+      ],
+      "rating.career.scope_autonomy": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.career.team_quality": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.career.technical_relevance": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.company.competitive_position": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "rating.company.core_business": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "rating.company.financial_health": [
+        3.0,
+        3.5,
+        4.0
+      ],
+      "rating.company.growth_prospects": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "rating.company.stability": [
+        2.0,
+        3.0,
+        4.0
+      ],
+      "rating.lifestyle.flexibility": [
+        5.0,
+        5.0,
+        5.0
+      ],
+      "rating.lifestyle.location_fit": [
+        5.0,
+        5.0,
+        5.0
+      ],
+      "rating.lifestyle.personal_constraints": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.organization.culture": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.organization.execution": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.organization.management": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "rating.organization.performance_fairness": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "rating.organization.resources": [
+        1.0,
+        3.0,
+        5.0
+      ],
+      "rating.security.compensation_reliability": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "rating.security.contract_protection": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "rating.security.exit_freedom": [
+        5.0,
+        5.0,
+        5.0
+      ],
+      "rating.security.probation_risk": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "stress.cash_savings": [
+        354960.0,
+        354960.0,
+        354960.0
+      ],
+      "stress.disposable_cash": [
+        497460.0,
+        497460.0,
+        497460.0
+      ],
+      "stress.equity_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "stress.net_value": [
+        354960.0,
+        354960.0,
+        354960.0
+      ],
+      "stress.severance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.annual_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.cash_savings": [
+        1150380.0,
+        1190652.336,
+        1231722.144
+      ],
+      "total.disposable_cash": [
+        1492380.0,
+        1532652.336,
+        1573722.144
+      ],
+      "total.employee_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.employee_contributions": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.employee_hf": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.employee_si": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.employer_cost": [
+        1661400.0,
+        1711740.42,
+        1763077.68
+      ],
+      "total.enterprise_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.equity_tax": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.equity_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.equity_vest_value": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.gross_cash": [
+        1661400.0,
+        1711740.42,
+        1763077.68
+      ],
+      "total.housing_fund": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.in_kind_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.in_kind_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.income_tax": [
+        169020.0,
+        179088.084,
+        189355.536
+      ],
+      "total.living_costs": [
+        342000.0,
+        342000.0,
+        342000.0
+      ],
+      "total.medical_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.net_value": [
+        1150380.0,
+        1190652.336,
+        1231722.144
+      ],
+      "total.one_off_costs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.pension_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.regular_wages": [
+        1661400.0,
+        1711740.42,
+        1763077.68
+      ],
+      "total.restricted_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.restricted_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.severance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total.signing_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "workload.annual_hours": [
+        2609.6,
+        2236.8,
+        2050.4
+      ],
+      "workload.burden": [
+        60.0,
+        49.5,
+        45.0
+      ],
+      "workload.effective_hourly": [
+        190.626916,
+        222.398069,
+        242.616075
+      ],
+      "workload.effective_hours": [
+        50.0,
+        45.0,
+        42.0
+      ],
+      "workload.weekly_time": [
+        56.0,
+        48.0,
+        44.0
+      ],
+      "year1.annual_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.cash_savings": [
+        383460.0,
+        383460.0,
+        383460.0
+      ],
+      "year1.disposable_cash": [
+        497460.0,
+        497460.0,
+        497460.0
+      ],
+      "year1.employee_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.employee_contributions": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.employee_hf": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.employee_si": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.employer_cost": [
+        553800.0,
+        553800.0,
+        553800.0
+      ],
+      "year1.enterprise_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.equity_tax": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.equity_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.equity_vest_value": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.gross_cash": [
+        553800.0,
+        553800.0,
+        553800.0
+      ],
+      "year1.housing_fund": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.in_kind_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.in_kind_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.income_tax": [
+        56340.0,
+        56340.0,
+        56340.0
+      ],
+      "year1.living_costs": [
+        114000.0,
+        114000.0,
+        114000.0
+      ],
+      "year1.medical_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.net_value": [
+        383460.0,
+        383460.0,
+        383460.0
+      ],
+      "year1.one_off_costs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.pension_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.regular_wages": [
+        553800.0,
+        553800.0,
+        553800.0
+      ],
+      "year1.restricted_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.restricted_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.severance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year1.signing_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.annual_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.cash_savings": [
+        383460.0,
+        396751.2,
+        410042.4
+      ],
+      "year2.disposable_cash": [
+        497460.0,
+        510751.2,
+        524042.4
+      ],
+      "year2.employee_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.employee_contributions": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.employee_hf": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.employee_si": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.employer_cost": [
+        553800.0,
+        570414.0,
+        587028.0
+      ],
+      "year2.enterprise_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.equity_tax": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.equity_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.equity_vest_value": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.gross_cash": [
+        553800.0,
+        570414.0,
+        587028.0
+      ],
+      "year2.housing_fund": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.in_kind_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.in_kind_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.income_tax": [
+        56340.0,
+        59662.8,
+        62985.6
+      ],
+      "year2.living_costs": [
+        114000.0,
+        114000.0,
+        114000.0
+      ],
+      "year2.medical_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.net_value": [
+        383460.0,
+        396751.2,
+        410042.4
+      ],
+      "year2.one_off_costs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.pension_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.regular_wages": [
+        553800.0,
+        570414.0,
+        587028.0
+      ],
+      "year2.restricted_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.restricted_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.severance": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year2.signing_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.annual_bonus": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.cash_savings": [
+        383460.0,
+        410441.136,
+        438219.744
+      ],
+      "year3.disposable_cash": [
+        497460.0,
+        524441.136,
+        552219.744
+      ],
+      "year3.employee_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.employee_contributions": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.employee_hf": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.employee_si": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.employer_cost": [
+        553800.0,
+        587526.42,
+        622249.68
+      ],
+      "year3.enterprise_annuity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.equity_tax": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.equity_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.equity_vest_value": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.gross_cash": [
+        553800.0,
+        587526.42,
+        622249.68
+      ],
+      "year3.housing_fund": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.in_kind_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.in_kind_valued": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.income_tax": [
+        56340.0,
+        63085.284,
+        70029.936
+      ],
+      "year3.living_costs": [
+        114000.0,
+        114000.0,
+        114000.0
+      ],
+      "year3.medical_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.net_value": [
+        383460.0,
+        410441.136,
+        438219.744
+      ],
+      "year3.one_off_costs": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.pension_account": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.regular_wages": [
+        553800.0,
+        587526.42,
+        622249.68
+      ],
+      "year3.restricted_nominal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "year3.restricted_valued": [
+        0.0,
+        0.0,
+        0.0
       ],
       "year3.severance": [
         0.0,
@@ -2453,8 +3440,8 @@
         2570.666667
       ],
       "workload.burden": [
-        73.333333,
-        60.333333,
+        91.666667,
+        65.666667,
         53.333333
       ],
       "workload.effective_hourly": [
@@ -3104,6 +4091,113 @@
         "2028-2029: listed equity separate taxation expired on 2027-12-31; vested equity taxed at the margin of comprehensive income"
       ]
     },
+    "remote-overseas": {
+      "years": [
+        {
+          "t": 1,
+          "year": 2027,
+          "months": 12,
+          "pv_factor": 0.985329,
+          "bonus_method": "service fee",
+          "regular_wages": 553800.0,
+          "annual_bonus": 0.0,
+          "signing_bonus": 0.0,
+          "gross_cash": 553800.0,
+          "income_tax": 56340.0,
+          "employee_si": 0.0,
+          "employee_hf": 0.0,
+          "employee_annuity": 0.0,
+          "employee_contributions": 0.0,
+          "severance": 0.0,
+          "disposable_cash": 497460.0,
+          "housing_fund": 0.0,
+          "enterprise_annuity": 0.0,
+          "pension_account": 0.0,
+          "medical_account": 0.0,
+          "restricted_nominal": 0.0,
+          "restricted_valued": 0.0,
+          "in_kind_nominal": 0.0,
+          "in_kind_valued": 0.0,
+          "equity_vest_value": 0.0,
+          "equity_tax": 0.0,
+          "equity_valued": 0.0,
+          "living_costs": 114000.0,
+          "one_off_costs": 0.0,
+          "cash_savings": 383460.0,
+          "net_value": 383460.0,
+          "employer_cost": 553800.0
+        },
+        {
+          "t": 2,
+          "year": 2028,
+          "months": 12,
+          "pv_factor": 0.95663,
+          "bonus_method": "service fee",
+          "regular_wages": 570414.0,
+          "annual_bonus": 0.0,
+          "signing_bonus": 0.0,
+          "gross_cash": 570414.0,
+          "income_tax": 59662.8,
+          "employee_si": 0.0,
+          "employee_hf": 0.0,
+          "employee_annuity": 0.0,
+          "employee_contributions": 0.0,
+          "severance": 0.0,
+          "disposable_cash": 510751.2,
+          "housing_fund": 0.0,
+          "enterprise_annuity": 0.0,
+          "pension_account": 0.0,
+          "medical_account": 0.0,
+          "restricted_nominal": 0.0,
+          "restricted_valued": 0.0,
+          "in_kind_nominal": 0.0,
+          "in_kind_valued": 0.0,
+          "equity_vest_value": 0.0,
+          "equity_tax": 0.0,
+          "equity_valued": 0.0,
+          "living_costs": 114000.0,
+          "one_off_costs": 0.0,
+          "cash_savings": 396751.2,
+          "net_value": 396751.2,
+          "employer_cost": 570414.0
+        },
+        {
+          "t": 3,
+          "year": 2029,
+          "months": 12,
+          "pv_factor": 0.928767,
+          "bonus_method": "service fee",
+          "regular_wages": 587526.42,
+          "annual_bonus": 0.0,
+          "signing_bonus": 0.0,
+          "gross_cash": 587526.42,
+          "income_tax": 63085.284,
+          "employee_si": 0.0,
+          "employee_hf": 0.0,
+          "employee_annuity": 0.0,
+          "employee_contributions": 0.0,
+          "severance": 0.0,
+          "disposable_cash": 524441.136,
+          "housing_fund": 0.0,
+          "enterprise_annuity": 0.0,
+          "pension_account": 0.0,
+          "medical_account": 0.0,
+          "restricted_nominal": 0.0,
+          "restricted_valued": 0.0,
+          "in_kind_nominal": 0.0,
+          "in_kind_valued": 0.0,
+          "equity_vest_value": 0.0,
+          "equity_tax": 0.0,
+          "equity_valued": 0.0,
+          "living_costs": 114000.0,
+          "one_off_costs": 0.0,
+          "cash_savings": 410441.136,
+          "net_value": 410441.136,
+          "employer_cost": 587526.42
+        }
+      ],
+      "notes": []
+    },
     "startup-hangzhou": {
       "years": [
         {
@@ -3218,6 +4312,7 @@
   },
   "robustness": {
     "eligible": [
+      "remote-overseas",
       "bank-shenzhen",
       "bigtech-shanghai",
       "startup-hangzhou"
@@ -3225,55 +4320,65 @@
     "weight_breakeven": [
       {
         "criterion": "financial",
-        "weight": 0.277778,
-        "flip_weight": 0.316912,
+        "weight": 0.263158,
+        "flip_weight": 0.489312,
         "challenger": "bigtech-shanghai"
       },
       {
         "criterion": "workload",
-        "weight": 0.166667,
-        "flip_weight": 0.137332,
-        "challenger": "bigtech-shanghai"
+        "weight": 0.157895,
+        "flip_weight": 0.595751,
+        "challenger": "bank-shenzhen"
       },
       {
         "criterion": "career",
-        "weight": 0.194444,
-        "flip_weight": 0.267206,
-        "challenger": "bigtech-shanghai"
+        "weight": 0.184211,
+        "flip_weight": 0.618506,
+        "challenger": "startup-hangzhou"
       },
       {
         "criterion": "company",
-        "weight": 0.097222,
-        "flip_weight": null,
-        "challenger": null
+        "weight": 0.092105,
+        "flip_weight": 0.365113,
+        "challenger": "bank-shenzhen"
       },
       {
         "criterion": "organization",
-        "weight": 0.083333,
-        "flip_weight": 0.688719,
+        "weight": 0.078947,
+        "flip_weight": 0.797905,
         "challenger": "startup-hangzhou"
       },
       {
         "criterion": "security",
-        "weight": 0.069444,
-        "flip_weight": 0.010991,
-        "challenger": "bigtech-shanghai"
+        "weight": 0.065789,
+        "flip_weight": 0.291687,
+        "challenger": "bank-shenzhen"
       },
       {
         "criterion": "lifestyle",
-        "weight": 0.111111,
+        "weight": 0.105263,
+        "flip_weight": null,
+        "challenger": null
+      },
+      {
+        "criterion": "remote",
+        "weight": 0.052632,
         "flip_weight": null,
         "challenger": null
       }
     ],
     "cash_breakeven": [
       {
+        "offer": "bank-shenzhen",
+        "extra_annual_cash": 107642.062646
+      },
+      {
         "offer": "bigtech-shanghai",
-        "extra_annual_cash": 22048.051423
+        "extra_annual_cash": 184700.383249
       },
       {
         "offer": "startup-hangzhou",
-        "extra_annual_cash": 69095.873191
+        "extra_annual_cash": 200121.097811
       }
     ],
     "tradeoffs": {
@@ -3291,21 +4396,127 @@
       "seed": 20261201,
       "modes": {
         "inputs": {
-          "bank-shenzhen": 0.432,
-          "bigtech-shanghai": 0.49,
-          "startup-hangzhou": 0.078
+          "remote-overseas": 1.0,
+          "bank-shenzhen": 0.0,
+          "bigtech-shanghai": 0.0,
+          "startup-hangzhou": 0.0
         },
         "weights": {
-          "bank-shenzhen": 0.525,
-          "bigtech-shanghai": 0.411,
-          "startup-hangzhou": 0.064
+          "remote-overseas": 0.975,
+          "bank-shenzhen": 0.003,
+          "bigtech-shanghai": 0.022,
+          "startup-hangzhou": 0.0
         },
         "both": {
-          "bank-shenzhen": 0.425,
-          "bigtech-shanghai": 0.465,
-          "startup-hangzhou": 0.11
+          "remote-overseas": 0.926,
+          "bank-shenzhen": 0.017,
+          "bigtech-shanghai": 0.056,
+          "startup-hangzhou": 0.001
         }
       }
+    },
+    "horizons": {
+      "base": 3,
+      "by_horizon": {
+        "1": {
+          "remote-overseas": {
+            "rank": 1,
+            "score": 57.588577
+          },
+          "bank-shenzhen": {
+            "rank": 2,
+            "score": 48.801417
+          },
+          "bigtech-shanghai": {
+            "rank": 3,
+            "score": 47.077499
+          },
+          "startup-hangzhou": {
+            "rank": 4,
+            "score": 37.454709
+          }
+        },
+        "2": {
+          "remote-overseas": {
+            "rank": 1,
+            "score": 57.294401
+          },
+          "bank-shenzhen": {
+            "rank": 2,
+            "score": 47.888623
+          },
+          "bigtech-shanghai": {
+            "rank": 3,
+            "score": 45.543796
+          },
+          "startup-hangzhou": {
+            "rank": 4,
+            "score": 38.504708
+          }
+        },
+        "3": {
+          "remote-overseas": {
+            "rank": 1,
+            "score": 57.185442
+          },
+          "bank-shenzhen": {
+            "rank": 2,
+            "score": 47.617739
+          },
+          "bigtech-shanghai": {
+            "rank": 3,
+            "score": 44.713931
+          },
+          "startup-hangzhou": {
+            "rank": 4,
+            "score": 39.397792
+          }
+        },
+        "4": {
+          "remote-overseas": {
+            "rank": 1,
+            "score": 57.12527
+          },
+          "bank-shenzhen": {
+            "rank": 2,
+            "score": 47.540658
+          },
+          "bigtech-shanghai": {
+            "rank": 3,
+            "score": 44.129714
+          },
+          "startup-hangzhou": {
+            "rank": 4,
+            "score": 40.180445
+          }
+        },
+        "5": {
+          "remote-overseas": {
+            "rank": 1,
+            "score": 57.368307
+          },
+          "bank-shenzhen": {
+            "rank": 2,
+            "score": 47.726581
+          },
+          "bigtech-shanghai": {
+            "rank": 3,
+            "score": 43.670049
+          },
+          "startup-hangzhou": {
+            "rank": 4,
+            "score": 41.034271
+          }
+        }
+      },
+      "leaders": {
+        "3": "remote-overseas",
+        "1": "remote-overseas",
+        "2": "remote-overseas",
+        "4": "remote-overseas",
+        "5": "remote-overseas"
+      },
+      "stable": true
     }
   },
   "notes": [
@@ -3318,6 +4529,7 @@
     "social insurance (shanghai): no published version is in force on 1 July of 2027-2029; reused the version effective 2026-07-01 to 2027-06-30",
     "2028-2029: separate annual-bonus taxation expired on 2027-12-31; bonus taxed with comprehensive income",
     "2028-2029: listed equity separate taxation expired on 2027-12-31; vested equity taxed at the margin of comprehensive income",
+    "remote-overseas: stress test assumes no statutory severance (no local labour contract with social insurance)",
     "hangzhou social insurance rules (2026-01-01 to 2026-12-31) are marked 'partial': Unemployment rates not confirmed (0.5%/0.5% assumed). Medical base inferred from the 60%/300% rule. Housing fund from the provincial-agency centre's notice (search summary only), not the city centre's. No common housing fund rate: set it in the offer.",
     "social insurance (hangzhou): no published version is in force on 1 July of 2027-2029; reused the version effective 2026-01-01 to 2026-12-31",
     "2028-2029: separate annual-bonus taxation expired on 2027-12-31; bonus taxed with comprehensive income"
@@ -3327,11 +4539,12 @@
     "by_criterion": {
       "financial": 0.3,
       "workload": 0.3,
-      "career": 0.3,
-      "company": 0.3,
+      "career": 0.0,
+      "company": 0.4,
       "organization": 0.3,
-      "security": 0.3,
-      "lifestyle": 0.3
+      "security": 0.4,
+      "lifestyle": 0.3,
+      "remote": 0.3
     }
   }
 }

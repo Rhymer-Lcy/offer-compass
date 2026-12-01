@@ -3,8 +3,9 @@
 Every file here is invented for demonstration and testing and is marked `synthetic: true`.
 
 - `profile.yaml`: a fictional engineer's preferences.
-- `offers/`: three contrasting offers (listed company with RSUs in USD; startup with options that
-  declares the minimum contribution base; bank technology centre with an enterprise annuity).
+- `offers/`: four contrasting offers (listed company with RSUs in USD; startup with options that
+  declares the minimum contribution base; bank technology centre with an enterprise annuity;
+  overseas fully remote contract paid in USD as service fees).
 - `report/`: the output of
 
   ```bash

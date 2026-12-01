@@ -10,7 +10,8 @@ horizon_years: 3
 discount_rate: 0.03
 
 risk_attitude:
-  certainty_equivalent: {low: 200000, high: 400000, ce: 270000}   # pessimism 0.30
+  certainty_equivalent: {low: 200000, high: 400000, ce: 270000}   # default pessimism 0.30
+  by_domain: {technical: 0.0, employment: 0.4}                     # per-domain overrides
 
 valuation:
   housing_fund: 0.9
@@ -43,13 +44,21 @@ criteria:
   lifestyle:
     swing: 40
     sub: {location_fit: 2, flexibility: 2, personal_constraints: 1}
+  remote:                           # explicit preference for overseas fully remote work
+    swing: 20
+    label: "Overseas fully remote"
+    metric: fact.overseas_full_remote
+    default: 0
+    worst: 0
+    best: 1
 
 constraints:
   - {metric: year1.disposable_cash, min: 250000, label: "First-year take-home >= 250k"}
   - {metric: workload.weekly_time, max: 72, label: "Weekly time <= 72 h"}
   - {metric: contract.noncompete_months, max: 12, label: "Non-compete <= 12 months"}
-  - {metric: offer.city, in: [shanghai, hangzhou, shenzhen], label: "Acceptable city"}
+  - {metric: offer.city, in: [shanghai, hangzhou, shenzhen, none], label: "Acceptable city (none = remote)"}
 
 stress: {tenure_months: 12, gap_months: 3, severance: statutory}
-robustness: {samples: 1000, seed: 20261201, weight_concentration: 40}
+robustness: {samples: 1000, seed: 20261201, weight_concentration: 40, horizons: [1, 2, 4, 5]}
+workload_model: {low_value_weight: 1.5, overload_threshold: 55, overload_multiplier: 2.0}
 checks: {hours_tradeoff_annual: 6000}
