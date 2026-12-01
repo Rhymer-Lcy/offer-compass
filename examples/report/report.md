@@ -78,7 +78,7 @@ Each cell: value 0-100 at the point estimate, band, and contribution to the tota
 | Location and lifestyle (`lifestyle`) | 11% | general 0.30 | 65.0 [65.0] -> 7.2 | 50.0 [50.0] -> 5.6 | 50.0 [50.0] -> 5.6 |
 
 - `financial` value function: 0 at 927,903, 100 at 1,777,832 (local scale from these offers; shape 0), metric `pv.net_value`.
-- `workload` value function: 0 at 70, 100 at 40 (anchors from the profile; shape 0), metric `workload.weekly_time`.
+- `workload` value function: 0 at 70, 100 at 40 (anchors from the profile; shape 0), metric `workload.burden`.
 
 Ratings (1-5) and their provenance:
 

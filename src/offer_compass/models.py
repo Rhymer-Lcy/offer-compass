@@ -19,7 +19,7 @@ _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 # Built-in numeric criteria: key -> (default metric, higher is better).
 NUMERIC_DEFAULTS = {
     "financial": ("pv.net_value", True),
-    "workload": ("workload.weekly_time", False),
+    "workload": ("workload.burden", False),
 }
 # Which risk attitude governs the uncertainty of each built-in criterion.
 DEFAULT_DOMAINS = {
@@ -124,6 +124,11 @@ class Equity(Strict):
 
 class Workload(Strict):
     weekly_hours: Q = Field(description="Actual working hours per week, overtime included.")
+    low_value_hours_per_week: Q | None = Field(
+        None,
+        description="Part of weekly_hours spent on low-value work: inefficient overtime, "
+        "face-time, avoidable meetings. Weighted by the profile's workload model.",
+    )
     commute_minutes_one_way: Q | None = None
     office_days_per_week: float = Field(5, ge=0, le=7)
     extra_hours_per_week: Q | None = Field(
@@ -309,6 +314,15 @@ class Stress(Strict):
     severance: Literal["statutory", "none"] = "statutory"
 
 
+class WorkloadModel(Strict):
+    """Turns hours into a burden: low-value hours weigh more, and time above an overload
+    threshold counts extra (a convex, non-linear disutility of sustained overwork)."""
+
+    low_value_weight: float = Field(1.0, ge=1.0, le=5.0)
+    overload_threshold: float | None = Field(None, ge=20, le=100)
+    overload_multiplier: float = Field(1.0, ge=1.0, le=5.0)
+
+
 class Robustness(Strict):
     samples: int = Field(2000, ge=0, le=100000)
     seed: int = 20261201
@@ -347,6 +361,7 @@ class Profile(Strict):
     stress: Stress = Field(default_factory=Stress)
     robustness: Robustness = Field(default_factory=Robustness)
     checks: Checks = Field(default_factory=Checks)
+    workload_model: WorkloadModel = Field(default_factory=WorkloadModel)
 
     @model_validator(mode="after")
     def _criteria(self) -> Profile:

@@ -325,6 +325,12 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
         if n not in seen:
             seen.add(n)
             L.append(f"- {n}")
+    wm = p.workload_model
+    if wm.low_value_weight != 1.0 or wm.overload_threshold is not None:
+        L.append(f"- Workload burden: low-value hours count {wm.low_value_weight:g}x"
+                 + (f"; weekly time above {wm.overload_threshold:g} h counts "
+                    f"{wm.overload_multiplier:g}x" if wm.overload_threshold is not None else "")
+                 + ".")
     used = sorted({u for i in ids for u in ev.offers[i].rules_used})
     if used:
         L.append("- Rules used: " + "; ".join(used) + ".")

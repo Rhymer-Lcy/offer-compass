@@ -738,10 +738,20 @@
         2260.1,
         2120.3
       ],
+      "workload.burden": [
+        53.5,
+        48.5,
+        45.5
+      ],
       "workload.effective_hourly": [
         137.418888,
         164.726795,
         189.595355
+      ],
+      "workload.effective_hours": [
+        50.0,
+        45.0,
+        42.0
       ],
       "workload.weekly_time": [
         53.5,
@@ -1585,10 +1595,20 @@
         3213.0,
         2975.0
       ],
+      "workload.burden": [
+        73.5,
+        67.5,
+        62.5
+      ],
       "workload.effective_hourly": [
         143.115439,
         162.435006,
         196.942412
+      ],
+      "workload.effective_hours": [
+        66.0,
+        60.0,
+        55.0
       ],
       "workload.weekly_time": [
         73.5,
@@ -2432,10 +2452,20 @@
         2908.066667,
         2570.666667
       ],
+      "workload.burden": [
+        73.333333,
+        60.333333,
+        53.333333
+      ],
       "workload.effective_hourly": [
         116.300276,
         154.429991,
         189.403284
+      ],
+      "workload.effective_hours": [
+        65.0,
+        55.0,
+        50.0
       ],
       "workload.weekly_time": [
         73.333333,
@@ -3250,7 +3280,7 @@
       "metric": "pv.net_value",
       "per_weekly_hour": 16998.577491,
       "per_weekly_hour_per_year": 5921.349379,
-      "workload_metric": "workload.weekly_time",
+      "workload_metric": "workload.burden",
       "nonlinear": false,
       "stated_per_year": 6000.0,
       "ratio": 0.986892,

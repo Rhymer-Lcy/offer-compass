@@ -128,7 +128,8 @@ class Evaluator:
                          "equity_valued"):
                 m[f"stress.{name}"] = stress.total(name)
         w = offer.workload
-        weekly = (pick(w.weekly_hours, benefit=False)
+        hours = pick(w.weekly_hours, benefit=False)  # drawn once, reused below
+        weekly = (hours
                   + 2.0 * pick(w.commute_minutes_one_way, benefit=False) * w.office_days_per_week
                   / 60.0
                   + pick(w.extra_hours_per_week, benefit=False))
@@ -137,6 +138,9 @@ class Evaluator:
             if offer.jurisdiction == "cn" and self.rules.labour else 250.0)
         annual_hours = weekly * max(workdays - w.paid_leave_days, 1.0) / 5.0
         m["workload.weekly_time"] = weekly
+        low_value = pick(w.low_value_hours_per_week, benefit=False)
+        m["workload.burden"] = burden(p, weekly, low_value)
+        m["workload.effective_hours"] = hours - low_value
         m["workload.annual_hours"] = annual_hours
         m["workload.effective_hourly"] = m["year1.disposable_cash"] / annual_hours
         if offer.equity is not None:
@@ -269,6 +273,17 @@ class Evaluator:
         return per, totals
 
 
+def burden(profile: Profile, weekly_time: float, low_value_hours: float) -> float:
+    """Weekly time burden in equivalent hours.
+
+    Low-value hours (inefficient overtime, face-time) count `low_value_weight` times; every hour
+    of total weekly time above `overload_threshold` counts `overload_multiplier` times, so
+    sustained overwork costs more than proportionally. Neutral parameters return weekly_time."""
+    wm = profile.workload_model
+    b = weekly_time + (wm.low_value_weight - 1.0) * max(low_value_hours, 0.0)
+    if wm.overload_threshold is not None and weekly_time > wm.overload_threshold:
+        b += (wm.overload_multiplier - 1.0) * (weekly_time - wm.overload_threshold)
+    return b
 
 
 def value_function(x: float, worst: float, best: float, shape: float = 0.0) -> float:
