@@ -109,9 +109,12 @@ pooled funds and are not counted as personal assets.
 **Foreign-currency and contractor offers taxed in China.** A `cn` offer may be stated in any
 currency; amounts are converted to CNY with the profile's exchange rates before China rules apply
 (living costs may carry their own currency). Each rate is dated and sourced and may be a range.
-Within one scenario every conversion uses the same rate: the pessimistic scenario takes the
-low end for a currency the offer pays in (salary, equity) and the high end for any other
-currency (costs incurred abroad); the Monte Carlo samples each rate once per draw. The report
+Within one scenario every conversion uses the same rate. The direction follows the offer's net
+exposure to each currency (pay, bonuses, sign-on and the equity grant's intrinsic value, minus
+living and relocation costs, before tax): for a currency the offer is long in, the pessimistic
+scenario takes the low end of the range; for one it is short in (costs abroad larger than income
+there), the high end. The Monte Carlo samples each rate once per draw and uses that draw for
+every offer, because the exchange rate is the same for all of them. The report
 lists the rates used with their dates and sources. `social_insurance.base: none` models an employer that
 pays no contributions (a foreign company without a local entity, a contractor arrangement): no
 social insurance or housing fund, no personal-account accrual, no statutory severance in the stress
@@ -344,8 +347,13 @@ fitted utility function.
   Samples use values without the pessimism adjustment, so an offer with more upside may win more
   samples than the point-score leader; that split means the decision turns on risk attitude.
 
-  Assumptions and how to read the shares. Inputs are sampled independently, each from a
-  triangular distribution on its stated range; in reality some are correlated (a company's
+  Assumptions and how to read the shares. Uncertainties that are common to all offers -
+  exchange rates and your own valuation factors (housing fund, pension and medical accounts,
+  equity realization) - are drawn once per sample and shared by every offer, and the main and
+  stress projections of an offer use the same draw. Each offer's own inputs are sampled
+  independently, each from a triangular distribution on its stated range. An exact tie in a
+  sample is split equally between the tied offers, so the result does not depend on the order
+  of the offers. Within an offer, some inputs are correlated in reality (a company's
   bonus pool, equity value and raise move together). Independence lets errors partly cancel, so
   the "inputs" share understates how often a risky offer loses; the pessimistic and optimistic
   scenarios are the opposite, fully correlated case, and the truth lies between the two. The
@@ -390,10 +398,14 @@ applied only while in force unless the profile assumes extension. See [rules.md]
 
 ## 11. Limitations
 
-- Tax is the annual reconciliation result per calendar year; cumulative monthly withholding
-  (monthly take-home varies through the year) is not modelled. The annual bonus is assumed to
-  be paid in the last month of its job year; many employers pay it a few months later, which can
-  move it into the next calendar year. Equity tax is computed per job year.
+- Tax is the annual reconciliation result per calendar year, built from monthly cash flows;
+  cumulative monthly withholding (monthly take-home varies through the year) is not modelled.
+  The annual bonus and extra months are paid `bonus_payment_delay_months` after the job year
+  (default 0: the last month); the true payment date decides the tax year and should be
+  entered when known. Equity tax is still computed per job year, not per calendar year.
+- Disposable cash is attributed to the job year whose work earned it (accrual), even when a
+  bonus is paid after the year ends; cash received in a given calendar year is not reported
+  separately.
 - Income from other sources must be entered per calendar year (`tax.other_income`); after a
   stress-test exit, no other income is assumed for the rest of that year unless entered.
 - Contribution bases follow the contractual wage; real bases are often the previous year's
