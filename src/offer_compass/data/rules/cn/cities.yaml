@@ -77,16 +77,57 @@ cities:
       hf_rate_default: 0.05
       status: partial
       note: >-
-        Medical tier 1 (mandatory for local hukou; employer 6% + 0.5% maternity), medical base for
-        calendar 2026. Unemployment 0.8%/0.2% confirmed only to 2024-12-31. Employer pension 16% is
-        the national rate (a local 1% for local hukou not confirmed). Housing fund bounds from a
-        non-official site. No common housing fund rate: set it in the offer.
+        Re-checked 2026-12-01. Pension bases (province-wide, no end date, so also Jan-Jun 2027),
+        employer pension 16%, medical base and tier-1 rates (employer 6% + 0.5% maternity, employee
+        2%; tier 2 for non-hukou employees is 1.5%/0.5%) read on official pages. The medical base
+        follows the calendar year: the 2026 values are used for 2027 until the 2027 base is
+        published. Unemployment rates unconfirmed (secondary sources give 0.8%/0.2% or 0.7%/0.3%;
+        the national 1% total rate was extended only to 2025-12-31). Housing fund: lower limit 2700
+        and the rule "3x the 2025 average wage" read officially, the 48471 upper limit only on a
+        non-official site; rates 5-12% (search summary); the employee rate may exceed the
+        employer's. No common housing fund rate: set it in the offer.
       sources:
         - "粤人社发〔2026〕24号 pension bases from 2026-07: https://hrss.gd.gov.cn/zwgk/gsgg/content/post_4957552.html"
-        - "Medical base and tier-1 rate 2026: https://hsa.sz.gov.cn/xwzx/tzgg/content/post_12567884.html"
-        - "深圳市医疗保障办法 (tiers): https://hsa.sz.gov.cn/zwgk/zcfgjzcjd/zcfg/ylbx/content/post_10826882.html"
+        - "Guangdong employer pension 16% (通告2024年第10号): https://hrss.gd.gov.cn/gkmlpt/content/4/4640/post_4640610.html"
+        - "Medical base 2026: https://hsa.sz.gov.cn/fzlm/znts/cnyc/content/post_12568243.html"
+        - "深圳市医疗保障办法 (令358号, tiers and rates): https://www.sz.gov.cn/attachment/1/1441/1441966/10826936.pdf"
         - "Unemployment rates (search summary only): https://hrss.sz.gov.cn/szsi/gzfw/ywzsk/sbgx/qycbywbslc/content/post_11384499.html"
-        - "Housing fund rules: https://zjj.sz.gov.cn/hdjl/ywzs/gjj/content/post_12893588.html"
+        - "Housing fund base rule 2026-27: https://zjj.sz.gov.cn/hdjl/ywzs/gjj/content/post_12893588.html"
+        - "Housing fund lower limit 2700: https://zjj.sz.gov.cn/csml/zfgjjtlzx/zmhd/cjwtjd_236/jcyw/content/post_12977412.html"
+        - "深府规〔2026〕2号 housing fund measures: https://zjj.sz.gov.cn/ztfw/zfgjj/zcfg/content/post_12819806.html"
+  nanjing:
+    - effective_from: 2026-07-01
+      effective_to: 2027-06-30
+      si_base_min: 5025
+      si_base_max: 25127
+      employee_rates: {pension: 0.08, medical: 0.02, unemployment: 0.005}
+      employee_fixed_monthly: 10
+      employer_rates: {pension: 0.16, medical: 0.088, unemployment: 0.005, injury: 0.002}
+      hf_base_min: 2660
+      hf_base_max: 42400
+      hf_rate_min: 0.05
+      hf_rate_max: 0.12
+      hf_rate_default: 0.05
+      status: partial
+      note: >-
+        Retrieved 2026-12-01. Social insurance bases are Jiangsu-wide and follow the calendar year
+        (2026: 5025-25127 for all five insurances, read on a Nanjing government FAQ and in press
+        reports of the provincial notice; the provincial document itself was not opened). The 2027
+        bases are not published; in January 2026 the province declared contributions provisionally
+        on the previous year's bases (苏税发〔2026〕3号), so the 2026 values are used. Employee rates,
+        the 10 CNY monthly serious-illness charge and unemployment 0.5%/0.5% from the Jiangsu tax
+        bureau's Nanjing rate table (2025-03); the unemployment rate has no stated end date while
+        the national extension found ends 2025-12-31. Employer medical (8% statutory + 0.8%
+        maternity) not confirmed for 2026; it affects only the employer-cost figure. Housing fund
+        base 2660-42400 (宁金管规〔2026〕2号, to 2027-06-30); rates 5-12%, employee rate equal to the
+        employer's. No common housing fund rate: set it in the offer.
+      sources:
+        - "Jiangsu 2026 SI bases (Nanjing district FAQ): https://njna.nanjing.gov.cn/hdjl/rdwthb/sb/202611/t20261109_6035647.html"
+        - "Jiangsu 2026 SI bases (press report, search summary only): https://www.yzwb.net/news/jiangsu/202610/t20261008_400495.html"
+        - "苏税发〔2026〕3号 provisional bases in January: https://jiangsu.chinatax.gov.cn/art/2026/1/12/art_22437_2042.html"
+        - "Nanjing contribution rate table (2025-03-05): https://jiangsu.chinatax.gov.cn/art/2025/3/5/art_8539_372078.html"
+        - "宁金管规〔2026〕2号 housing fund bases: https://gjj.nanjing.gov.cn/zwgk/tzgg/202607/t20260717_5878580.html"
+        - "Nanjing housing fund deposit rules (2021): https://gjj.nanjing.gov.cn/zcfg/jcl/202104/t20210428_2900146.html"
   guangzhou:
     - effective_from: 2026-07-01
       effective_to: 2027-06-30

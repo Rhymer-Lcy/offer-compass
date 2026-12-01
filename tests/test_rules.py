@@ -66,3 +66,19 @@ def test_year_span():
     assert year_span([2029, 2027, 2028]) == "2027-2029"
     assert year_span([2027, 2029]) == "2027, 2029"
     assert year_span([2027, 2027]) == "2027"
+
+
+def test_builtin_nanjing_high_earner_contributions():
+    # Employee SI capped at the 2026 Jiangsu ceiling 25,127: 10.5% + 10 CNY = 2,648.335 a month;
+    # housing fund capped at 42,400 x 12% = 5,088 a month.
+    from conftest import make_offer, make_profile
+
+    from offer_compass.finance import project
+    from offer_compass.quantity import Picker
+    from offer_compass.rules import load_rules
+
+    o = make_offer(city="nanjing", compensation={"monthly_base": 60000},
+                   social_insurance={"housing_fund_rate": 0.12})
+    y = project(o, make_profile(start_year=2027), load_rules("cn"), Picker("base")).years[0]
+    assert y.employee_si == pytest.approx(12 * 2648.335)
+    assert y.employee_hf == pytest.approx(12 * 5088)
