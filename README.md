@@ -19,7 +19,8 @@ the repository holds only code, rule data, templates and synthetic examples.
   variable and fixed bonuses, sign-on with clawback, raises, allowances; China IIT on the annual
   table with the better of separate or combined annual-bonus taxation (and a warning when a bonus
   sits just above a separate-taxation notch); social insurance and housing fund with city bases,
-  caps and rates; enterprise annuity; equity (RSU, options, restricted stock) with vesting, cliff,
+  caps and rates, settled per calendar year (mid-year start, other income in the start year,
+  full-year deductions); enterprise annuity; equity (RSU, options, restricted stock) with vesting, cliff,
   currency, tax treatment and a realization factor; in-kind benefits; living and relocation costs.
 - **Separate buckets, no blind sums**: gross cash, disposable cash, restricted assets (housing
   fund, annuity, personal accounts), in-kind value, equity, costs. Restricted and in-kind amounts
@@ -34,7 +35,8 @@ the repository holds only code, rule data, templates and synthetic examples.
   from swing points, so they are tied to explicit ranges. Contributions are exact (additive model).
 - **Hard constraints first**: non-compensatory screens (minimum take-home, maximum hours,
   acceptable cities, non-compete length, any fact you record) that pass, fail or are "uncertain"
-  against the whole range.
+  against the whole range; a provisional or negotiable limit can flag an offer for review
+  instead of excluding it.
 - **Personal risk and time models**: separate pessimism for financial, technical-exploration and
   employment risk, with a guard that never rewards missing information; a workload burden that
   weighs low-value overtime more than productive hours, penalises chronic overload more than
@@ -51,7 +53,11 @@ the repository holds only code, rule data, templates and synthetic examples.
 - **Robustness**: horizon sensitivity (rank by evaluation horizon), weight break-evens (the weight at which the leader changes), cash break-evens
   (extra pay per year a challenger needs to tie), a stress test (job ends at month N, statutory
   severance, job-search gap), seeded Monte Carlo rank stability under input ranges and weight
-  perturbation, and a consistency check between your weights and a directly stated trade-off.
+  perturbation, a leave-one-out rank-reversal check for local scales, a consistency check between
+  your weights and a directly stated trade-off (with the anchor span that would match it), and
+  the money equivalent per year of each criterion's weight.
+- **Evidence and exchange rates**: the share of year-1 cash backed by written terms; dated,
+  sourced exchange rates whose ranges are scenario parameters.
 - **Rules as data**: tax tables, policy expiry dates, city parameters and labour-law limits are
   versioned YAML with sources. Reports say which version was used for each year, warn when a
   policy expires inside the horizon, and print what is unconfirmed about each city.
@@ -108,7 +114,7 @@ what would have to change for the ranking to change. Details, formulas and limit
 
 ## Status and limitations
 
-Version 0.5.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
+Version 0.6.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
 and Hangzhou are marked `partial`: several values (notably 2026 unemployment-insurance rates) could
 not be confirmed from official pages, and each report says which. Check a payslip before relying
 on contribution figures, and override per offer (`social_insurance.city_overrides`) or add your

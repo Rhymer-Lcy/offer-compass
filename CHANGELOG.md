@@ -2,6 +2,23 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.6.0 - 2026-12-01
+
+- China income tax settled per calendar year: `start_month`, `tax.other_income`, full-year
+  personal deductions, bonus taxed in the year it is paid, tax attributed back to job years.
+- Exchange rates carry `as_of` and `source` and may be ranges (scenario parameters);
+  `validate` warns about undated, unsourced or stale rates.
+- `on_fail: review` constraints flag provisional limits instead of excluding offers.
+- Linear criteria may `extrapolate` beyond their anchors; offers clamped by fixed anchors are
+  reported.
+- Anchor calibration against the stated hours trade-off; fixed present-value anchors keep their
+  per-year meaning in the horizon table; money equivalent of each swing.
+- Leave-one-out rank-reversal check when any scale is local.
+- Year-1 gross cash by evidence source (`evidence.year1_written_share`).
+- Rubric evidence signals (compensation transparency, resource commitment, non-compete terms),
+  2023 special-deduction amounts in the questionnaire, documentation of cross-border taxation,
+  Monte Carlo assumptions, double counting and career dynamics.
+
 ## 0.5.0 - 2026-12-01
 
 - Housing-fund value may be a range and may be overridden per offer
