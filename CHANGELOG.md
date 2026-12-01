@@ -2,6 +2,16 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.3.0 - 2026-12-01
+
+- Project sprints separated from chronic overload: sprint weeks count linearly by default, so a
+  crunch is not penalised twice; average and sprint weekly-time metrics.
+- `contract.statutory_violations` metric (probation pay and length, non-compete length, local
+  employee without social insurance) and red-line fact conventions for hard constraints.
+- Missing information is never rewarded: under a negative (upside-seeking) coefficient, unrated
+  sub-criteria are scored at a coefficient of 0.
+- New career sub-criterion `frontier_exploration` (exploration value).
+
 ## 0.2.0 - 2026-12-01
 
 - Risk attitude by domain (financial, technical, employment, general); each criterion's point

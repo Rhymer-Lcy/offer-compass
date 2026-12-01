@@ -36,8 +36,11 @@ the repository holds only code, rule data, templates and synthetic examples.
   acceptable cities, non-compete length, any fact you record) that pass, fail or are "uncertain"
   against the whole range.
 - **Personal risk and time models**: separate pessimism for financial, technical-exploration and
-  employment risk; a workload burden that weighs low-value overtime more than productive hours and
-  penalises sustained overload more than proportionally.
+  employment risk, with a guard that never rewards missing information; a workload burden that
+  weighs low-value overtime more than productive hours, penalises chronic overload more than
+  proportionally, and counts time-limited project sprints only once.
+- **Red lines**: statutory contract violations are detected automatically, and wage arrears,
+  illegal practices or a missing written contract exclude an offer however good it scores.
 - **Remote and contractor offers**: foreign-currency pay taxed as a China resident (service fees
   counted at 80%), no employer contributions, and an optional explicit preference criterion.
 - **Robustness**: horizon sensitivity (rank by evaluation horizon), weight break-evens (the weight at which the leader changes), cash break-evens
@@ -100,7 +103,7 @@ what would have to change for the ranking to change. Details, formulas and limit
 
 ## Status and limitations
 
-Version 0.2.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
+Version 0.3.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
 and Hangzhou are marked `partial`: several values (notably 2026 unemployment-insurance rates) could
 not be confirmed from official pages, and each report says which. Check a payslip before relying
 on contribution figures, and override per offer (`social_insurance.city_overrides`) or add your
