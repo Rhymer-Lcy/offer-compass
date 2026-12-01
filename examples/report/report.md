@@ -2,7 +2,7 @@
 
 > Synthetic example profile - not a real person's preferences.
 
-offer-compass 0.7.0. Profile `example-engineer`: start 2027-01, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
+offer-compass 0.8.0. Profile `example-engineer`: start 2027-01, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
 
 Inputs: `bank-shenzhen.yaml` 6c5f17352bc5, `bigtech-shanghai.yaml` 4089b13fd7d9, `profile.yaml` 196760492c36, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` 0952f3fe52ea (SHA-256 prefixes).
 

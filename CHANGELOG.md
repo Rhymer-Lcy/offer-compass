@@ -2,6 +2,26 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.8.0 - 2026-12-01
+
+Remediation of a second independent review (findings F11-F16), each reproduced first.
+
+- Monte Carlo pickers keep every sampled quantity alive, so a temporary quantity (an unrated
+  sub-criterion) can no longer inherit another's draw through a reused object id (F11).
+- Privacy check: denylisted terms in file and directory names (index and history), paths
+  withheld from diagnostics when they contain a term, YAML and JSON parsed for offer- or
+  profile-shaped data anywhere in the document, archives and compressed documents refused (F12).
+- Bonus-threshold search probes one fen above each threshold; the documentation states what
+  the scenario ends do and do not bound (F13).
+- Readiness lists missing information, provisional (placeholder) inputs and advisories
+  separately; each living-cost field, bonus conditions and the contract term count (F14).
+- Exchange-rate direction measured from the after-tax present value of net value (F15).
+- `bonus_if_leaving` (forfeit, pro rata, full; guaranteed bonuses accrue pro rata by default),
+  `extra_months_source`, and the floor's basis (contractual in writing or provisional) (F16).
+- Negative money and impossible weekly hours are rejected.
+- Missing-information check: each offer's unrated sub-criteria at worst and at best; reports
+  whether the leader's position depends on what is not known.
+
 ## 0.7.0 - 2026-12-01
 
 Remediation of an independent review (findings F01-F10), each reproduced before fixing.
