@@ -29,6 +29,8 @@ the repository holds only code, rule data, templates and synthetic examples.
 - **Uncertainty with provenance**: any number may be a range and carries a source tag (verified,
   stated, estimate, assumption, unknown). Every metric is computed in pessimistic, base and
   optimistic scenarios. Missing ratings are an explicit 1-5 range, never a silent default.
+  Evidence (written or not) and certainty (guaranteed, target, discretionary) are separate, and
+  every offer has a guaranteed floor next to its target package.
 - **Multi-criteria scoring**: a numeric financial criterion (present value of net economic value
   by default), a numeric time-burden criterion, and rated criteria for career, company health,
   organisation, employment security and lifestyle, each with anchored 1/3/5 rubrics. Weights come
@@ -49,7 +51,7 @@ the repository holds only code, rule data, templates and synthetic examples.
   long-term remote work from mainland China.
 - **Nothing excluded for lack of data**: a city without a rule pack is estimated with national
   rates and flagged; missing or uncertain information makes a constraint "to verify", never a
-  pass or a fail.
+  pass or a fail. Each offer is marked decision-ready or preliminary, with what is missing.
 - **Robustness**: horizon sensitivity (rank by evaluation horizon), weight break-evens (the weight at which the leader changes), cash break-evens
   (extra pay per year a challenger needs to tie), a stress test (job ends at month N, statutory
   severance, job-search gap), seeded Monte Carlo rank stability under input ranges and weight
@@ -114,7 +116,7 @@ what would have to change for the ranking to change. Details, formulas and limit
 
 ## Status and limitations
 
-Version 0.6.1 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
+Version 0.7.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
 and Hangzhou are marked `partial`: several values (notably 2026 unemployment-insurance rates) could
 not be confirmed from official pages, and each report says which. Check a payslip before relying
 on contribution figures, and override per offer (`social_insurance.city_overrides`) or add your

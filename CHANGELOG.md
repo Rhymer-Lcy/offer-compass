@@ -2,6 +2,25 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.7.0 - 2026-12-01
+
+Remediation of an independent review (findings F01-F10), each reproduced before fixing.
+
+- Privacy check reads what git would publish: staged blobs as well as the working copy, every
+  path and blob in every reachable commit (deleted private paths and non-synthetic offers
+  included), committer names, annotated tag messages and ref names (F01, F02).
+- China tax is built from monthly cash flows, so probation months and bonuses fall in the
+  calendar year in which they are paid (F03).
+- Option strike prices are converted with the equity currency (F05).
+- Exchange-rate direction follows the net currency exposure (F07).
+- Monte Carlo shares draws of common uncertainties across offers and splits exact ties (F08).
+- A probation longer than any statutory maximum is a violation even without a contract term (F09).
+- Bonus certainty (guaranteed, target, discretionary, unknown), payment conditions, payment
+  month and guaranteed-floor metrics; written is no longer treated as guaranteed (F06).
+- Scenario ends search separate-taxation thresholds inside a bonus range, so the pessimistic
+  and optimistic scenarios bound the outcome over that range (F04).
+- Decision readiness per offer; unset living costs are "not entered", not zero (F10).
+
 ## 0.6.1 - 2026-12-01
 
 - Nanjing contribution rules (2026-07 to 2027-06); Shenzhen rules re-checked against official
