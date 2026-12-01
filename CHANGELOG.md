@@ -2,6 +2,18 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.2.0 - 2026-12-01
+
+- Risk attitude by domain (financial, technical, employment, general); each criterion's point
+  score uses its domain's pessimism coefficient.
+- Workload burden metric (default time criterion): low-value hours weighted, convex overload
+  penalty above a threshold; effective-hours metric.
+- Horizon sensitivity table (ranks and scores for extra horizons).
+- China offers in foreign currency, `social_insurance.base: none`, service-fee income counted at
+  80%, living costs in their own currency; criterion defaults for offers lacking a metric and
+  custom criterion labels.
+- JSON report floats rounded to 6 decimals so output is identical across Python versions.
+
 ## 0.1.0 - 2026-12-01
 
 First public release.
