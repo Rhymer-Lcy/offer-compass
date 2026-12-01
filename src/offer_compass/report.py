@@ -207,7 +207,7 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     for key, w in ev.weights.items():
         dom = p.criteria[key].risk_domain or "general"
         lam = ev.lambdas.get(key, ev.pessimism)
-        row = [f"{label(key)} (`{key}`)", pct(w), f"{dom} {lam:.2f}"]
+        row = [f"{p.criteria[key].label or label(key)} (`{key}`)", pct(w), f"{dom} {lam:.2f}"]
         for i in ids:
             r = next(x for x in ev.results if x.offer_id == i)
             c = r.criteria[key]

@@ -214,13 +214,15 @@ class Evaluator:
         for key, c in self.profile.criteria.items():
             if c.metric is None:
                 continue
-            if any(c.metric not in d.numbers for d in data.values()):
-                raise KeyError(f"criterion '{key}': unknown metric '{c.metric}'")
+            if c.default is None and any(c.metric not in d.numbers for d in data.values()):
+                raise KeyError(f"criterion '{key}': unknown metric '{c.metric}' (missing for some "
+                               "offers; set a default in the criterion if that is intended)")
             if c.worst is not None and c.best is not None:
                 self.anchors[key] = Anchor(c.worst, c.best, False, c.shape)
                 continue
-            lows = [min(d.numbers[c.metric]) for d in data.values()]
-            highs = [max(d.numbers[c.metric]) for d in data.values()]
+            trios = [d.numbers.get(c.metric, (c.default,) * 3) for d in data.values()]
+            lows = [min(x) for x in trios]
+            highs = [max(x) for x in trios]
             lo, hi = min(lows), max(highs)
             if lo == hi:
                 self.anchors[key] = Anchor(lo, hi, True, c.shape)
@@ -242,7 +244,10 @@ class Evaluator:
     def value(self, key: str, c: Criterion, m: dict[str, float]) -> float:
         if c.metric is not None:
             a = self.anchors[key]
-            return value_function(m[c.metric], a.worst, a.best, a.shape)
+            x = m.get(c.metric, c.default)
+            if x is None:
+                raise KeyError(f"criterion '{key}': metric '{c.metric}' missing")
+            return value_function(x, a.worst, a.best, a.shape)
         total = sum(c.sub.values())
         return sum(w / total * (m[f"rating.{key}.{sub}"] - 1.0) / 4.0 * 100.0
                    for sub, w in c.sub.items())

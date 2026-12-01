@@ -209,6 +209,9 @@ class Criterion(Strict):
     swing: float = Field(ge=0, description="Swing points; weights are swing / sum(swing).")
     label: str | None = None
     metric: str | None = Field(None, description="Numeric criteria: the metric being scored.")
+    default: float | None = Field(
+        None, description="Value for offers that lack the metric (e.g. 0 for an absent fact)."
+    )
     risk_domain: str | None = Field(
         None, description="Which risk attitude applies: financial, technical, employment, general."
     )
