@@ -1,0 +1,457 @@
+"""Year-by-year cash-flow projection of one offer under one scenario.
+
+Money is split into buckets that are never summed blindly:
+
+    gross_cash          salary, bonuses, sign-on, cash allowances
+    disposable_cash     gross cash - income tax - employee contributions (what reaches you)
+    restricted          housing fund, enterprise annuity, pension/medical personal accounts
+    in_kind             meals, insurance and other non-cash benefits
+    equity              vested equity after tax, times the expected realization factor
+    living/one-off      costs of taking this job (rent, living costs, relocation)
+
+and two headline aggregates:
+
+    cash_savings = disposable_cash + valued in_kind - living costs - one-off costs
+    net_value    = cash_savings + valued restricted + valued equity
+
+Restricted, in-kind and equity amounts enter `net_value` only after multiplying by the
+profile's personal valuation factors, so nominal equity is never treated as cash.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass, field
+
+from .models import Offer, Profile
+from .quantity import Picker
+from .rules import CityVersion, RuleBook, year_span
+from .tax import bonus_notch, bonus_separate_tax, clamp, progressive, severance_months
+
+MONEY_FIELDS = (
+    "regular_wages",
+    "annual_bonus",
+    "signing_bonus",
+    "gross_cash",
+    "income_tax",
+    "employee_si",
+    "employee_hf",
+    "employee_annuity",
+    "employee_contributions",
+    "severance",
+    "disposable_cash",
+    "housing_fund",
+    "enterprise_annuity",
+    "pension_account",
+    "medical_account",
+    "restricted_nominal",
+    "restricted_valued",
+    "in_kind_nominal",
+    "in_kind_valued",
+    "equity_vest_value",
+    "equity_tax",
+    "equity_valued",
+    "living_costs",
+    "one_off_costs",
+    "cash_savings",
+    "net_value",
+    "employer_cost",
+)
+
+
+@dataclass
+class Year:
+    t: int
+    year: int
+    months: int
+    pv_factor: float
+    bonus_method: str = "n/a"
+    regular_wages: float = 0.0
+    annual_bonus: float = 0.0
+    signing_bonus: float = 0.0
+    gross_cash: float = 0.0
+    income_tax: float = 0.0
+    employee_si: float = 0.0
+    employee_hf: float = 0.0
+    employee_annuity: float = 0.0
+    employee_contributions: float = 0.0
+    severance: float = 0.0
+    disposable_cash: float = 0.0
+    housing_fund: float = 0.0
+    enterprise_annuity: float = 0.0
+    pension_account: float = 0.0
+    medical_account: float = 0.0
+    restricted_nominal: float = 0.0
+    restricted_valued: float = 0.0
+    in_kind_nominal: float = 0.0
+    in_kind_valued: float = 0.0
+    equity_vest_value: float = 0.0
+    equity_tax: float = 0.0
+    equity_valued: float = 0.0
+    living_costs: float = 0.0
+    one_off_costs: float = 0.0
+    cash_savings: float = 0.0
+    net_value: float = 0.0
+    employer_cost: float = 0.0
+
+
+@dataclass
+class Projection:
+    years: list[Year]
+    notes: list[str] = field(default_factory=list)
+    rules_used: list[str] = field(default_factory=list)
+    plain_notes: list[str] = field(default_factory=list)
+    yearly_notes: dict[str, list[int]] = field(default_factory=dict)
+
+    def total(self, name: str) -> float:
+        return sum(getattr(y, name) for y in self.years)
+
+    def pv(self, name: str) -> float:
+        return sum(getattr(y, name) * y.pv_factor for y in self.years)
+
+    def metrics(self, prefix: str = "") -> dict[str, float]:
+        out: dict[str, float] = {}
+        for name in MONEY_FIELDS:
+            out[f"{prefix}total.{name}"] = self.total(name)
+            out[f"{prefix}pv.{name}"] = self.pv(name)
+            for y in self.years:
+                out[f"{prefix}year{y.t}.{name}"] = getattr(y, name)
+        return out
+
+    def as_dict(self) -> dict:
+        return {"years": [asdict(y) for y in self.years], "notes": self.notes}
+
+
+class FxError(ValueError):
+    pass
+
+
+def fx_rate(profile: Profile, cur_from: str, cur_to: str) -> float:
+    """Units of `cur_to` per unit of `cur_from`, via the profile's base currency."""
+    if cur_from == cur_to:
+        return 1.0
+    try:
+        return profile.fx[cur_from] / profile.fx[cur_to]
+    except KeyError as e:
+        raise FxError(
+            f"no exchange rate for {e.args[0]}; add it to the profile's fx table "
+            f"(base currency {profile.base_currency})"
+        ) from None
+
+
+def _add(notes: list[str], msg: str | None) -> None:
+    if msg and msg not in notes:
+        notes.append(msg)
+
+
+class Notes(list):
+    """Plain notes plus per-year notes merged into one line per template ('{years}')."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._yearly: dict[str, list[int]] = {}
+
+    def year(self, template: str | None, year: int) -> None:
+        if template:
+            self._yearly.setdefault(template, []).append(year)
+
+    def render(self) -> list[str]:
+        return render_notes(list(self), self._yearly)
+
+
+def render_notes(plain: list[str], yearly: dict[str, list[int]]) -> list[str]:
+    out = list(plain)
+    for template, years in yearly.items():
+        _add(out, template.format(years=year_span(years)))
+    return out
+
+
+def vested_fraction(schedule: list[float], cliff_months: int, month: float) -> float:
+    """Cumulative vested share after `month` months, monthly vesting within each year."""
+    if month < cliff_months or month <= 0:
+        return 0.0
+    done = 0.0
+    for k, frac in enumerate(schedule):
+        start, end = 12 * k, 12 * (k + 1)
+        if month >= end:
+            done += frac
+        elif month > start:
+            done += frac * (month - start) / 12.0
+            break
+        else:
+            break
+    return done
+
+
+def _city(offer: Offer, rules: RuleBook, year: int, notes: Notes, used: list[str]):
+    assert offer.city is not None
+    cv, warn = rules.city_for(offer.city, year)
+    notes.year(warn, year)
+    if offer.social_insurance.city_overrides:
+        unknown = set(offer.social_insurance.city_overrides) - set(CityVersion.model_fields)
+        if unknown:
+            raise ValueError(f"{offer.id}: unknown city_overrides keys {sorted(unknown)}")
+        cv = CityVersion.model_validate(
+            {**cv.model_dump(), **offer.social_insurance.city_overrides}
+        )
+        _add(notes, f"{offer.id}: city rules partly overridden by the offer file")
+    if cv.status != "verified":
+        detail = f": {' '.join(cv.note.split())}" if cv.note else ""
+        _add(notes, f"{offer.city} social insurance rules ({cv.effective_from} to "
+             f"{cv.effective_to or 'open'}) are marked '{cv.status}'{detail}")
+    _add(used, f"{offer.city} social insurance {cv.effective_from}..{cv.effective_to or 'open'}")
+    return cv
+
+
+def project(
+    offer: Offer,
+    profile: Profile,
+    rules: RuleBook | None,
+    pick: Picker,
+    *,
+    months_limit: int | None = None,
+    extra_annual_cash: float = 0.0,
+) -> Projection:
+    """Project one offer. `months_limit` truncates the job (stress test); in that case a
+    year that ends early pays no annual bonus, sign-on bonuses inside the clawback window
+    are repaid, and statutory severance plus a job-search gap are added if configured."""
+    notes = Notes()
+    used: list[str] = []
+    comp = offer.compensation
+    stress = months_limit is not None
+    total_months = months_limit if stress else profile.horizon_years * 12
+    n_years = math.ceil(total_months / 12)
+    to_base = fx_rate(profile, offer.currency, profile.base_currency)
+    v = profile.valuation
+
+    base0 = pick(comp.monthly_base)
+    allowance = pick(comp.cash_allowances_monthly)
+    raise_ = pick(comp.annual_raise, default=0.0)
+    perf_months = pick(comp.performance_bonus_months) if comp.performance_bonus_months else None
+    perf_amount = pick(comp.performance_bonus_amount) if comp.performance_bonus_amount else 0.0
+    guaranteed = pick(comp.guaranteed_bonus)
+    signing = pick(comp.signing_bonus)
+    if stress and months_limit < comp.signing_bonus_clawback_months:
+        signing = 0.0  # repaid
+    in_kind_annual = pick(offer.benefits.in_kind_monthly) * 12 + pick(offer.benefits.in_kind_annual)
+    monthly_living = pick(offer.living_costs.rent_monthly, benefit=False) + pick(
+        offer.living_costs.other_monthly, benefit=False
+    )
+    relocation = pick(offer.living_costs.relocation_one_off, benefit=False) - pick(
+        offer.living_costs.relocation_reimbursed
+    )
+
+    eq = offer.equity
+    eq_price = eq_real = 0.0
+    if eq is not None:
+        eq_price = pick(eq.price_per_unit) * fx_rate(profile, eq.currency or offer.currency,
+                                                     offer.currency)
+        realization = eq.realization_factor or (
+            v.equity_realization_listed if eq.listed else v.equity_realization_private
+        )
+        eq_real = pick(realization)
+
+    years: list[Year] = []
+    for t in range(1, n_years + 1):
+        months = min(12, total_months - 12 * (t - 1))
+        cal_year = profile.start_year + t - 1
+        y = Year(t=t, year=cal_year, months=months,
+                 pv_factor=(1.0 + profile.discount_rate) ** -(t - 0.5))
+        growth = (1.0 + raise_) ** (t - 1)
+        base_t = base0 * growth
+        prob = int(clamp(comp.probation_months - 12 * (t - 1), 0, months))
+        y.regular_wages = (
+            base_t * (months - prob) + base_t * comp.probation_pay_ratio * prob + allowance * months
+        )
+        # Guaranteed extra months and fixed bonuses accrue pro rata. The variable bonus needs a
+        # full year and, in a stress test, is forfeited for the final year (it is normally paid
+        # after the performance year closes).
+        perf = perf_months * base_t if perf_months is not None else perf_amount * growth
+        if months < 12 or (stress and t == n_years):
+            perf = 0.0
+        y.annual_bonus = ((comp.months_per_year - 12) * base_t + guaranteed) * months / 12.0 + perf
+        y.signing_bonus = signing if t == 1 else 0.0
+        y.gross_cash = y.regular_wages + y.annual_bonus + y.signing_bonus
+
+        # ---------------- contributions and income tax
+        comp_taxable = 0.0
+        if offer.jurisdiction == "cn":
+            assert rules is not None
+            cv = _city(offer, rules, cal_year, notes, used)
+            iit, warn = rules.iit_for(cal_year)
+            notes.year(warn, cal_year)
+            _add(used, f"individual income tax table from {iit.effective_from}")
+            wage_m = base_t + allowance
+            si = offer.social_insurance
+            if si.base == "full":
+                si_raw = wage_m
+            elif si.base == "minimum":
+                si_raw = cv.si_base_min
+            else:
+                si_raw = float(si.base)
+            si_base = clamp(si_raw, cv.si_base_min, cv.si_base_max)
+            med_base = clamp(si_raw, cv.medical_base_min or cv.si_base_min,
+                             cv.medical_base_max or cv.si_base_max)
+            hf_policy = si.base if si.housing_fund_base == "same" else si.housing_fund_base
+            if hf_policy == "full":
+                hf_raw = wage_m
+            elif hf_policy == "minimum":
+                hf_raw = cv.hf_base_min
+            else:
+                hf_raw = float(hf_policy)
+            hf_base = clamp(hf_raw, cv.hf_base_min, cv.hf_base_max)
+            hf_rate = si.housing_fund_rate if si.housing_fund_rate is not None else cv.hf_rate_default
+            if not cv.hf_rate_min <= hf_rate <= cv.hf_rate_max:
+                _add(notes, f"{offer.id}: housing fund rate {hf_rate:.0%} outside the city range "
+                     f"{cv.hf_rate_min:.0%}-{cv.hf_rate_max:.0%}; clamped")
+                hf_rate = clamp(hf_rate, cv.hf_rate_min, cv.hf_rate_max)
+            hf_er_rate = (si.housing_fund_employer_rate
+                          if si.housing_fund_employer_rate is not None else hf_rate)
+            er = cv.employer_rates
+            ee = cv.employee_rates
+            y.employee_si = months * (
+                si_base * (ee.pension + ee.unemployment) + med_base * ee.medical
+                + cv.employee_fixed_monthly
+            )
+            y.employee_hf = months * hf_base * hf_rate
+            y.employee_annuity = months * si_base * si.enterprise_annuity_employee_rate
+            y.housing_fund = months * hf_base * (hf_rate + hf_er_rate)
+            y.enterprise_annuity = months * si_base * (
+                si.enterprise_annuity_employee_rate + si.enterprise_annuity_employer_rate
+            )
+            y.pension_account = months * si_base * ee.pension
+            y.medical_account = months * med_base * ee.medical
+            y.employer_cost = y.gross_cash + months * (
+                si_base * (er.pension + er.unemployment + er.injury) + med_base * er.medical
+                + hf_base * hf_er_rate + si_base * si.enterprise_annuity_employer_rate
+            )
+
+            annuity_deductible = min(
+                y.employee_annuity, months * si_base * iit.annuity_employee_deductible_cap
+            )
+            deductions = (
+                iit.basic_deduction_annual * months / 12.0
+                + y.employee_si + y.employee_hf + annuity_deductible
+                + profile.tax.special_deductions_monthly * months
+                + profile.tax.other_deductions_annual * months / 12.0
+            )
+            taxable = y.regular_wages + y.signing_bonus - deductions
+            combined = progressive(taxable + y.annual_bonus, iit.annual_brackets)
+            bonus_pol = iit.policies.get("annual_bonus_separate")
+            y.income_tax, y.bonus_method, comp_taxable = combined, "combined", taxable + y.annual_bonus
+            if y.annual_bonus > 0 and bonus_pol is not None and bonus_pol.monthly_brackets:
+                active = bonus_pol.active(cal_year)
+                if not active and profile.tax.assume_expiring_policies_extended:
+                    active = True
+                    notes.year("{years}: assumed the separate annual-bonus taxation is "
+                               f"extended beyond {bonus_pol.effective_to}", cal_year)
+                elif not active:
+                    notes.year("{years}: separate annual-bonus taxation expired on "
+                               f"{bonus_pol.effective_to}; bonus taxed with comprehensive income",
+                               cal_year)
+                if active:
+                    separate = progressive(taxable, iit.annual_brackets) + bonus_separate_tax(
+                        y.annual_bonus, bonus_pol.monthly_brackets)
+                    if separate < combined:
+                        y.income_tax, y.bonus_method, comp_taxable = separate, "separate", taxable
+                        if isinstance(pick.scenario, str) and pick.scenario == "base":
+                            notch = bonus_notch(y.annual_bonus, bonus_pol.monthly_brackets)
+                            if notch:
+                                _add(notes, f"{offer.id} year {t}: bonus {y.annual_bonus:,.0f} "
+                                     f"is just above the {notch[0]:,.0f} separate-taxation "
+                                     f"threshold; it nets {notch[1]:,.0f} less than a bonus "
+                                     "at the threshold")
+        else:
+            ft = offer.flat_tax
+            assert ft is not None
+            wages = y.regular_wages + y.annual_bonus
+            y.employee_si = wages * ft.employee_contribution_rate
+            y.enterprise_annuity = wages * ft.restricted_contribution_rate
+            y.income_tax = (y.gross_cash - y.employee_si) * ft.income_tax_rate
+            y.employer_cost = y.gross_cash + y.enterprise_annuity
+            _add(used, f"{offer.id}: flat effective rates supplied by the offer file")
+
+        y.employee_contributions = y.employee_si + y.employee_hf + y.employee_annuity
+        y.disposable_cash = y.gross_cash - y.income_tax - y.employee_contributions
+
+        # ---------------- equity
+        if eq is not None:
+            frac = vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1) + months) \
+                - vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1))
+            y.equity_vest_value = eq.units * frac * max(eq_price - eq.strike_price, 0.0)
+            y.equity_tax = _equity_tax(offer, rules, profile, y, comp_taxable, notes)
+            y.equity_valued = (y.equity_vest_value - y.equity_tax) * eq_real
+
+        # ---------------- benefits and costs
+        y.in_kind_nominal = in_kind_annual * months / 12.0
+        y.in_kind_valued = y.in_kind_nominal * v.in_kind
+        y.living_costs = monthly_living * months
+        y.one_off_costs = relocation if t == 1 else 0.0
+
+        # ---------------- stress: severance and job-search gap after the last month
+        if stress and t == n_years:
+            y.living_costs += monthly_living * profile.stress.gap_months
+            if profile.stress.severance == "statutory" and offer.jurisdiction == "cn":
+                assert rules is not None and rules.labour is not None
+                cv = _city(offer, rules, cal_year, notes, used)
+                monthly_wage = (y.regular_wages + y.annual_bonus) / months
+                n = severance_months(total_months)
+                cap = cv.si_base_max * rules.labour.severance_cap_multiple / 3.0
+                if monthly_wage > cap:
+                    monthly_wage = cap
+                    n = min(n, rules.labour.severance_years_cap)
+                y.severance = n * monthly_wage  # within the statutory exemption
+                y.disposable_cash += y.severance
+
+        # convert to the base currency
+        if to_base != 1.0:
+            for name in MONEY_FIELDS:
+                setattr(y, name, getattr(y, name) * to_base)
+        y.disposable_cash += extra_annual_cash * months / 12.0
+
+        y.restricted_nominal = (y.housing_fund + y.enterprise_annuity + y.pension_account
+                                + y.medical_account)
+        y.restricted_valued = (y.housing_fund * v.housing_fund
+                               + y.enterprise_annuity * v.enterprise_annuity
+                               + y.pension_account * v.pension_account
+                               + y.medical_account * v.medical_account)
+        y.cash_savings = y.disposable_cash + y.in_kind_valued - y.living_costs - y.one_off_costs
+        y.net_value = y.cash_savings + y.restricted_valued + y.equity_valued
+        years.append(y)
+
+    return Projection(years=years, notes=notes.render(), rules_used=used,
+                      plain_notes=list(notes), yearly_notes=dict(notes._yearly))
+
+
+def _equity_tax(offer: Offer, rules: RuleBook | None, profile: Profile, y: Year,
+                comp_taxable: float, notes: Notes) -> float:
+    eq = offer.equity
+    assert eq is not None
+    value = y.equity_vest_value
+    if value <= 0:
+        return 0.0
+    treatment = eq.tax_treatment
+    if treatment == "flat" or offer.jurisdiction == "flat":
+        rate = eq.flat_tax_rate
+        if rate is None and offer.flat_tax is not None:
+            rate = offer.flat_tax.equity_tax_rate
+            if rate is None:
+                rate = offer.flat_tax.income_tax_rate
+        if rate is None:
+            raise ValueError(f"{offer.id}: equity tax_treatment 'flat' needs flat_tax_rate")
+        return value * rate
+    assert rules is not None
+    iit, _ = rules.iit_for(y.year)
+    if treatment == "auto":
+        treatment = "listed_separate" if eq.listed else "private_deferral"
+    if treatment == "private_deferral":
+        pol = iit.policies["private_equity_deferral"]
+        assert pol.rate is not None
+        return value * pol.rate
+    pol = iit.policies["listed_equity_separate"]
+    if pol.active(y.year) or profile.tax.assume_expiring_policies_extended:
+        return progressive(value, iit.annual_brackets)
+    notes.year(f"{{years}}: listed equity separate taxation expired on {pol.effective_to}; "
+               "vested equity taxed at the margin of comprehensive income", y.year)
+    return (progressive(comp_taxable + value, iit.annual_brackets)
+            - progressive(comp_taxable, iit.annual_brackets))
