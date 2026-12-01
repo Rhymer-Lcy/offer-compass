@@ -28,7 +28,7 @@ offer letter), `stated` (said but not written), `estimate` (your own estimate), 
 A *picker* chooses one value per scenario. Each input knows whether more is better (income) or
 worse (hours, rent): the **pessimistic** scenario takes the bad end of every range at once, the
 **optimistic** the good end. This perfectly correlated choice yields the widest band the ranges
-allow; the Monte Carlo (section 7) samples inputs independently instead.
+allow; the Monte Carlo (section 8) samples inputs independently instead.
 
 ## 3. Cash-flow projection (`finance.py`)
 
@@ -78,6 +78,15 @@ the realization factor (liquidity, dilution, failure, price drift) is a personal
 at `(1 + d)^-(t - 0.5)` (mid-year convention). Employer pension and medical contributions go to
 pooled funds and are not counted as personal assets.
 
+**Foreign-currency and contractor offers taxed in China.** A `cn` offer may be stated in any
+currency; amounts are converted to CNY with the profile's exchange rates before China rules apply
+(living costs may carry their own currency). `social_insurance.base: none` models an employer that
+pays no contributions (a foreign company without a local entity, a contractor arrangement): no
+social insurance or housing fund, no personal-account accrual, no statutory severance in the stress
+test, and no city is required. With `income_type: service_fee` the pay is labour-service income,
+which enters annual comprehensive income at 80% and has no separate annual-bonus taxation. Self-paid
+flexible-employment social insurance belongs in living costs. Foreign tax credits are not modelled.
+
 **Flat jurisdiction.** For other countries the offer supplies an effective income-tax rate, an
 employee contribution rate and an employer retirement contribution rate; amounts are converted to
 the base currency with the profile's exchange rates.
@@ -93,7 +102,22 @@ from income tax covers severance up to 3x the local *annual* average wage (36 av
 wages); within the tool's maximum stress tenure of 10 years N is at most 10, so statutory
 severance (at most 10 x 3 average monthly wages) stays inside it and is treated as untaxed.
 
-## 4. Metrics
+## 4. Workload burden
+
+Hours are not all equally costly. `workload.weekly_time` is actual hours + commute (two ways x
+office days) + extra burden (on-call, travel). The default time criterion scores
+`workload.burden`, which applies the profile's workload model:
+
+    burden = weekly_time + (low_value_weight - 1) x low_value_hours
+                         + (overload_multiplier - 1) x max(0, weekly_time - overload_threshold)
+
+Low-value hours (inefficient overtime, face-time, avoidable meetings) are the part of the weekly
+hours the offer file marks as such; productive R&D hours count once. The overload term is a
+convex penalty: beyond the threshold, each hour of sustained overwork costs more. With neutral
+parameters (1, none, 1) burden equals weekly time. `workload.effective_hours` reports the
+productive part separately.
+
+## 5. Metrics
 
 Every projection produces `year<t>.<item>`, `total.<item>` and `pv.<item>` for each bucket, plus
 `stress.<item>`, `workload.weekly_time` (hours + commute x office days + extra burden),
@@ -102,7 +126,7 @@ Every projection produces `year<t>.<item>`, `total.<item>` and `pv.<item>` for e
 `contract.noncompete_months` and `offer.city`. Each metric is a triple (pessimistic, base,
 optimistic). Criteria and constraints can reference any of them ([inputs.md](inputs.md)).
 
-## 5. Hard constraints
+## 6. Hard constraints
 
 Constraints are conjunctive screens applied before compensatory scoring, because no amount of
 pay should buy back a deal-breaker. For a range `[lo, hi]`: **pass** if the whole range satisfies
@@ -110,7 +134,7 @@ the bound, **fail** if none of it does, **uncertain** otherwise, **unknown** if 
 missing. Failing offers are excluded from the ranking (still shown); uncertain ones are flagged,
 or excluded when the constraint is `strict`.
 
-## 6. Scoring
+## 7. Scoring
 
 **Value functions.** A numeric criterion maps its metric to 0-100 between a *worst* and a *best*
 anchor (linear, or concave with `shape > 0` for diminishing returns), clamped. Anchors come from
@@ -132,13 +156,31 @@ anchors, the questionnaire asks for the ranges first.
 each scenario, giving `[lo, mid, hi]`. Additivity assumes preferential independence; the criteria
 are designed to be as separate as practical, and the rubrics forbid rating the same thing twice.
 
-**Risk attitude.** The point score is `mid - lambda (mid - lo)`. The coefficient comes from a
-certainty equivalent: for a 50/50 gamble between `L` and `H`, if you are indifferent to `CE` for
-sure, `lambda = ((L + H)/2 - CE) / ((H - L)/2)`. `lambda = 0` is risk neutral, `1` scores at the
-pessimistic end, negative values (risk seeking) lean toward the optimistic end. This is a
-deliberately simple, explainable rule rather than a fitted utility function.
+**Risk attitude.** Each criterion's point score is `mid - lambda (mid - lo)` (for negative
+`lambda`, `mid + |lambda| (hi - mid)`), and the total point score is the weighted sum of the
+criterion points. The default coefficient comes from a certainty equivalent: for a 50/50 gamble
+between `L` and `H`, if you are indifferent to `CE` for sure,
+`lambda = ((L + H)/2 - CE) / ((H - L)/2)`. `lambda = 0` is risk neutral, `1` scores at the
+pessimistic end, negative values (risk seeking) lean toward the optimistic end.
 
-## 7. Robustness (`robustness.py`)
+People accept different risks in different domains: one may welcome the uncertainty of frontier
+R&D yet refuse financial risk without adequate return. Each criterion therefore belongs to a risk
+domain, and `risk_attitude.by_domain` sets a coefficient per domain:
+
+| Domain | Default criteria | Uncertainty it governs |
+|---|---|---|
+| financial | financial | pay, bonus, raise and equity-realization ranges |
+| technical | career | uncertain learning payoff, direction and scope of the work |
+| employment | company, security | company stability, contract protection, layoffs |
+| general | everything else | |
+
+A criterion may name another domain with `risk_domain`. Financial risk acceptance remains a
+trade-off between upside and downside inside each band: a wide financial band is penalised in
+proportion to its downside, so risk "without adequate return" (a band whose upside does not lift
+the midpoint enough) loses points. This is a deliberately simple, explainable rule rather than a
+fitted utility function.
+
+## 8. Robustness (`robustness.py`)
 
 - **Weight break-even.** For criterion `k` with weight `w0`, rescaling the other weights
   proportionally makes the leader-minus-challenger gap linear in `w`:
@@ -155,6 +197,10 @@ deliberately simple, explainable rule rather than a fitted utility function.
   financial metric (converted to per year for present-value metrics). The profile's stated
   trade-off is compared with it; a ratio outside [0.5, 2] is flagged as inconsistent for you to
   resolve. Nothing is adjusted automatically.
+- **Horizon sensitivity.** The whole evaluation is repeated for each horizon in
+  `robustness.horizons` (local scales re-derived per horizon), giving each offer's rank and
+  score by horizon and whether the leader is stable. Offers with steep raises or back-loaded
+  vesting typically gain with longer horizons.
 - **Monte Carlo.** Seeded. Three modes: inputs sampled independently from triangular
   distributions on their ranges; weights perturbed from a Dirichlet distribution with mean equal
   to your weights and concentration `kappa` (default 40); both. Reported: the share of samples in
@@ -163,14 +209,14 @@ deliberately simple, explainable rule rather than a fitted utility function.
   Samples use values without the pessimism adjustment, so an offer with more upside may win more
   samples than the point-score leader; that split means the decision turns on risk attitude.
 
-## 8. Rules (`rules.py`, `data/rules/`)
+## 9. Rules (`rules.py`, `data/rules/`)
 
 Rule versions carry `effective_from`, `effective_to`, `status` and sources. The engine uses the
 version in force on 1 July of each projection year; if none is, it reuses the latest earlier
 version and says so. Policies with an expiry date (separate bonus and listed-equity taxation) are
 applied only while in force unless the profile assumes extension. See [rules.md](rules.md).
 
-## 9. Limitations
+## 10. Limitations
 
 - A job year is treated as a tax year. A mid-year start changes bracket progression in the first
   calendar year; cumulative monthly withholding (monthly take-home varies through the year) is
@@ -188,6 +234,9 @@ applied only while in force unless the profile assumes extension. See [rules.md]
   severance wage is the average of the final job year rather than of the last 12 calendar months.
 - City parameters are `partial` (see each version's note); national tax rules are sourced.
 - The additive model assumes preferential independence between criteria.
+- Foreign tax paid abroad (and its credit against China tax) is not modelled for `cn` offers.
+- A criterion such as an overseas-remote preference should express only the preference itself;
+  pay, hours and location are already scored elsewhere.
 
 ## References
 

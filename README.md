@@ -35,7 +35,12 @@ the repository holds only code, rule data, templates and synthetic examples.
 - **Hard constraints first**: non-compensatory screens (minimum take-home, maximum hours,
   acceptable cities, non-compete length, any fact you record) that pass, fail or are "uncertain"
   against the whole range.
-- **Robustness**: weight break-evens (the weight at which the leader changes), cash break-evens
+- **Personal risk and time models**: separate pessimism for financial, technical-exploration and
+  employment risk; a workload burden that weighs low-value overtime more than productive hours and
+  penalises sustained overload more than proportionally.
+- **Remote and contractor offers**: foreign-currency pay taxed as a China resident (service fees
+  counted at 80%), no employer contributions, and an optional explicit preference criterion.
+- **Robustness**: horizon sensitivity (rank by evaluation horizon), weight break-evens (the weight at which the leader changes), cash break-evens
   (extra pay per year a challenger needs to tie), a stress test (job ends at month N, statutory
   severance, job-search gap), seeded Monte Carlo rank stability under input ranges and weight
   perturbation, and a consistency check between your weights and a directly stated trade-off.

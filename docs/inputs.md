@@ -22,7 +22,8 @@ and `note`. Ratings are `Q` values within 1-5.
 | | `guaranteed_bonus`, `signing_bonus` (Q), `signing_bonus_clawback_months` | |
 | | `probation_months`, `probation_pay_ratio` | |
 | | `annual_raise` (Q, fraction), `cash_allowances_monthly` (Q, taxable) | |
-| `social_insurance` | `base` | `full` (contract wage), `minimum`, or an amount |
+| | `income_type` | `wages` or `service_fee` (China: counted at 80%, no separate bonus taxation) |
+| `social_insurance` | `base` | `full` (contract wage), `minimum`, `none` (no employer contributions; city optional), or an amount |
 | | `housing_fund_base` | `same` (follows `base`), `full`, `minimum`, or an amount |
 | | `housing_fund_rate`, `housing_fund_employer_rate` | fractions, clamped to the city range |
 | | `enterprise_annuity_employer_rate`, `enterprise_annuity_employee_rate` | |
@@ -33,8 +34,8 @@ and `note`. Ratings are `Q` values within 1-5.
 | | `vesting_schedule` (fractions per year), `cliff_months`, `listed` | |
 | | `realization_factor` (Q) | overrides the profile default |
 | | `tax_treatment` | `auto`, `listed_separate`, `private_deferral`, `flat` (+ `flat_tax_rate`) |
-| `workload` | `weekly_hours` (Q), `commute_minutes_one_way` (Q), `office_days_per_week`, `extra_hours_per_week` (Q), `paid_leave_days`, `annual_workdays` | |
-| `living_costs` | `rent_monthly`, `other_monthly`, `relocation_one_off`, `relocation_reimbursed` (Q) | |
+| `workload` | `weekly_hours` (Q), `low_value_hours_per_week` (Q, part of weekly hours), `commute_minutes_one_way` (Q), `office_days_per_week`, `extra_hours_per_week` (Q), `paid_leave_days`, `annual_workdays` | |
+| `living_costs` | `currency`, `rent_monthly`, `other_monthly`, `relocation_one_off`, `relocation_reimbursed` (Q) | currency defaults to the offer's |
 | `contract` | `term_years`, `noncompete_months`, `noncompete_compensation_ratio` | |
 | `ratings` | `<group>: {<sub>: Q}` | 1-5 against the rubrics in `data/criteria.yaml` |
 | `facts` | `<key>: number, text or boolean` | referenced by constraints as `fact.<key>` |
@@ -45,17 +46,18 @@ and `note`. Ratings are `Q` values within 1-5.
 |---|---|
 | `start_year`, `horizon_years`, `discount_rate` | projection frame |
 | `base_currency`, `fx` | base-currency units per unit of each other currency |
-| `risk_attitude` | `certainty_equivalent: {low, high, ce}` or `pessimism` in [-1, 1] |
+| `risk_attitude` | `certainty_equivalent: {low, high, ce}` or `pessimism` in [-1, 1]; `by_domain: {financial, technical, employment, general}` coefficients |
 | `valuation` | cash value of one unit of housing fund, medical/pension accounts, annuity, in-kind; equity realization (Q) for listed and private equity |
 | `tax` | `special_deductions_monthly`, `other_deductions_annual`, `assume_expiring_policies_extended` |
-| `criteria` | `<key>: {swing, ...}`; numeric criteria take `metric`, `higher_is_better`, `worst`, `best`, `shape`; rated criteria take `sub: {<sub>: points}` |
+| `criteria` | `<key>: {swing, label, risk_domain, ...}`; numeric criteria take `metric`, `default` (for offers lacking it), `higher_is_better`, `worst`, `best`, `shape`; rated criteria take `sub: {<sub>: points}` |
+| `workload_model` | `low_value_weight`, `overload_threshold`, `overload_multiplier` (see methodology section 4) |
 | `missing.rating_base` | base value of an unrated sub-criterion (range stays 1-5) |
 | `constraints` | list of `{metric, min, max, in, label, strict}` |
 | `stress` | `tenure_months`, `gap_months`, `severance` (`statutory` or `none`) |
-| `robustness` | `samples`, `seed`, `weight_concentration` |
+| `robustness` | `horizons` (extra horizons for the sensitivity table), `samples`, `seed`, `weight_concentration` |
 | `checks.hours_tradeoff_annual` | stated annual pay you would give up per weekly hour |
 
-`financial` (default metric `pv.net_value`) and `workload` (default `workload.weekly_time`) are
+`financial` (default metric `pv.net_value`) and `workload` (default `workload.burden`) are
 built-in numeric criteria. Any other numeric criterion needs `metric` and either
 `higher_is_better` or anchors.
 
@@ -65,7 +67,7 @@ built-in numeric criteria. Any other numeric criterion needs `metric` and either
 |---|---|
 | `year<t>.<item>`, `total.<item>`, `pv.<item>` | per-year, undiscounted and discounted sums of: `regular_wages`, `annual_bonus`, `signing_bonus`, `gross_cash`, `income_tax`, `employee_si`, `employee_hf`, `employee_annuity`, `employee_contributions`, `severance`, `disposable_cash`, `housing_fund`, `enterprise_annuity`, `pension_account`, `medical_account`, `restricted_nominal`, `restricted_valued`, `in_kind_nominal`, `in_kind_valued`, `equity_vest_value`, `equity_tax`, `equity_valued`, `living_costs`, `one_off_costs`, `cash_savings`, `net_value`, `employer_cost` |
 | `stress.net_value`, `stress.cash_savings`, `stress.disposable_cash`, `stress.severance`, `stress.equity_valued` | totals of the stress test |
-| `workload.weekly_time`, `workload.annual_hours`, `workload.effective_hourly` | time burden |
+| `workload.weekly_time`, `workload.burden`, `workload.effective_hours`, `workload.annual_hours`, `workload.effective_hourly` | time and burden |
 | `equity.paper_value`, `equity.share_of_net_value` | |
 | `rating.<group>.<sub>` | a rating |
 | `fact.<key>`, `contract.noncompete_months`, `contract.term_years` | recorded facts |
