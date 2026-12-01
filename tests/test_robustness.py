@@ -1,0 +1,99 @@
+"""Break-even answers are checked by re-running the evaluation at the reported point."""
+
+import pytest
+from conftest import make_offer, make_profile
+
+from offer_compass.evaluate import evaluate
+
+
+def offers():
+    a = make_offer(id="a", name="A", compensation={"monthly_base": 20000},
+                   workload={"weekly_hours": 42}, ratings={"career": {"learning": 4,
+                                                                      "team_quality": 4}})
+    b = make_offer(id="b", name="B", compensation={"monthly_base": 24000},
+                   workload={"weekly_hours": 55}, ratings={"career": {"learning": 3,
+                                                                      "team_quality": 3}})
+    return [a, b]
+
+
+ANCHORED = {"financial": {"swing": 100, "worst": 100000, "best": 400000},
+            "workload": {"swing": 60, "worst": 70, "best": 40},
+            "career": {"swing": 50, "sub": {"learning": 1, "team_quality": 1}}}
+
+
+def test_weight_breakeven_produces_a_tie(rules):
+    prof = make_profile(criteria=ANCHORED)
+    ev = evaluate(prof, offers(), rules)
+    leader = ev.results[0]
+    rows = {r["criterion"]: r for r in ev.robustness["weight_breakeven"]}
+    checked = 0
+    for key, row in rows.items():
+        if row["flip_weight"] is None:
+            continue
+        w_star, w0 = row["flip_weight"], ev.weights[key]
+        # rebuild swings so that `key` has weight w_star and the others keep their proportions
+        swings = {k: c.swing for k, c in prof.criteria.items()}
+        rest = sum(v for k, v in swings.items() if k != key)
+        new_swing = w_star * rest / (1 - w_star)
+        crit = {k: dict(ANCHORED[k]) for k in ANCHORED}
+        crit[key]["swing"] = new_swing
+        ev2 = evaluate(make_profile(criteria=crit), offers(), rules, robustness=False)
+        scores = {r.offer_id: r.point for r in ev2.results}
+        assert scores[leader.offer_id] == pytest.approx(scores[row["challenger"]], abs=1e-6)
+        # just past the break-even weight the challenger must lead
+        step = 0.01 if w_star > w0 else -0.01
+        crit[key]["swing"] = (w_star + step) * rest / (1 - (w_star + step))
+        ev3 = evaluate(make_profile(criteria=crit), offers(), rules, robustness=False)
+        assert ev3.results[0].offer_id == row["challenger"]
+        checked += 1
+    assert checked >= 1
+
+
+def test_cash_breakeven_produces_a_tie(rules):
+    prof = make_profile(criteria=ANCHORED)
+    ev = evaluate(prof, offers(), rules)
+    row = ev.robustness["cash_breakeven"][0]
+    x = row["extra_annual_cash"]
+    assert x and x > 0
+    from offer_compass.evaluate import Evaluator
+    from offer_compass.robustness import _point_with_cash
+    e = Evaluator(prof, offers(), rules)
+    e.anchors = ev.anchors
+    leader = ev.results[0].point
+    assert _point_with_cash(e, ev, row["offer"], x, False) == pytest.approx(leader, abs=1e-3)
+    assert _point_with_cash(e, ev, row["offer"], 0.9 * x, False) < leader
+
+
+def test_monte_carlo_is_seeded_and_complete(rules):
+    prof = make_profile(criteria=ANCHORED, robustness={"samples": 300, "seed": 7})
+    a = evaluate(prof, offers(), rules).robustness["monte_carlo"]
+    b = evaluate(prof, offers(), rules).robustness["monte_carlo"]
+    assert a == b
+    for shares in a["modes"].values():
+        assert sum(shares.values()) == pytest.approx(1.0)
+    c = evaluate(make_profile(criteria=ANCHORED, robustness={"samples": 300, "seed": 8}),
+                 offers(), rules).robustness["monte_carlo"]
+    assert c["seed"] == 8
+
+
+def test_implied_tradeoff_and_consistency(rules):
+    crit = {"financial": {"swing": 100, "worst": 0, "best": 100000,
+                          "metric": "year1.disposable_cash"},
+            "workload": {"swing": 50, "worst": 70, "best": 40}}
+    # weights 2/3 and 1/3 -> (1/3)/(2/3) x 100000 / 30 = 1666.67 per weekly hour per year
+    ev = evaluate(make_profile(criteria=crit, checks={"hours_tradeoff_annual": 1500}),
+                  offers(), rules)
+    t = ev.robustness["tradeoffs"]
+    assert t["per_weekly_hour_per_year"] == pytest.approx(100000 / 60)
+    assert t["consistent"] is True
+    ev = evaluate(make_profile(criteria=crit, checks={"hours_tradeoff_annual": 500}),
+                  offers(), rules)
+    assert ev.robustness["tradeoffs"]["consistent"] is False
+
+
+def test_pv_tradeoff_converts_to_per_year(rules):
+    crit = {"financial": {"swing": 100, "worst": 0, "best": 300000},
+            "workload": {"swing": 50, "worst": 70, "best": 40}}
+    prof = make_profile(criteria=crit, horizon_years=3, discount_rate=0.0)
+    t = evaluate(prof, offers(), rules).robustness["tradeoffs"]
+    assert t["per_weekly_hour_per_year"] == pytest.approx(0.5 * 300000 / 30 / 3)

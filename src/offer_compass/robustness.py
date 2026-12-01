@@ -1,0 +1,179 @@
+"""How fragile is the ranking?
+
+* weight break-even: for each criterion, the weight at which the leader would lose first place
+  (other weights rescaled proportionally). Exact for an additive model.
+* cash break-even: extra disposable cash per year a challenger would need to tie the leader.
+* implied trade-off: what the weights say one weekly hour is worth, compared with what the
+  person said directly - a consistency check on the elicited weights.
+* Monte Carlo (seeded, so reproducible): the share of samples in which each offer comes first
+  when inputs vary within their stated ranges (triangular), when weights are perturbed
+  (Dirichlet), and both. This is stability under the stated ranges, not a probability that an
+  offer is "really" best.
+"""
+
+from __future__ import annotations
+
+import random
+from typing import TYPE_CHECKING
+
+from .quantity import SCENARIOS, Picker
+
+if TYPE_CHECKING:
+    from .evaluate import Anchor, Evaluation, Evaluator, OfferResult
+    from .models import Profile
+
+
+def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
+    eligible = [r for r in evaluation.results if not r.excluded]
+    out: dict = {"eligible": [r.offer_id for r in eligible]}
+    if len(eligible) >= 2:
+        out["weight_breakeven"] = weight_breakeven(ev, eligible)
+        out["cash_breakeven"] = cash_breakeven(ev, evaluation, eligible)
+    out["tradeoffs"] = implied_tradeoffs(ev.profile, ev.weights, ev.anchors)
+    if len(eligible) >= 2 and ev.profile.robustness.samples > 0:
+        out["monte_carlo"] = monte_carlo(ev, evaluation, eligible)
+    return out
+
+
+def weight_breakeven(ev: Evaluator, eligible: list[OfferResult]) -> list[dict]:
+    top, rows = eligible[0], []
+    for key, w0 in ev.weights.items():
+        best = None
+        if w0 >= 1.0:
+            rows.append({"criterion": key, "weight": w0, "flip_weight": None, "challenger": None})
+            continue
+        for other in eligible[1:]:
+            # Score gap as a function of this weight w (others rescaled): S(w) = w*d + (1-w)*R,
+            # with S(w0) = current gap >= 0. The challenger strictly leads beyond w* only if
+            # S changes sign inside [0, 1]: d < 0 (raise w) or R < 0 (lower w).
+            d_k = top.criteria[key].point - other.criteria[key].point
+            gap = top.point - other.point
+            rest = (gap - w0 * d_k) / (1.0 - w0)
+            if not (d_k < -1e-9 or rest < -1e-9):
+                continue
+            w_star = rest / (rest - d_k)
+            if best is None or abs(w_star - w0) < abs(best[0] - w0):
+                best = (w_star, other.offer_id)
+        rows.append({
+            "criterion": key,
+            "weight": w0,
+            "flip_weight": None if best is None else best[0],
+            "challenger": None if best is None else best[1],
+        })
+    return rows
+
+
+def _point_with_cash(ev: Evaluator, evaluation: Evaluation, offer_id: str, extra: float,
+                     need_stress: bool) -> float:
+    offer = evaluation.offers[offer_id].offer
+    per = []
+    for s in SCENARIOS:
+        m, _, _ = ev.metrics(offer, Picker(s), extra_annual_cash=extra, with_stress=need_stress)
+        if not need_stress:
+            m.update({k: v[SCENARIOS.index(s)] for k, v in evaluation.offers[offer_id]
+                      .numbers.items() if k.startswith("stress.")})
+        per.append(ev.total(ev.criterion_values(m)))
+    lo, hi = min(per), max(per)
+    return ev.point(lo, min(max(per[1], lo), hi), hi)
+
+
+def cash_breakeven(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResult]) -> list[dict]:
+    top = eligible[0]
+    need_stress = any((c.metric or "").startswith("stress.") for c in ev.profile.criteria.values())
+    gross = max(1.0, evaluation.offers[top.offer_id].numbers["year1.gross_cash"][1])
+    rows = []
+    for other in eligible[1:]:
+        def gap(x: float, oid: str = other.offer_id) -> float:
+            return _point_with_cash(ev, evaluation, oid, x, need_stress) - top.point
+
+        if gap(0.0) >= 0:
+            rows.append({"offer": other.offer_id, "extra_annual_cash": 0.0})
+            continue
+        hi = max(10000.0, 0.25 * gross)
+        while gap(hi) < 0 and hi < 20 * gross:
+            hi *= 2
+        if gap(hi) < 0:
+            rows.append({"offer": other.offer_id, "extra_annual_cash": None})
+            continue
+        lo = 0.0
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            if gap(mid) >= 0:
+                hi = mid
+            else:
+                lo = mid
+        rows.append({"offer": other.offer_id, "extra_annual_cash": hi})
+    return rows
+
+
+def implied_tradeoffs(p: Profile, weights: dict[str, float], anchors: dict[str, Anchor]) -> dict:
+    fin, work = p.criteria.get("financial"), p.criteria.get("workload")
+    if fin is None or work is None or "financial" not in anchors or "workload" not in anchors:
+        return {}
+    af, aw = anchors["financial"], anchors["workload"]
+    w_f, w_w = weights["financial"], weights["workload"]
+    if w_f <= 0 or w_w <= 0 or af.best == af.worst or aw.best == aw.worst:
+        return {}
+    per_unit = (w_w / w_f) * abs(af.best - af.worst) / abs(aw.worst - aw.best)
+    metric = fin.metric or ""
+    per_year = None
+    if metric.startswith("pv."):
+        annuity = sum((1 + p.discount_rate) ** -(t - 0.5) for t in range(1, p.horizon_years + 1))
+        per_year = per_unit / annuity
+    elif metric.startswith("total."):
+        per_year = per_unit / p.horizon_years
+    elif metric.startswith("year"):
+        per_year = per_unit
+    out = {
+        "metric": metric,
+        "per_weekly_hour": per_unit,
+        "per_weekly_hour_per_year": per_year,
+        "workload_metric": work.metric,
+        "nonlinear": abs(af.shape) > 1e-9 or abs(aw.shape) > 1e-9,
+    }
+    stated = p.checks.hours_tradeoff_annual
+    if stated and per_year:
+        ratio = per_year / stated
+        out["stated_per_year"] = stated
+        out["ratio"] = ratio
+        out["consistent"] = 0.5 <= ratio <= 2.0
+    return out
+
+
+def _dirichlet(rng: random.Random, weights: dict[str, float], kappa: float) -> dict[str, float]:
+    draws = {k: (rng.gammavariate(kappa * w, 1.0) if w > 0 else 0.0) for k, w in weights.items()}
+    s = sum(draws.values())
+    return {k: v / s for k, v in draws.items()} if s > 0 else dict(weights)
+
+
+def monte_carlo(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResult]) -> dict:
+    cfg = ev.profile.robustness
+    ids = [r.offer_id for r in eligible]
+    need_stress = any((c.metric or "").startswith("stress.") for c in ev.profile.criteria.values())
+    base_vals = {}
+    for oid in ids:
+        m = {k: v[1] for k, v in evaluation.offers[oid].numbers.items()}
+        base_vals[oid] = ev.criterion_values(m)
+    out = {"samples": cfg.samples, "seed": cfg.seed, "modes": {}}
+    for mode_i, mode in enumerate(("inputs", "weights", "both")):
+        rng = random.Random(cfg.seed + mode_i)
+        wins = dict.fromkeys(ids, 0)
+        for _ in range(cfg.samples):
+            weights = ev.weights
+            if mode in ("weights", "both"):
+                weights = _dirichlet(rng, ev.weights, cfg.weight_concentration)
+            best_id, best_score = None, -1e18
+            for oid in ids:
+                if mode == "weights":
+                    vals = base_vals[oid]
+                else:
+                    m, _, _ = ev.metrics(evaluation.offers[oid].offer, Picker(rng=rng),
+                                         with_stress=need_stress)
+                    vals = ev.criterion_values(m)
+                score = ev.total(vals, weights)
+                if score > best_score:
+                    best_id, best_score = oid, score
+            assert best_id is not None
+            wins[best_id] += 1
+        out["modes"][mode] = {oid: wins[oid] / cfg.samples for oid in ids}
+    return out
