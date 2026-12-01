@@ -103,9 +103,11 @@ lifestyle:
     location_fit:
       label: {en: "Location fit", zh: "城市与地点契合"}
       rubric: {1: "City you do not want to live in", 3: "Acceptable", 5: "Where you want to be"}
+      signals: ["Rate the place itself (family, climate, community, personal ties); rent and living costs are already counted in money."]
     flexibility:
       label: {en: "Flexibility / remote", zh: "灵活性与远程"}
       rubric: {1: "Fixed hours, no remote", 3: "Some flexibility", 5: "Flexible hours and substantial remote work"}
+      signals: ["Rate control over when and where you work only. Hours and commute time are already in workload, living costs in money; if the profile has a separate remote criterion (e.g. overseas fully remote), rate this item on schedule flexibility and occasional home working, not on the remote arrangement again."]
     personal_constraints:
       label: {en: "Fit with personal constraints", zh: "与个人/家庭约束契合"}
       rubric: {1: "Conflicts with family or health needs", 3: "Manageable", 5: "Fits well"}
