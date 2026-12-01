@@ -1,0 +1,55 @@
+# SYNTHETIC example profile. Not a real person's preferences.
+schema_version: 1
+name: example-engineer
+synthetic: true
+base_currency: CNY
+fx: {USD: 7.1}
+
+start_year: 2027
+horizon_years: 3
+discount_rate: 0.03
+
+risk_attitude:
+  certainty_equivalent: {low: 200000, high: 400000, ce: 270000}   # pessimism 0.30
+
+valuation:
+  housing_fund: 0.9
+  medical_account: 0.5
+  pension_account: 0.3
+  enterprise_annuity: 0.6
+  in_kind: 0.8
+  equity_realization_listed: {low: 0.6, base: 0.9, high: 1.2, source: assumption}
+  equity_realization_private: {low: 0.0, base: 0.2, high: 0.6, source: assumption}
+
+tax:
+  special_deductions_monthly: 1500
+  other_deductions_annual: 12000
+
+criteria:
+  financial: {swing: 100}
+  workload: {swing: 60, worst: 70, best: 40}
+  career:
+    swing: 70
+    sub: {technical_relevance: 3, learning: 3, scope_autonomy: 2, team_quality: 2, employability: 2}
+  company:
+    swing: 35
+    sub: {financial_health: 3, core_business: 2, growth_prospects: 2, competitive_position: 1, stability: 2}
+  organization:
+    swing: 30
+    sub: {management: 3, culture: 2, execution: 1, performance_fairness: 2, resources: 1}
+  security:
+    swing: 25
+    sub: {contract_protection: 1, compensation_reliability: 2, exit_freedom: 1, probation_risk: 1}
+  lifestyle:
+    swing: 40
+    sub: {location_fit: 2, flexibility: 2, personal_constraints: 1}
+
+constraints:
+  - {metric: year1.disposable_cash, min: 250000, label: "First-year take-home >= 250k"}
+  - {metric: workload.weekly_time, max: 72, label: "Weekly time <= 72 h"}
+  - {metric: contract.noncompete_months, max: 12, label: "Non-compete <= 12 months"}
+  - {metric: offer.city, in: [shanghai, hangzhou, shenzhen], label: "Acceptable city"}
+
+stress: {tenure_months: 12, gap_months: 3, severance: statutory}
+robustness: {samples: 1000, seed: 20261201, weight_concentration: 40}
+checks: {hours_tradeoff_annual: 6000}

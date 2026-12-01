@@ -1,0 +1,54 @@
+# SYNTHETIC example offer: venture-funded startup, options, contributions on the minimum base.
+schema_version: 1
+id: startup-hangzhou
+name: "Example Robotics Startup - Lead Engineer"
+synthetic: true
+currency: CNY
+jurisdiction: cn
+city: hangzhou
+
+compensation:
+  monthly_base: {value: 42000, source: verified}
+  months_per_year: 12
+  performance_bonus_months: {base: 1, low: 0, high: 2, source: stated}
+  signing_bonus: {value: 30000, source: stated}
+  signing_bonus_clawback_months: 12
+  probation_months: 6
+  probation_pay_ratio: 0.8
+  annual_raise: {base: 0.08, low: 0.0, high: 0.15, source: estimate}
+
+social_insurance:
+  base: minimum                     # the employer declares the city minimum base
+  housing_fund_rate: 0.05
+
+equity:
+  kind: option
+  units: 60000
+  strike_price: 1.0
+  price_per_unit: {base: 6, low: 1, high: 15, source: estimate, note: "last round, preferred-share price"}
+  vesting_schedule: [0.25, 0.25, 0.25, 0.25]
+  cliff_months: 12
+  listed: false
+
+workload:
+  weekly_hours: {base: 55, low: 50, high: 65, source: estimate}
+  commute_minutes_one_way: 20
+  office_days_per_week: 5
+  extra_hours_per_week: {base: 2, low: 0, high: 5, source: estimate, note: "customer site visits"}
+  paid_leave_days: 7
+
+living_costs:
+  rent_monthly: 4500
+  other_monthly: 3500
+  relocation_one_off: 20000
+
+contract:
+  term_years: 3
+  noncompete_months: 0
+
+ratings:
+  career: {technical_relevance: 5, learning: 5, scope_autonomy: 5, team_quality: [3, 4], employability: [3, 4]}
+  company: {financial_health: {low: 2, base: 2, high: 3, source: estimate, note: "about 18 months runway"}, core_business: 2, growth_prospects: [3, 5], competitive_position: 3}
+  organization: {management: 4, culture: 4, execution: 4}
+  security: {contract_protection: 3, compensation_reliability: [2, 3], exit_freedom: 5, probation_risk: 3}
+  lifestyle: {location_fit: 3, flexibility: 3, personal_constraints: 3}

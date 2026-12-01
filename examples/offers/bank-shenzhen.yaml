@@ -1,0 +1,49 @@
+# SYNTHETIC example offer: foreign bank technology centre, stable pay, enterprise annuity.
+schema_version: 1
+id: bank-shenzhen
+name: "Example Foreign Bank Tech Centre - Engineer"
+synthetic: true
+currency: CNY
+jurisdiction: cn
+city: shenzhen
+
+compensation:
+  monthly_base: {value: 33000, source: verified}
+  months_per_year: 13
+  performance_bonus_months: {base: 2, low: 1, high: 3, source: stated}
+  probation_months: 3
+  probation_pay_ratio: 1.0
+  annual_raise: {base: 0.03, low: 0.0, high: 0.05, source: estimate}
+
+social_insurance:
+  base: full
+  housing_fund_rate: 0.12
+  enterprise_annuity_employer_rate: 0.05
+  enterprise_annuity_employee_rate: 0.01
+
+benefits:
+  in_kind_monthly: {value: 800, source: verified, note: "meal card"}
+  in_kind_annual: {value: 8000, source: verified, note: "family health insurance"}
+
+workload:
+  weekly_hours: {base: 45, low: 42, high: 50, source: stated}
+  commute_minutes_one_way: 35
+  office_days_per_week: 3
+  paid_leave_days: 15
+
+living_costs:
+  rent_monthly: 6500
+  other_monthly: 3500
+  relocation_one_off: 15000
+  relocation_reimbursed: 15000
+
+contract:
+  term_years: 3
+  noncompete_months: 0
+
+ratings:
+  career: {technical_relevance: 3, learning: [2, 3], scope_autonomy: 3, team_quality: 3, employability: 3}
+  company: {financial_health: 5, core_business: 4, growth_prospects: 2, competitive_position: 4, stability: 4}
+  organization: {management: 3, culture: 4, execution: 2, performance_fairness: 4, resources: 3}
+  security: {contract_protection: 5, compensation_reliability: 5, exit_freedom: 5, probation_risk: 4}
+  lifestyle: {location_fit: 3, flexibility: 4, personal_constraints: 4}

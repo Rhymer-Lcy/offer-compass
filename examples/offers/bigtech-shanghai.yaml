@@ -1,0 +1,59 @@
+# SYNTHETIC example offer: large listed internet company, RSUs in USD.
+schema_version: 1
+id: bigtech-shanghai
+name: "Example Listed Internet Co. - Senior Engineer"
+synthetic: true
+currency: CNY
+jurisdiction: cn
+city: shanghai
+
+compensation:
+  monthly_base: {value: 40000, source: verified}
+  months_per_year: 15
+  performance_bonus_months: {base: 1, low: 0, high: 3, source: stated, note: "HR: depends on rating"}
+  signing_bonus: {value: 50000, source: verified}
+  signing_bonus_clawback_months: 12
+  probation_months: 6
+  probation_pay_ratio: 1.0
+  annual_raise: {base: 0.04, low: 0.0, high: 0.08, source: estimate}
+
+social_insurance:
+  base: full
+  housing_fund_rate: 0.07
+
+benefits:
+  in_kind_monthly: {value: 600, source: stated, note: "subsidised canteen"}
+  in_kind_annual: {value: 3000, source: stated, note: "supplementary health insurance"}
+
+equity:
+  kind: rsu
+  units: 800
+  price_per_unit: {base: 50, low: 30, high: 70, source: estimate}
+  currency: USD
+  vesting_schedule: [0.25, 0.25, 0.25, 0.25]
+  cliff_months: 12
+  listed: true
+
+workload:
+  weekly_hours: {base: 60, low: 55, high: 66, source: estimate, note: "team reviews"}
+  commute_minutes_one_way: 45
+  office_days_per_week: 5
+  paid_leave_days: 10
+
+living_costs:
+  rent_monthly: 7500
+  other_monthly: 4000
+  relocation_one_off: 15000
+  relocation_reimbursed: 10000
+
+contract:
+  term_years: 3
+  noncompete_months: 12
+  noncompete_compensation_ratio: 0.3
+
+ratings:
+  career: {technical_relevance: 4, learning: [3, 4], scope_autonomy: 2, team_quality: 4, employability: 5}
+  company: {financial_health: {value: 5, source: verified, note: "annual report"}, core_business: 4, growth_prospects: 3, competitive_position: 4, stability: [2, 3]}
+  organization: {management: [2, 4], culture: 2, execution: 3, performance_fairness: 2, resources: 4}
+  security: {contract_protection: 4, compensation_reliability: 4, exit_freedom: 2, probation_risk: 3}
+  lifestyle: {location_fit: 4, flexibility: 2, personal_constraints: 3}
