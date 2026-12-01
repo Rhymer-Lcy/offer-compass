@@ -92,10 +92,16 @@ Ground rules:
     (`sprint_overload_multiplier: 1`), so a crunch is not penalised twice.
 12. What share of the paper value of **private-company** options/shares do you expect to turn into
     cash? Give pessimistic / neutral / optimistic (e.g. 0 / 20% / 60%). And listed-company RSUs?
-    -> `valuation.equity_realization_private` / `equity_realization_listed`
+    -> `valuation.equity_realization_private` / `equity_realization_listed` (scenario
+    parameters, not forecasts or caps; adjust per company with the offer's `equity.realization_factor`)
 13. Do you plan to buy a home or pay rent from the housing fund in the next 3-5 years? What is one
     unit of housing fund worth to you in cash (0-1)? Pension and medical personal accounts?
-    -> `valuation.housing_fund` / `pension_account` / `medical_account`
+    -> `valuation.housing_fund` / `pension_account` / `medical_account`. The housing fund value
+    may be a range (e.g. 0.9, or 1.0 once full mortgage-repayment use is confirmed); because its
+    usability depends on the contributing city, the property location, the loan type and the
+    extraction rules and limits, an offer can set its own `social_insurance.housing_fund_value`.
+    Keep rent or the full mortgage payment in living costs: the fund is counted once, through its
+    value, so do not also subtract what it pays from living costs.
 14. What is one unit of in-kind benefit (free meals, supplementary insurance) worth in cash (0-1)?
     -> `valuation.in_kind`
 15. How much money in one year is as good as 10,000 now? (10,300 -> discount rate 3%) -> `discount_rate`

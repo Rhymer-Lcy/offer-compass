@@ -17,12 +17,13 @@ risk_attitude:                      # [Q10] 50/50 gamble between low and high vs
   by_domain: {}                     # [Q10b] e.g. {financial: 0.3, technical: 0.0, employment: 0.4}
 
 valuation:                          # cash value of one unit of each benefit [Q12-Q14]
-  housing_fund: 0.9
+  housing_fund: 0.9                 # or a range, e.g. {low: 0.9, base: 0.9, high: 1.0}
   medical_account: 0.5
   pension_account: 0.3
   enterprise_annuity: 0.5
   in_kind: 0.8
   equity_realization_listed: {low: 0.6, base: 0.9, high: 1.2, source: assumption}
+  # scenario parameters, not forecasts; override per offer with equity.realization_factor
   equity_realization_private: {low: 0.0, base: 0.2, high: 0.6, source: assumption}
 
 tax:                                # [Q16-Q17]

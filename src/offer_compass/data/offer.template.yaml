@@ -34,6 +34,9 @@ social_insurance:
   # housing_fund_employer_rate: 0.07
   enterprise_annuity_employer_rate: 0.0
   enterprise_annuity_employee_rate: 0.0
+  # housing_fund_value: 0.9         # overrides the profile when this job's fund is more or less
+                                    # usable (contributing city, property location, loan type,
+                                    # extraction eligibility and limits)
 
 benefits:
   in_kind_monthly: 0                # free meals, shuttle, gym (untaxed value)
@@ -62,6 +65,8 @@ workload:
   paid_leave_days: 10
 
 living_costs:
+  # Keep housing costs (rent or the full mortgage payment) here even when the housing fund pays
+  # part of them: the fund's value is counted once, through its valuation factor.
   # currency: CNY                   # if different from the offer currency (e.g. a USD remote job)
   rent_monthly: 5000
   other_monthly: 3000

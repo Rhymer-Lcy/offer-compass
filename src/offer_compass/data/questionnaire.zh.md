@@ -66,8 +66,10 @@
     - 每周总时间超过多少小时后，你觉得每多 1 小时的痛苦明显加重？超过部分按几倍计？（例如 55 小时、2 倍）→ `workload_model.overload_threshold` / `overload_multiplier`
     - 与海外团队的时区重叠导致的夜间工作（当地 22:00～07:00），1 小时相当于白天几小时？→ `workload_model.night_hour_weight`（offer 中填 `night_hours_per_week`）
     - 阶段性项目冲刺与常态化超负荷分开：offer 中 `weekly_hours` 填常态周工时，冲刺周数和冲刺周工时单独填写；冲刺周默认按线性计（`sprint_overload_multiplier: 1`），不再叠加常态超负荷惩罚。
-12. 对**非上市公司**的期权/股票，你认为最终能变成现金的比例是多少？请给悲观/中性/乐观三个数（例如 0 / 20% / 60%）。上市公司 RSU 呢？→ `valuation.equity_realization_private` / `equity_realization_listed`
+12. 对**非上市公司**的期权/股票，你认为最终能变成现金的比例是多少？请给悲观/中性/乐观三个数（例如 0 / 20% / 60%）。上市公司 RSU 呢？→ `valuation.equity_realization_private` / `equity_realization_listed`（这些是情景参数，不是客观预测或收益上限；具体公司可在 offer 的 `equity.realization_factor` 中单独调整）
 13. 未来 3～5 年你是否打算买房，或用公积金支付房租？公积金 1 元对你值多少现金（0～1）？个人养老账户和医保个人账户呢？→ `valuation.housing_fund` / `pension_account` / `medical_account`
+    - 公积金价值可以写成区间（例如暂按 0.9，确认可全额用于偿还房贷时为 1.0）。能否使用取决于缴存城市、房产所在地、贷款类型（公积金贷款或商业贷款）、提取资格及额度，因此不同 offer 可用 `social_insurance.housing_fund_value` 单独设定。
+    - 避免重复计算：房租或房贷月供照常计入生活成本；公积金只通过价值系数计入一次，不要再从生活成本中扣除由公积金支付的部分。
 14. 免费三餐、补充商业保险等实物福利，1 元面值对你值多少现金（0～1）？→ `valuation.in_kind`
 15. 现在的 1 万元和一年后的多少钱对你一样？（例如 1.03 万 → 折现率 3%）→ `discount_rate`
 
