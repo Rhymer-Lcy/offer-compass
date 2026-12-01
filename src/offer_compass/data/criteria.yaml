@@ -1,0 +1,97 @@
+# Built-in criteria catalog: labels and anchored rating rubrics (1 = poor, 3 = typical, 5 = excellent).
+# A profile may use any subset, rename nothing, and add its own sub-criteria (they are rated the
+# same way; give them a description in your own notes).
+#
+# Double-counting rules applied by this catalog:
+# - Money appears only in the numeric `financial` criterion. Do not rate pay, bonus or equity here.
+# - `company` rates stability and quality as they affect you; equity upside is already in financial.
+# - `workload` is the numeric hours criterion; `organization.culture` rates how work is done, not how long.
+financial:
+  label: {en: "Risk-adjusted economic value", zh: "风险调整后的经济价值"}
+  numeric: true
+  describe: {en: "PV over the horizon of disposable cash + valued restricted assets + valued in-kind + realized equity - living costs.", zh: "评估期内可支配现金、受限资产、实物福利与股权兑现价值（按个人折算系数）扣除生活成本后的现值。"}
+workload:
+  label: {en: "Time burden", zh: "时间负担"}
+  numeric: true
+  describe: {en: "Weekly hours incl. overtime, commute and on-call/travel equivalent.", zh: "每周实际工时（含加班）、通勤与值班/出差折算时间。"}
+career:
+  label: {en: "Career development", zh: "职业发展"}
+  sub:
+    technical_relevance:
+      label: {en: "Technical relevance", zh: "技术方向匹配度"}
+      rubric: {1: "Off your target path; skills decay", 3: "Adjacent; partly transferable", 5: "Core of the path you want; skills in demand"}
+    learning:
+      label: {en: "Learning", zh: "学习与成长"}
+      rubric: {1: "Repetitive work, no mentors", 3: "Some new problems and some mentoring", 5: "Steady stream of hard problems and strong mentors"}
+    scope_autonomy:
+      label: {en: "Scope and autonomy", zh: "职责范围与自主权"}
+      rubric: {1: "Narrow tickets, decisions made elsewhere", 3: "Owns a component, some say in design", 5: "Owns outcomes, real decision authority and resources"}
+    team_quality:
+      label: {en: "Team quality", zh: "团队水平"}
+      rubric: {1: "Weaker than you on most axes", 3: "Comparable peers", 5: "Several people clearly stronger to learn from"}
+    employability:
+      label: {en: "Future employability", zh: "未来可雇佣性"}
+      rubric: {1: "Harms or hides your record", 3: "Neutral line on the CV", 5: "Opens doors: recognised brand, visible results, network"}
+company:
+  label: {en: "Company health", zh: "公司基本面"}
+  sub:
+    financial_health:
+      label: {en: "Financial health / runway", zh: "财务健康与现金跑道"}
+      rubric: {1: "Runway under 12 months or loss-making with no funding", 3: "Profitable or 18-24 months runway", 5: "Strongly profitable or very long runway"}
+    core_business:
+      label: {en: "Existing business quality", zh: "存量业务质量"}
+      rubric: {1: "Shrinking or commoditised core", 3: "Stable core with ordinary margins", 5: "Durable, growing core with pricing power"}
+    growth_prospects:
+      label: {en: "Incremental growth prospects", zh: "增量业务前景"}
+      rubric: {1: "No credible new growth", 3: "Plausible new lines, unproven", 5: "New lines with traction and funding"}
+    competitive_position:
+      label: {en: "Competitive position", zh: "竞争壁垒"}
+      rubric: {1: "No moat; price taker", 3: "Some differentiation", 5: "Clear, defensible advantage"}
+    stability:
+      label: {en: "Organisational stability", zh: "组织稳定性"}
+      rubric: {1: "Recent large layoffs or leadership churn", 3: "Normal turnover", 5: "Stable leadership and teams"}
+organization:
+  label: {en: "Organisation and management", zh: "组织与管理"}
+  sub:
+    management:
+      label: {en: "Direct manager / leadership", zh: "直属领导与管理层"}
+      rubric: {1: "Poor references or signals", 3: "Competent, neutral", 5: "Strong references; invests in people"}
+    culture:
+      label: {en: "Culture and ways of working", zh: "文化与工作方式"}
+      rubric: {1: "Blame, politics, opaque", 3: "Mixed", 5: "Candid, collaborative, transparent"}
+    execution:
+      label: {en: "Execution efficiency", zh: "执行效率"}
+      rubric: {1: "Slow, much rework and process overhead", 3: "Average", 5: "Fast decisions, little waste"}
+    performance_fairness:
+      label: {en: "Performance evaluation fairness", zh: "绩效评价公平性"}
+      rubric: {1: "Forced curve used to cut costs; opaque", 3: "Standard process", 5: "Transparent criteria, calibrated, appealable"}
+    resources:
+      label: {en: "Resource adequacy", zh: "资源充足度"}
+      rubric: {1: "Chronically under-resourced", 3: "Adequate", 5: "Well resourced for the goals"}
+security:
+  label: {en: "Employment security and terms", zh: "雇佣保障与合同条款"}
+  sub:
+    contract_protection:
+      label: {en: "Contract protection", zh: "合同保障"}
+      rubric: {1: "Outsourced/dispatch or unclear employer; vague terms", 3: "Standard contract", 5: "Clear written terms incl. bonus and equity rules"}
+    compensation_reliability:
+      label: {en: "Compensation reliability", zh: "薪酬兑现可靠性"}
+      rubric: {1: "History of delayed pay or bonus cuts", 3: "No signal either way", 5: "Bonus/salary terms in writing and reliably paid"}
+    exit_freedom:
+      label: {en: "Freedom to leave", zh: "离职自由度"}
+      rubric: {1: "Long non-compete, clawbacks, service bonds", 3: "Some restrictions with compensation", 5: "No meaningful restrictions"}
+    probation_risk:
+      label: {en: "Probation risk", zh: "试用期风险"}
+      rubric: {1: "Long probation, reports of mass probation failures", 3: "Normal", 5: "Short or waived probation"}
+lifestyle:
+  label: {en: "Location and lifestyle", zh: "地点与生活"}
+  sub:
+    location_fit:
+      label: {en: "Location fit", zh: "城市与地点契合"}
+      rubric: {1: "City you do not want to live in", 3: "Acceptable", 5: "Where you want to be"}
+    flexibility:
+      label: {en: "Flexibility / remote", zh: "灵活性与远程"}
+      rubric: {1: "Fixed hours, no remote", 3: "Some flexibility", 5: "Flexible hours and substantial remote work"}
+    personal_constraints:
+      label: {en: "Fit with personal constraints", zh: "与个人/家庭约束契合"}
+      rubric: {1: "Conflicts with family or health needs", 3: "Manageable", 5: "Fits well"}

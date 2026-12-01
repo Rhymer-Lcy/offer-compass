@@ -1,0 +1,378 @@
+"""Turn offers + a profile into scores, constraint verdicts and a ranking.
+
+Method (see docs/methodology.md):
+
+1. Each offer is projected under three coherent scenarios: pessimistic (every range at its bad
+   end), base, optimistic. Every metric therefore has a band (pessimistic, base, optimistic).
+2. Hard constraints screen offers first (non-compensatory). A constraint passes when even the
+   pessimistic end satisfies it, fails when even the optimistic end violates it, and is
+   "uncertain" otherwise.
+3. Each criterion is mapped to a 0-100 value: numeric criteria by a value function between a
+   worst and a best anchor; rating criteria by (rating - 1) / 4 x 100, averaged with
+   sub-weights. Missing ratings are an explicit [1, 5] range, not a silent default.
+4. Weights come from swing points. The total is additive, so contributions are exact.
+5. The point score moves from the base case toward the pessimistic end by the profile's
+   pessimism coefficient (derived from a certainty-equivalent question).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from .finance import Projection, fx_rate, project, render_notes
+from .models import Constraint, Criterion, Offer, Profile, unknown_rating
+from .quantity import SCENARIOS, Picker, Q, Source
+from .rules import RuleBook, load_rules
+
+Triple = tuple[float, float, float]
+
+
+@dataclass
+class OfferData:
+    offer: Offer
+    numbers: dict[str, Triple]
+    texts: dict[str, str]
+    rating_sources: dict[str, Source]
+    projections: dict[str, Projection]
+    stress: dict[str, Projection]
+    notes: list[str]
+    rules_used: list[str]
+
+
+@dataclass
+class CriterionResult:
+    key: str
+    weight: float
+    lo: float
+    mid: float
+    hi: float
+    point: float
+    leaves: dict[str, Triple] = field(default_factory=dict)  # rating sub-criteria values
+
+
+@dataclass
+class ConstraintResult:
+    label: str
+    status: str  # pass / fail / uncertain / unknown
+    detail: str
+    excludes: bool
+
+
+@dataclass
+class OfferResult:
+    offer_id: str
+    name: str
+    criteria: dict[str, CriterionResult]
+    lo: float
+    mid: float
+    hi: float
+    point: float
+    constraints: list[ConstraintResult]
+    excluded: bool
+    rank: int | None = None
+
+
+@dataclass
+class Anchor:
+    worst: float
+    best: float
+    local: bool
+    shape: float
+
+
+@dataclass
+class Evaluation:
+    profile: Profile
+    offers: dict[str, OfferData]
+    results: list[OfferResult]
+    anchors: dict[str, Anchor]
+    weights: dict[str, float]
+    pessimism: float
+    notes: list[str]
+    robustness: dict = field(default_factory=dict)
+
+
+# ------------------------------------------------------------------------- metrics
+
+
+class Evaluator:
+    def __init__(self, profile: Profile, offers: list[Offer], rules: RuleBook | None = None):
+        ids = [o.id for o in offers]
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"duplicate offer ids: {sorted(i for i in ids if ids.count(i) > 1)}")
+        if not offers:
+            raise ValueError("no offers to evaluate")
+        self.profile = profile
+        self.offers = offers
+        self.rules = rules if rules is not None else load_rules("cn")
+        self.weights = profile.weights()
+        self.pessimism = profile.risk_attitude.coefficient()
+        self.anchors: dict[str, Anchor] = {}
+
+    # one scenario -> flat metric dict
+    def metrics(self, offer: Offer, pick: Picker, extra_annual_cash: float = 0.0,
+                with_stress: bool = True) -> tuple[dict[str, float], Projection, Projection | None]:
+        p = self.profile
+        rules = self.rules if offer.jurisdiction == "cn" else None
+        proj = project(offer, p, rules, pick, extra_annual_cash=extra_annual_cash)
+        m = proj.metrics()
+        stress = None
+        if with_stress:
+            stress = project(offer, p, rules, pick, months_limit=p.stress.tenure_months,
+                             extra_annual_cash=extra_annual_cash)
+            for name in ("net_value", "cash_savings", "disposable_cash", "severance",
+                         "equity_valued"):
+                m[f"stress.{name}"] = stress.total(name)
+        w = offer.workload
+        weekly = (pick(w.weekly_hours, benefit=False)
+                  + 2.0 * pick(w.commute_minutes_one_way, benefit=False) * w.office_days_per_week
+                  / 60.0
+                  + pick(w.extra_hours_per_week, benefit=False))
+        workdays = w.annual_workdays or (
+            self.rules.labour.annual_workdays
+            if offer.jurisdiction == "cn" and self.rules.labour else 250.0)
+        annual_hours = weekly * max(workdays - w.paid_leave_days, 1.0) / 5.0
+        m["workload.weekly_time"] = weekly
+        m["workload.annual_hours"] = annual_hours
+        m["workload.effective_hourly"] = m["year1.disposable_cash"] / annual_hours
+        if offer.equity is not None:
+            eq = offer.equity
+            price = pick(eq.price_per_unit) * fx_rate(p, eq.currency or offer.currency,
+                                                      p.base_currency)
+            m["equity.paper_value"] = eq.units * max(price - eq.strike_price * fx_rate(
+                p, eq.currency or offer.currency, p.base_currency), 0.0)
+        else:
+            m["equity.paper_value"] = 0.0
+        nv = m["pv.net_value"]
+        m["equity.share_of_net_value"] = m["pv.equity_valued"] / nv if nv > 0 else 0.0
+        for group, crit in p.criteria.items():
+            if crit.metric is None:
+                for sub in crit.sub:
+                    m[f"rating.{group}.{sub}"] = pick(self.rating(offer, group, sub))
+        for group, subs in offer.ratings.items():
+            for sub, q in subs.items():
+                m.setdefault(f"rating.{group}.{sub}", pick(q or self._unknown()))
+        for k, val in offer.facts.items():
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                m[f"fact.{k}"] = float(val)
+            elif isinstance(val, bool):
+                m[f"fact.{k}"] = 1.0 if val else 0.0
+        m["contract.noncompete_months"] = offer.contract.noncompete_months
+        if offer.contract.term_years is not None:
+            m["contract.term_years"] = offer.contract.term_years
+        return m, proj, stress
+
+    def _unknown(self) -> Q:
+        return unknown_rating(self.profile.missing.rating_base)
+
+    def rating(self, offer: Offer, group: str, sub: str) -> Q:
+        q = offer.ratings.get(group, {}).get(sub)
+        return q if q is not None else self._unknown()
+
+    def gather(self, offer: Offer) -> OfferData:
+        per: dict[str, dict[str, float]] = {}
+        projs: dict[str, Projection] = {}
+        stresses: dict[str, Projection] = {}
+        for s in SCENARIOS:
+            m, proj, stress = self.metrics(offer, Picker(s))
+            per[s] = m
+            projs[s] = proj
+            assert stress is not None
+            stresses[s] = stress
+        keys = set(per["base"])
+        numbers = {k: (per["pessimistic"][k], per["base"][k], per["optimistic"][k]) for k in keys}
+        texts = {"offer.city": offer.city or "", "offer.jurisdiction": offer.jurisdiction,
+                 "offer.currency": offer.currency}
+        for k, val in offer.facts.items():
+            if isinstance(val, str):
+                texts[f"fact.{k}"] = val
+        sources: dict[str, Source] = {}
+        for group, crit in self.profile.criteria.items():
+            for sub in crit.sub:
+                sources[f"{group}.{sub}"] = self.rating(offer, group, sub).source
+        b, s = projs["base"], stresses["base"]
+        yearly = {k: list(v) for k, v in b.yearly_notes.items()}
+        for k, v in s.yearly_notes.items():
+            yearly.setdefault(k, []).extend(v)
+        plain = b.plain_notes + [n for n in s.plain_notes if n not in b.plain_notes]
+        notes = render_notes(plain, yearly) + contract_checks(offer, self.rules)
+        return OfferData(offer, numbers, texts, sources, projs, stresses, notes,
+                         projs["base"].rules_used)
+
+    # ------------------------------------------------------------------- scoring
+
+    def set_anchors(self, data: dict[str, OfferData]) -> list[str]:
+        notes = []
+        for key, c in self.profile.criteria.items():
+            if c.metric is None:
+                continue
+            if any(c.metric not in d.numbers for d in data.values()):
+                raise KeyError(f"criterion '{key}': unknown metric '{c.metric}'")
+            if c.worst is not None and c.best is not None:
+                self.anchors[key] = Anchor(c.worst, c.best, False, c.shape)
+                continue
+            lows = [min(d.numbers[c.metric]) for d in data.values()]
+            highs = [max(d.numbers[c.metric]) for d in data.values()]
+            lo, hi = min(lows), max(highs)
+            if lo == hi:
+                self.anchors[key] = Anchor(lo, hi, True, c.shape)
+                notes.append(f"criterion '{key}': every offer has the same {c.metric} "
+                             f"({_fmt(lo)}), so it scores a neutral 50 and cannot change the "
+                             "ranking")
+                continue
+            if c.higher_is_better:
+                self.anchors[key] = Anchor(lo, hi, True, c.shape)
+            else:
+                self.anchors[key] = Anchor(hi, lo, True, c.shape)
+            notes.append(
+                f"criterion '{key}' uses a local scale ({_fmt(lo)} to {_fmt(hi)} across these "
+                "offers); its weight then means 'importance of this range'. Set worst/best "
+                "anchors in the profile to make scores comparable across runs."
+            )
+        return notes
+
+    def value(self, key: str, c: Criterion, m: dict[str, float]) -> float:
+        if c.metric is not None:
+            a = self.anchors[key]
+            return value_function(m[c.metric], a.worst, a.best, a.shape)
+        total = sum(c.sub.values())
+        return sum(w / total * (m[f"rating.{key}.{sub}"] - 1.0) / 4.0 * 100.0
+                   for sub, w in c.sub.items())
+
+    def criterion_values(self, m: dict[str, float]) -> dict[str, float]:
+        return {k: self.value(k, c, m) for k, c in self.profile.criteria.items()}
+
+    def total(self, values: dict[str, float], weights: dict[str, float] | None = None) -> float:
+        w = weights or self.weights
+        return sum(w[k] * v for k, v in values.items())
+
+    def point(self, lo: float, mid: float, hi: float) -> float:
+        lam = self.pessimism
+        return mid - lam * (mid - lo) if lam >= 0 else mid + (-lam) * (hi - mid)
+
+
+def value_function(x: float, worst: float, best: float, shape: float = 0.0) -> float:
+    """0 at `worst`, 100 at `best`, clamped; `shape` > 0 gives diminishing returns.
+
+    A degenerate scale (worst == best: every offer is identical on this metric) scores a
+    neutral 50, so the criterion shifts all offers equally and cannot change the ranking."""
+    if best == worst:
+        return 50.0
+    u = (x - worst) / (best - worst)
+    u = max(0.0, min(1.0, u))
+    if abs(shape) > 1e-9:
+        u = (1.0 - math.exp(-shape * u)) / (1.0 - math.exp(-shape))
+    return 100.0 * u
+
+
+def _fmt(x: float) -> str:
+    return f"{x:,.0f}" if abs(x) >= 100 else f"{x:,.2f}"
+
+
+def contract_checks(offer: Offer, rules: RuleBook) -> list[str]:
+    """Informational labour-law checks (China). Not legal advice."""
+    out: list[str] = []
+    lab = rules.labour if offer.jurisdiction == "cn" else None
+    if lab is None:
+        return out
+    c, comp = offer.contract, offer.compensation
+    if comp.probation_months and comp.probation_pay_ratio < lab.probation_pay_floor:
+        out.append(f"{offer.id}: probation pay {comp.probation_pay_ratio:.0%} is below the "
+                   f"statutory floor of {lab.probation_pay_floor:.0%} of the agreed wage")
+    if comp.probation_months and c.term_years is not None:
+        limit = 0.0
+        for term, months in sorted(((float(k), v) for k, v in lab.probation_max_months.items())):
+            if c.term_years >= term:
+                limit = months
+        if comp.probation_months > limit:
+            out.append(f"{offer.id}: probation of {comp.probation_months} months exceeds the "
+                       f"statutory maximum of {limit:g} for a {c.term_years:g}-year contract")
+    if c.noncompete_months > lab.noncompete_max_months:
+        out.append(f"{offer.id}: non-compete of {c.noncompete_months:g} months exceeds the "
+                   f"statutory maximum of {lab.noncompete_max_months:g}")
+    if c.noncompete_months > 0 and c.noncompete_compensation_ratio is None:
+        out.append(f"{offer.id}: non-compete without stated compensation; the judicial default "
+                   f"is {lab.noncompete_default_compensation_ratio:.0%} of the average wage of "
+                   "the last 12 months - get the amount in writing")
+    return out
+
+
+# ------------------------------------------------------------------- constraints
+
+
+def check_constraint(c: Constraint, d: OfferData) -> ConstraintResult:
+    label = c.label or _describe(c)
+    if c.in_ is not None:
+        val = d.texts.get(c.metric)
+        if val is None:
+            return ConstraintResult(label, "unknown", f"{c.metric} not given", c.strict)
+        ok = val in c.in_
+        return ConstraintResult(label, "pass" if ok else "fail", f"{c.metric} = {val}", not ok)
+    if c.metric not in d.numbers:
+        return ConstraintResult(label, "unknown", f"{c.metric} not given", c.strict)
+    lo, hi = min(d.numbers[c.metric]), max(d.numbers[c.metric])
+    worst_ok = (c.min is None or lo >= c.min) and (c.max is None or hi <= c.max)
+    best_ok = (c.min is None or hi >= c.min) and (c.max is None or lo <= c.max)
+    span = _fmt(lo) if lo == hi else f"{_fmt(lo)} to {_fmt(hi)}"
+    if worst_ok:
+        return ConstraintResult(label, "pass", span, False)
+    if not best_ok:
+        return ConstraintResult(label, "fail", span, True)
+    return ConstraintResult(label, "uncertain", span, c.strict)
+
+
+def _describe(c: Constraint) -> str:
+    parts = []
+    if c.min is not None:
+        parts.append(f">= {_fmt(c.min)}")
+    if c.max is not None:
+        parts.append(f"<= {_fmt(c.max)}")
+    if c.in_ is not None:
+        parts.append("in " + ", ".join(c.in_))
+    return f"{c.metric} " + " and ".join(parts)
+
+
+# ------------------------------------------------------------------- entry point
+
+
+def evaluate(profile: Profile, offers: list[Offer], rules: RuleBook | None = None,
+             robustness: bool = True) -> Evaluation:
+    ev = Evaluator(profile, offers, rules)
+    data = {o.id: ev.gather(o) for o in offers}
+    notes = ev.set_anchors(data)
+    if ev.pessimism < 0:
+        notes.append(f"pessimism coefficient {ev.pessimism:.2f} is negative (risk seeking): "
+                     "point scores lean toward the optimistic end")
+    results = []
+    for oid, d in data.items():
+        per = {s: {k: v[i] for k, v in d.numbers.items()} for i, s in enumerate(SCENARIOS)}
+        vals = {s: ev.criterion_values(per[s]) for s in SCENARIOS}
+        crits = {}
+        for key, c in profile.criteria.items():
+            trio = [vals[s][key] for s in SCENARIOS]
+            lo, hi = min(trio), max(trio)
+            mid = min(max(vals["base"][key], lo), hi)
+            leaves = {}
+            if c.metric is None:
+                for sub in c.sub:
+                    r = d.numbers[f"rating.{key}.{sub}"]
+                    leaves[sub] = tuple((x - 1.0) / 4.0 * 100.0 for x in r)
+            crits[key] = CriterionResult(key, ev.weights[key], lo, mid, hi,
+                                         ev.point(lo, mid, hi), leaves)
+        lo = sum(ev.weights[k] * c.lo for k, c in crits.items())
+        mid = sum(ev.weights[k] * c.mid for k, c in crits.items())
+        hi = sum(ev.weights[k] * c.hi for k, c in crits.items())
+        cons = [check_constraint(c, d) for c in profile.constraints]
+        excluded = any(c.excludes for c in cons)
+        results.append(OfferResult(oid, d.offer.name, crits, lo, mid, hi, ev.point(lo, mid, hi),
+                                   cons, excluded))
+    ranked = sorted(results, key=lambda r: (r.excluded, -r.point, r.offer_id))
+    for i, r in enumerate(x for x in ranked if not x.excluded):
+        r.rank = i + 1
+    evaluation = Evaluation(profile, data, ranked, ev.anchors, ev.weights, ev.pessimism, notes)
+    if robustness:
+        from .robustness import analyse
+
+        evaluation.robustness = analyse(ev, evaluation)
+    return evaluation
