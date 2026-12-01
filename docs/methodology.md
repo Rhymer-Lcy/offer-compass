@@ -1,0 +1,198 @@
+# Methodology
+
+This document describes exactly what offer-compass computes, why, and what it leaves out. The
+code is the reference; section names below match the modules in `src/offer_compass/`.
+
+## 1. Design goals
+
+1. **Separate what is known from what is assumed.** Every input can be a range with a provenance
+   tag; every output is a band, and the report shows how much of each offer rests on estimates.
+2. **No arbitrary precision.** Scores are shown to one decimal with their band; probabilities
+   are never invented. The Monte Carlo reports stability under *your stated ranges*, not the
+   probability that an offer is best.
+3. **No double counting.** Money appears in exactly one criterion. Rubrics for the rated
+   criteria tell you not to rate pay, and company health excludes equity upside (already in money).
+4. **Explainable and reproducible.** The aggregation is additive, so every contribution is exact;
+   reports are byte-deterministic for the same inputs (seeded sampling, no timestamps) and record
+   short hashes of the input files.
+5. **Personal parameters are elicited, not defaulted.** Weights, risk attitude and valuation
+   factors come from a questionnaire; templates carry placeholders that parse but are labelled as such.
+
+## 2. Inputs and provenance (`quantity.py`, `models.py`)
+
+A quantity `Q` holds `low <= base <= high` and a source: `verified` (written in a contract or
+offer letter), `stated` (said but not written), `estimate` (your own estimate), `assumption`
+(placeholder), `unknown` (missing, filled by policy), `unspecified` (a bare number). Shorthands:
+`30000`, `[28000, 32000]`, `[1, 2, 4]`, `{value: 30000, source: verified}`.
+
+A *picker* chooses one value per scenario. Each input knows whether more is better (income) or
+worse (hours, rent): the **pessimistic** scenario takes the bad end of every range at once, the
+**optimistic** the good end. This perfectly correlated choice yields the widest band the ranges
+allow; the Monte Carlo (section 7) samples inputs independently instead.
+
+## 3. Cash-flow projection (`finance.py`)
+
+For each year `t = 1..H` of the horizon (one job year treated as one tax year):
+
+- Base salary grows by the raise: `b_t = b_1 (1 + g)^(t-1)`.
+- Regular wages: `b_t x (12 - p_t) + b_t x r x p_t + allowances x 12`, where `p_t` are the
+  probation months falling in year `t` and `r` the probation pay ratio.
+- Annual bonus: `(months_per_year - 12) x b_t + guaranteed + variable` (variable in months of
+  base or as an amount). Sign-on in year 1.
+
+**China contributions.** The social-insurance base is the contractual monthly wage (or the city
+minimum, or a declared amount), clamped to the city's `[min, max]`; the medical base may have its
+own bounds (Shenzhen, Guangzhou). Employee contributions: pension, medical (plus any fixed monthly
+amount), unemployment; housing fund at the offer's rate on the housing-fund base, clamped to the
+city's rate range; optional enterprise annuity. Employer contributions are computed only for the
+informational *employer's total cost*.
+
+**China income tax.** Taxable comprehensive income = regular wages + sign-on - 60,000 (pro rata in
+a partial year) - employee social insurance - housing fund - deductible annuity (<= 4% of base) -
+special additional deductions - other deductions. Tax uses the annual progressive table. The annual
+bonus is taxed either with comprehensive income or separately (bonus / 12 selects the monthly rate;
+tax = bonus x rate - quick deduction) while that policy is in force (to 2027-12-31); the engine
+takes the lower total, as the taxpayer may at annual reconciliation. Separate taxation has notches;
+a bonus just above one triggers a warning with the amount lost. After the policy's expiry date the
+bonus is combined unless the profile sets `assume_expiring_policies_extended: true`.
+
+**Equity.** Vested fraction per year from the schedule with monthly vesting inside a year and a
+cliff. Vest value = units x vested fraction x max(price - strike, 0), converted to the offer
+currency. Tax: listed companies, separate annual-table taxation while in force (to 2027-12-31),
+afterwards at the margin of comprehensive income; non-listed companies, 20% (the deferral regime,
+taxed at transfer); or a flat rate. Valued equity = (vest value - tax) x realization factor, where
+the realization factor (liquidity, dilution, failure, price drift) is a personal assumption with a range.
+
+**Buckets.**
+
+| Bucket | Content | Enters net value as |
+|---|---|---|
+| disposable cash | gross cash - income tax - employee contributions | 1:1 |
+| restricted | housing fund (both sides), annuity (both sides), pension and medical personal accounts | x your valuation factor per kind |
+| in-kind | meals, insurance, other untaxed benefits | x your in-kind factor |
+| equity | as above | already risk-valued |
+| costs | rent and living costs, net relocation | subtracted |
+
+`cash_savings = disposable + in-kind valued - living - one-off` and
+`net_value = cash_savings + restricted valued + equity valued`. Present values discount year `t`
+at `(1 + d)^-(t - 0.5)` (mid-year convention). Employer pension and medical contributions go to
+pooled funds and are not counted as personal assets.
+
+**Flat jurisdiction.** For other countries the offer supplies an effective income-tax rate, an
+employee contribution rate and an employer retirement contribution rate; amounts are converted to
+the base currency with the profile's exchange rates.
+
+**Stress test.** The job ends after `tenure_months`: the variable bonus of the final year is
+forfeited, guaranteed extra months accrue pro rata, a sign-on inside its clawback window is
+repaid, statutory severance is paid in China (N months: one per full year, a remainder of six
+months or more counts as one, less as half; monthly wage = average of the final months, capped at
+3x the local average wage with N capped at 12; the cap is approximated by the contribution
+ceiling, which is set at 300% of an average wage - the city's, or in Guangdong the province's,
+so the proxy is cruder there), then `gap_months` of living costs without income. The exemption
+from income tax covers severance up to 3x the local *annual* average wage (36 average monthly
+wages); within the tool's maximum stress tenure of 10 years N is at most 10, so statutory
+severance (at most 10 x 3 average monthly wages) stays inside it and is treated as untaxed.
+
+## 4. Metrics
+
+Every projection produces `year<t>.<item>`, `total.<item>` and `pv.<item>` for each bucket, plus
+`stress.<item>`, `workload.weekly_time` (hours + commute x office days + extra burden),
+`workload.annual_hours`, `workload.effective_hourly` (year-1 disposable cash per job hour),
+`equity.paper_value`, `equity.share_of_net_value`, `rating.<group>.<sub>`, `fact.<key>`,
+`contract.noncompete_months` and `offer.city`. Each metric is a triple (pessimistic, base,
+optimistic). Criteria and constraints can reference any of them ([inputs.md](inputs.md)).
+
+## 5. Hard constraints
+
+Constraints are conjunctive screens applied before compensatory scoring, because no amount of
+pay should buy back a deal-breaker. For a range `[lo, hi]`: **pass** if the whole range satisfies
+the bound, **fail** if none of it does, **uncertain** otherwise, **unknown** if the metric is
+missing. Failing offers are excluded from the ranking (still shown); uncertain ones are flagged,
+or excluded when the constraint is `strict`.
+
+## 6. Scoring
+
+**Value functions.** A numeric criterion maps its metric to 0-100 between a *worst* and a *best*
+anchor (linear, or concave with `shape > 0` for diminishing returns), clamped. Anchors come from
+the profile (comparable across runs) or, if absent, from the range spanned by the offers (a local
+scale; the report says so). If every offer has the same value, the criterion scores a neutral 50
+and cannot change the ranking.
+
+**Ratings.** Rated criteria average their sub-criteria with sub-weights; a rating `r` in 1-5 maps
+to `(r - 1) / 4 x 100`. Anchored rubrics (1 / 3 / 5) are in `data/criteria.yaml`. An unrated
+sub-criterion is the range [1, 5] with base `missing.rating_base` (default 3), so missing
+information widens the band instead of disappearing.
+
+**Weights.** Swing weighting (von Winterfeldt and Edwards 1986; Edwards and Barron 1994): imagine
+every criterion at its worst anchor, rank which swings to best matter most, give the top one 100
+points and the others proportionally fewer. Weights are points / sum. Because weights are tied to
+anchors, the questionnaire asks for the ranges first.
+
+**Aggregation.** Additive value model (Keeney and Raiffa 1976): `V = sum_i w_i v_i`, computed for
+each scenario, giving `[lo, mid, hi]`. Additivity assumes preferential independence; the criteria
+are designed to be as separate as practical, and the rubrics forbid rating the same thing twice.
+
+**Risk attitude.** The point score is `mid - lambda (mid - lo)`. The coefficient comes from a
+certainty equivalent: for a 50/50 gamble between `L` and `H`, if you are indifferent to `CE` for
+sure, `lambda = ((L + H)/2 - CE) / ((H - L)/2)`. `lambda = 0` is risk neutral, `1` scores at the
+pessimistic end, negative values (risk seeking) lean toward the optimistic end. This is a
+deliberately simple, explainable rule rather than a fitted utility function.
+
+## 7. Robustness (`robustness.py`)
+
+- **Weight break-even.** For criterion `k` with weight `w0`, rescaling the other weights
+  proportionally makes the leader-minus-challenger gap linear in `w`:
+  `S(w) = w d_k + (1 - w) R`, with `d_k` the gap on criterion `k` and
+  `R = (S(w0) - w0 d_k) / (1 - w0)`. The challenger strictly leads beyond `w* = R / (R - d_k)`
+  when `S` changes sign in [0, 1]. The report gives the nearest such `w*` per criterion. The test
+  suite verifies each reported value by re-running the evaluation at `w*` (tie) and just beyond
+  it (challenger leads).
+- **Cash break-even.** Bisection on extra disposable cash per year added to a challenger in every
+  scenario until its point score ties the leader's (anchors held fixed). Unreachable when other
+  criteria dominate or the financial value is capped.
+- **Implied trade-off.** With linear value functions, the weights imply that one weekly hour is
+  worth `(w_work / w_fin) x |fin_best - fin_worst| / |hours_worst - hours_best|` in units of the
+  financial metric (converted to per year for present-value metrics). The profile's stated
+  trade-off is compared with it; a ratio outside [0.5, 2] is flagged as inconsistent for you to
+  resolve. Nothing is adjusted automatically.
+- **Monte Carlo.** Seeded. Three modes: inputs sampled independently from triangular
+  distributions on their ranges; weights perturbed from a Dirichlet distribution with mean equal
+  to your weights and concentration `kappa` (default 40); both. Reported: the share of samples in
+  which each eligible offer ranks first. This is in the spirit of stochastic multicriteria
+  acceptability analysis (Lahdelma, Hokkanen and Salminen 1998), simplified to first-rank shares.
+  Samples use values without the pessimism adjustment, so an offer with more upside may win more
+  samples than the point-score leader; that split means the decision turns on risk attitude.
+
+## 8. Rules (`rules.py`, `data/rules/`)
+
+Rule versions carry `effective_from`, `effective_to`, `status` and sources. The engine uses the
+version in force on 1 July of each projection year; if none is, it reuses the latest earlier
+version and says so. Policies with an expiry date (separate bonus and listed-equity taxation) are
+applied only while in force unless the profile assumes extension. See [rules.md](rules.md).
+
+## 9. Limitations
+
+- A job year is treated as a tax year. A mid-year start changes bracket progression in the first
+  calendar year; cumulative monthly withholding (monthly take-home varies through the year) is
+  not modelled, only the annual result.
+- Contribution bases follow the contractual wage; real bases are often the previous year's
+  average wage. Use `social_insurance.base` to state what the employer actually declares.
+- The basic pension benefit formula (which rewards years and base) is not modelled; only the
+  personal-account part counts, at your factor.
+- Shanghai's voluntary supplementary housing fund, local supplementary medical schemes, and
+  Shenzhen's tier-2 medical option are not modelled (override rates per offer if needed).
+- Equity: no refresh grants, no price path, no liquidation preferences; the realization factor
+  carries all of that as a stated assumption. Option exercise cost is reflected only through the
+  strike in the spread.
+- Severance cap uses the contribution ceiling as a proxy for 3x the local average wage, and the
+  severance wage is the average of the final job year rather than of the last 12 calendar months.
+- City parameters are `partial` (see each version's note); national tax rules are sourced.
+- The additive model assumes preferential independence between criteria.
+
+## References
+
+- Keeney, R. L. and Raiffa, H. (1976). *Decisions with Multiple Objectives: Preferences and Value Tradeoffs*. Wiley.
+- von Winterfeldt, D. and Edwards, W. (1986). *Decision Analysis and Behavioral Research*. Cambridge University Press.
+- Edwards, W. and Barron, F. H. (1994). SMARTS and SMARTER: Improved simple methods for multiattribute utility measurement. *Organizational Behavior and Human Decision Processes*, 60(3), 306-325.
+- Lahdelma, R., Hokkanen, J. and Salminen, P. (1998). SMAA - Stochastic multiobjective acceptability analysis. *European Journal of Operational Research*, 106(1), 137-143.
+- Belton, V. and Stewart, T. J. (2002). *Multiple Criteria Decision Analysis: An Integrated Approach*. Kluwer.
