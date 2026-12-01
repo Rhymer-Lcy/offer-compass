@@ -389,8 +389,17 @@ def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
 
 def check_constraint(c: Constraint, d: OfferData) -> ConstraintResult:
     """pass / fail / uncertain (the range straddles the bound) / unknown (no information) /
-    n/a (a `when` condition does not hold). Only 'fail', or 'uncertain'/'unknown' under
-    `strict`, excludes an offer; insufficient information is flagged, never decided."""
+    n/a (a `when` condition does not hold) / review (a violated `on_fail: review` limit).
+    Only 'fail', or 'uncertain'/'unknown' under `strict`, excludes an offer; insufficient
+    information is flagged, never decided."""
+    r = _check(c, d)
+    if c.on_fail == "review":
+        status = "review" if r.status == "fail" else r.status
+        return ConstraintResult(r.label, status, r.detail, False)
+    return r
+
+
+def _check(c: Constraint, d: OfferData) -> ConstraintResult:
     label = c.label or _describe(c)
     if c.when is not None and d.numbers.get(c.when, (0.0, 0.0, 0.0))[1] <= 0:
         return ConstraintResult(label, "n/a", f"{c.when} not set", False)

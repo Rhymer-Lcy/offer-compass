@@ -169,7 +169,10 @@ Constraints are conjunctive screens applied before compensatory scoring, because
 pay should buy back a deal-breaker. For a range `[lo, hi]`: **pass** if the whole range satisfies
 the bound, **fail** if none of it does, **uncertain** otherwise, **unknown** if the metric is
 missing. Failing offers are excluded from the ranking (still shown); uncertain ones are flagged,
-or excluded when the constraint is `strict`.
+or excluded when the constraint is `strict`. A provisional or negotiable limit can be declared
+with `on_fail: review`: a violation is then reported as "review" and the offer stays ranked,
+because whether it is acceptable depends on terms the screen cannot see (a non-compete's length
+matters together with its compensation, scope and enforceability).
 
 A constraint with `when: <metric>` applies only to offers where that metric is set and
 positive, and is reported as n/a elsewhere; this is how conditions that matter only for some

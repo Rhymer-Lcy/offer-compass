@@ -349,6 +349,12 @@ class Constraint(Strict):
     strict: bool = Field(
         False, description="If true, an offer that only might violate it is excluded too."
     )
+    on_fail: Literal["exclude", "review"] = Field(
+        "exclude",
+        description="'review' flags a violation for a decision instead of excluding the offer: "
+        "for a provisional or negotiable limit (for example a non-compete length that depends "
+        "on its compensation and scope).",
+    )
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 

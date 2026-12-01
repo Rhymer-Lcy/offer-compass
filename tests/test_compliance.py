@@ -68,3 +68,20 @@ def test_conditional_constraints_apply_only_where_relevant(rules):
     assert status == {"local": "n/a", "remote": "unknown", "ok": "pass", "bad": "fail"}
     excluded = {r.offer_id for r in ev.results if r.excluded}
     assert excluded == {"bad"}  # missing information is flagged, not decided
+
+
+def test_review_constraint_flags_without_excluding(rules):
+    prof = make_profile(constraints=[{"metric": "contract.noncompete_months", "max": 6,
+                                      "on_fail": "review"}])
+    long = make_offer(id="long", contract={"noncompete_months": 12,
+                                           "noncompete_compensation_ratio": 0.3})
+    short = make_offer(id="short", contract={"noncompete_months": 3,
+                                             "noncompete_compensation_ratio": 0.3})
+    ev = evaluate(prof, [long, short], rules, robustness=False)
+    by = {r.offer_id: r for r in ev.results}
+    assert by["long"].constraints[0].status == "review"
+    assert not by["long"].excluded and by["long"].rank is not None
+    assert by["short"].constraints[0].status == "pass"
+    hard = make_profile(constraints=[{"metric": "contract.noncompete_months", "max": 6}])
+    ev = evaluate(hard, [long, short], rules, robustness=False)
+    assert {r.offer_id: r.excluded for r in ev.results} == {"long": True, "short": False}

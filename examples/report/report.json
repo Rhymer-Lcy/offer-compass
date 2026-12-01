@@ -4,7 +4,7 @@
     "version": "0.5.0"
   },
   "inputs": {
-    "profile.yaml": "2c966966f2bf",
+    "profile.yaml": "196760492c36",
     "bank-shenzhen.yaml": "e829caf9ecfa",
     "bigtech-shanghai.yaml": "293b4c65a23b",
     "remote-overseas.yaml": "9686e3d8b3c2",
@@ -129,7 +129,7 @@
           "excludes": false
         },
         {
-          "label": "Non-compete <= 12 months",
+          "label": "Non-compete <= 6 months (provisional: weigh compensation and scope)",
           "status": "pass",
           "detail": "0.00",
           "excludes": false
@@ -231,7 +231,7 @@
           "excludes": false
         },
         {
-          "label": "Non-compete <= 12 months",
+          "label": "Non-compete <= 6 months (provisional: weigh compensation and scope)",
           "status": "pass",
           "detail": "0.00",
           "excludes": false
@@ -333,8 +333,8 @@
           "excludes": false
         },
         {
-          "label": "Non-compete <= 12 months",
-          "status": "pass",
+          "label": "Non-compete <= 6 months (provisional: weigh compensation and scope)",
+          "status": "review",
           "detail": "12.00",
           "excludes": false
         },
@@ -435,7 +435,7 @@
           "excludes": false
         },
         {
-          "label": "Non-compete <= 12 months",
+          "label": "Non-compete <= 6 months (provisional: weigh compensation and scope)",
           "status": "pass",
           "detail": "0.00",
           "excludes": false

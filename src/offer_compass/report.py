@@ -45,7 +45,8 @@ def label(group: str, sub: str | None = None) -> str:
     return cat.get("sub", {}).get(sub, {}).get("label", {}).get("en", sub)
 
 
-STATUS_TEXT = {"uncertain": "to verify (range)", "unknown": "to verify (missing)"}
+STATUS_TEXT = {"uncertain": "to verify (range)", "unknown": "to verify (missing)",
+               "review": "review (violated, not excluding)"}
 
 
 def money(x: float | None) -> str:
@@ -121,6 +122,7 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     rows = []
     for r in ev.results:
         status = "excluded" if r.excluded else (
+            "review" if any(c.status == "review" for c in r.constraints) else
             "to verify" if any(c.status in ("uncertain", "unknown") for c in r.constraints)
             else "ok")
         first = " / ".join(pct(mc[m].get(r.offer_id, 0.0)) for m in ("inputs", "weights", "both")
@@ -132,7 +134,8 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     L.append("")
     L.append("Constraints: ok = every applicable hard constraint holds even in the pessimistic "
              "case; to verify = at least one depends on missing or uncertain information (see "
-             "section 2); excluded = at least one is violated even in the optimistic case.")
+             "section 2); review = a provisional limit (on_fail: review) is violated and needs "
+             "your decision; excluded = at least one is violated even in the optimistic case.")
     L.append("")
 
     # 2. constraints
@@ -142,8 +145,9 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
         L.append("pass = holds even in the pessimistic case; fail = violated even in the "
                  "optimistic case; to verify (range) = depends on where the truth falls in the "
                  "stated range; to verify (missing) = the information is not available yet; "
-                 "n/a = the constraint does not apply to this offer. Insufficient information is "
-                 "never treated as a pass or a fail.")
+                 "n/a = the constraint does not apply to this offer; review = a provisional "
+                 "limit is violated, flagged for your decision rather than excluding the offer. "
+                 "Insufficient information is never treated as a pass or a fail.")
         L.append("")
         header = ["Constraint"] + [f"`{i}`" for i in ids]
         rows = []

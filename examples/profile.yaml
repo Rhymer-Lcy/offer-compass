@@ -57,7 +57,8 @@ criteria:
 constraints:
   - {metric: year1.disposable_cash, min: 250000, label: "First-year take-home >= 250k"}
   - {metric: workload.weekly_time, max: 72, label: "Weekly time <= 72 h"}
-  - {metric: contract.noncompete_months, max: 12, label: "Non-compete <= 12 months"}
+  - {metric: contract.noncompete_months, max: 6, on_fail: review,
+     label: "Non-compete <= 6 months (provisional: weigh compensation and scope)"}
   - {metric: offer.city, in: [shanghai, hangzhou, shenzhen, none], label: "Acceptable city (none = remote)"}
   - {metric: fact.remote_legal_basis, min: 1, when: fact.overseas_full_remote, label: "Lawful remote work"}
 

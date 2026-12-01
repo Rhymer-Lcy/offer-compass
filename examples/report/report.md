@@ -4,7 +4,7 @@
 
 offer-compass 0.5.0. Profile `example-engineer`: start 2027-01, horizon 3 years, discount rate 3.0%, pessimism coefficient 0.30 (by risk domain: employment 0.40, technical 0.00), currency CNY.
 
-Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 2c966966f2bf, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
+Inputs: `bank-shenzhen.yaml` e829caf9ecfa, `bigtech-shanghai.yaml` 293b4c65a23b, `profile.yaml` 196760492c36, `remote-overseas.yaml` 9686e3d8b3c2, `startup-hangzhou.yaml` c76a235a9fad (SHA-256 prefixes).
 
 ## 1. Ranking
 
@@ -14,20 +14,20 @@ The score is 0-100 (100 = best on every criterion at the anchors). The band runs
 |---|---|---|---|---|---|
 | 1 | Example Overseas SaaS Co. - Remote Engineer (contractor) (`remote-overseas`) | 55.4 | 47.8 to 66.1 | 100% / 97% / 92% | ok |
 | 2 | Example Foreign Bank Tech Centre - Engineer (`bank-shenzhen`) | 47.6 | 42.7 to 54.7 | 0% / 1% / 2% | ok |
-| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.5 | 38.8 to 59.2 | 0% / 3% / 6% | to verify |
+| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.5 | 38.8 to 59.2 | 0% / 3% / 6% | review |
 | 4 | Example Robotics Startup - Lead Engineer (`startup-hangzhou`) | 39.3 | 30.4 to 67.5 | 0% / 0% / 0% | to verify |
 
-Constraints: ok = every applicable hard constraint holds even in the pessimistic case; to verify = at least one depends on missing or uncertain information (see section 2); excluded = at least one is violated even in the optimistic case.
+Constraints: ok = every applicable hard constraint holds even in the pessimistic case; to verify = at least one depends on missing or uncertain information (see section 2); review = a provisional limit (on_fail: review) is violated and needs your decision; excluded = at least one is violated even in the optimistic case.
 
 ## 2. Hard constraints
 
-pass = holds even in the pessimistic case; fail = violated even in the optimistic case; to verify (range) = depends on where the truth falls in the stated range; to verify (missing) = the information is not available yet; n/a = the constraint does not apply to this offer. Insufficient information is never treated as a pass or a fail.
+pass = holds even in the pessimistic case; fail = violated even in the optimistic case; to verify (range) = depends on where the truth falls in the stated range; to verify (missing) = the information is not available yet; n/a = the constraint does not apply to this offer; review = a provisional limit is violated, flagged for your decision rather than excluding the offer. Insufficient information is never treated as a pass or a fail.
 
 | Constraint | `remote-overseas` | `bank-shenzhen` | `bigtech-shanghai` | `startup-hangzhou` |
 |---|---|---|---|---|
 | First-year take-home >= 250k | pass (478,740 to 516,180) | pass (342,599 to 401,999) | pass (500,704 to 585,904) | pass (411,083 to 486,893) |
 | Weekly time <= 72 h | pass (44.00 to 56.00) | pass (45.50 to 53.50) | to verify (range) (62.50 to 73.50) | to verify (range) (53.33 to 73.33) |
-| Non-compete <= 12 months | pass (0.00) | pass (0.00) | pass (12.00) | pass (0.00) |
+| Non-compete <= 6 months (provisional: weigh compensation and scope) | pass (0.00) | pass (0.00) | review (violated, not excluding) (12.00) | pass (0.00) |
 | Acceptable city (none = remote) | pass (offer.city = none) | pass (offer.city = shenzhen) | pass (offer.city = shanghai) | pass (offer.city = hangzhou) |
 | Lawful remote work | pass (1.00) | n/a (fact.overseas_full_remote not set) | n/a (fact.overseas_full_remote not set) | n/a (fact.overseas_full_remote not set) |
 
