@@ -24,9 +24,10 @@ compensation:
   probation_pay_ratio: 0.8
   annual_raise: {base: 0.05, low: 0.0, high: 0.10, source: estimate}
   cash_allowances_monthly: 0
+  income_type: wages                # wages | service_fee (contractor pay, counted at 80%)
 
 social_insurance:
-  base: full                        # full | minimum | an amount (what the employer declares)
+  base: full                        # full | minimum | none | an amount (what the employer declares)
   housing_fund_base: same
   housing_fund_rate: 0.07           # employee rate; employer matches unless set below
   # housing_fund_employer_rate: 0.07
@@ -50,12 +51,14 @@ benefits:
 
 workload:
   weekly_hours: {base: 50, low: 45, high: 60, source: estimate}
+  low_value_hours_per_week: {base: 5, low: 2, high: 10, source: estimate}  # part of weekly_hours
   commute_minutes_one_way: 40
   office_days_per_week: 5
   extra_hours_per_week: 0           # on-call / travel burden as hours per week
   paid_leave_days: 10
 
 living_costs:
+  # currency: CNY                   # if different from the offer currency (e.g. a USD remote job)
   rent_monthly: 5000
   other_monthly: 3000
   relocation_one_off: 0
@@ -73,5 +76,5 @@ ratings:                            # 1-5 against the rubrics; ranges allowed; o
   security: {}
   lifestyle: {location_fit: 4}
 
-facts: {}                           # anything a constraint should reference, e.g. remote_days: 2
+facts: {}                           # e.g. {remote_days: 2, overseas_full_remote: true}
 notes: ""

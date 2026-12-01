@@ -44,6 +44,11 @@ Ground rules:
    Weights only mean something relative to a range: a 10k difference in pay and a 500k difference
    do not deserve the same weight. Write the range first, then score.
 
+   8b. (Optional) Should an overseas fully remote job get an extra preference? If so, score 0-100
+   (relative to the 100-point item) what moving from "not overseas remote" to "overseas remote"
+   is worth in itself. Pay, hours and location are already counted elsewhere; do not count them
+   again here. -> `criteria.remote.swing`
+
 9. (Optional) Inside each rated category, split 10 points among its sub-items. Skipped = equal.
    -> `criteria.<category>.sub`
 
@@ -51,8 +56,19 @@ Ground rules:
 
 10. Choose: A is a 50% chance of 400k a year and a 50% chance of 200k; B is X for sure. At what X
     are A and B equally good? (Scale the amounts to your level.) -> `risk_attitude.certainty_equivalent`
+
+    10b. Risk attitude can differ by domain (0 = score at the base case, 1 = at the worst end,
+    negative = favour upside): financial risk (pay, bonus, equity realization) -> `by_domain.financial`;
+    technical exploration risk (frontier R&D direction, learning payoff) -> `by_domain.technical`;
+    employment risk (company stability, contract protection, layoffs) -> `by_domain.employment`.
+    Domains left out use the coefficient from question 10.
 11. To work 5 fewer hours per week, how much annual take-home pay would you give up at most?
     (Used to check the weights from question 8.) -> `checks.hours_tradeoff_annual` (the amount / 5)
+
+    11b. Not all hours weigh the same. How many productive R&D hours is one hour of low-value
+    overtime (pointless meetings, face-time) as bad as? (e.g. 1.5) -> `workload_model.low_value_weight`.
+    Above how many weekly hours does each extra hour hurt clearly more, and by what factor?
+    (e.g. 55 h, 2x) -> `workload_model.overload_threshold` / `overload_multiplier`
 12. What share of the paper value of **private-company** options/shares do you expect to turn into
     cash? Give pessimistic / neutral / optimistic (e.g. 0 / 20% / 60%). And listed-company RSUs?
     -> `valuation.equity_realization_private` / `equity_realization_listed`

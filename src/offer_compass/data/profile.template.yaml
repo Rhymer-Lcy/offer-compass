@@ -14,6 +14,7 @@ discount_rate: 0.03                 # [Q15]
 risk_attitude:                      # [Q10] 50/50 gamble between low and high vs ce for sure
   certainty_equivalent: {low: 200000, high: 400000, ce: 280000}
   # or directly: pessimism: 0.2   (0 = score at base case, 1 = at the pessimistic end)
+  by_domain: {}                     # [Q10b] e.g. {financial: 0.3, technical: 0.0, employment: 0.4}
 
 valuation:                          # cash value of one unit of each benefit [Q12-Q14]
   housing_fund: 0.9
@@ -53,6 +54,13 @@ criteria:                           # [Q8] swing points; [Q9] sub-weights
   lifestyle:
     swing: 30
     sub: {location_fit: 1, flexibility: 1, personal_constraints: 1}
+  # remote:                         # [Q8b] extra preference for overseas fully remote work
+  #   swing: 20
+  #   label: "Overseas fully remote"
+  #   metric: fact.overseas_full_remote
+  #   default: 0
+  #   worst: 0
+  #   best: 1
 
 missing:
   rating_base: 3                    # base value for an unrated sub-criterion (range stays 1-5)
@@ -68,7 +76,13 @@ stress:
   gap_months: 3
   severance: statutory
 
+workload_model:                     # [Q11b] neutral values: 1.0 / null / 1.0
+  low_value_weight: 1.0             # weight of an hour of low-value overtime vs a productive hour
+  overload_threshold: null          # weekly hours above which each hour counts extra
+  overload_multiplier: 1.0
+
 robustness:
+  horizons: [1, 3, 4, 5]            # extra horizons for the sensitivity table
   samples: 2000
   seed: 20261201
   weight_concentration: 40
