@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Refuse to publish private data.
 
-Checks, in order:
+The check reads what git would publish, not what happens to be on disk:
 
-1. No tracked or staged path lies in a private location (private/, reports/, *.local.*, .env).
-2. Every offer/profile-shaped YAML that is tracked declares `synthetic: true`, except the
-   packaged templates (which carry placeholders and no personal data).
-3. Optional denylist: terms in a git-ignored file (default private/denylist.txt, one term per
-   line, '#' comments) must not appear in any tracked file, any blob reachable from any ref
-   (--history), or any commit message. Matching ignores case and collapses whitespace, so a
-   term wrapped across lines is still found. The terms never leave the private file: this
-   script prints only the file and line where a match occurred, never the term itself.
+1. Paths. No path in the index (what the next commit contains), in the working copy of a
+   tracked file, or - with --history - in any tree of any commit reachable from any ref lies in
+   a private location (private/, reports/, *.local.*, .env).
+2. Structure. Every offer/profile-shaped YAML blob declares `synthetic: true`, except the
+   packaged templates (placeholders only) and the rule fixtures. Applied to the staged blob,
+   the working copy and, with --history, every historical blob.
+3. Denylist. Terms from a git-ignored file (default private/denylist.txt, one term per line,
+   '#' comments) must not appear in a staged blob, a tracked working-copy file, and - with
+   --history - any blob reachable from any ref, any commit author/committer name, e-mail or
+   message, any annotated tag's tagger or message, or any ref name. Matching ignores case and
+   collapses whitespace, so a term wrapped across lines is still found. The terms never leave
+   the private file: this script prints where a match occurred, never the term itself.
 
 Exit 0 when clean, 1 when something must be fixed, 2 on usage errors.
 """
@@ -37,8 +41,9 @@ SHAPE_KEYS = (re.compile(r"^criteria:", re.M), re.compile(r"^compensation:", re.
 SYNTHETIC = re.compile(r"^synthetic:\s*true\s*$", re.M)
 
 
-def git(repo: Path, *args: str, binary: bool = False):
-    out = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=True)
+def git(repo: Path, *args: str, binary: bool = False, inp: bytes | None = None):
+    out = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=True,
+                         input=inp)
     return out.stdout if binary else out.stdout.decode("utf-8", "replace")
 
 
@@ -57,56 +62,117 @@ def load_terms(path: Path) -> list[str]:
     return terms
 
 
+def read_blobs(repo: Path, shas: list[str]) -> dict[str, bytes]:
+    """Contents of many blobs through one `git cat-file --batch` call."""
+    shas = sorted(set(shas))
+    if not shas:
+        return {}
+    raw = git(repo, "cat-file", "--batch", binary=True, inp=("\n".join(shas) + "\n").encode())
+    out: dict[str, bytes] = {}
+    pos = 0
+    for sha in shas:
+        eol = raw.index(b"\n", pos)
+        header = raw[pos:eol].decode().split()
+        if len(header) < 3:  # "<sha> missing"
+            pos = eol + 1
+            continue
+        size = int(header[2])
+        out[sha] = raw[eol + 1:eol + 1 + size]
+        pos = eol + 1 + size + 1
+    return out
+
+
+def index_entries(repo: Path) -> list[tuple[str, str]]:
+    """(path, blob sha) for every entry of the index, i.e. what the next commit contains."""
+    out = []
+    for rec in git(repo, "ls-files", "-s", "-z").split("\0"):
+        if not rec:
+            continue
+        meta, _, path = rec.partition("\t")
+        mode, sha, _stage = meta.split()
+        if mode != "160000":  # skip submodules
+            out.append((path, sha))
+    return out
+
+
 def tracked_paths(repo: Path) -> list[str]:
-    paths = set(git(repo, "ls-files", "-z").split("\0"))
-    paths |= set(git(repo, "diff", "--cached", "--name-only", "-z").split("\0"))
-    return sorted(p for p in paths if p)
+    return sorted({p for p, _ in index_entries(repo)})
+
+
+def history_entries(repo: Path) -> set[tuple[str, str]]:
+    """(path, blob sha) for every file in every commit reachable from any ref."""
+    pairs: set[tuple[str, str]] = set()
+    for commit in git(repo, "rev-list", "--all").split():
+        for rec in git(repo, "ls-tree", "-r", "-z", commit).split("\0"):
+            if not rec:
+                continue
+            meta, _, path = rec.partition("\t")
+            mode, kind, sha = meta.split()
+            if kind == "blob":
+                pairs.add((path, sha))
+    return pairs
+
+
+def _structural(path: str, text: str) -> bool:
+    """True when a YAML file looks like a real offer or profile."""
+    if not path.endswith((".yaml", ".yml")) or path in TEMPLATE_ALLOW \
+            or path.startswith("tests/fixtures/rules/"):
+        return False
+    return any(rx.search(text) for rx in SHAPE_KEYS) and not SYNTHETIC.search(text)
+
+
+def _hits(terms: list[str], data: bytes) -> list[int]:
+    hay = normalise(data.decode("utf-8", "replace"))
+    return [i for i, t in enumerate(terms, 1) if t in hay]
 
 
 def check(repo: Path, denylist: Path, history: bool) -> list[str]:
     problems: list[str] = []
-    paths = tracked_paths(repo)
-    if not paths:
-        problems.append("no tracked files found - is this the right repository?")
-    for p in paths:
-        if any(rx.search(p) for rx in PRIVATE_PATTERNS):
-            problems.append(f"private path is tracked or staged: {p}")
-    for p in paths:
-        if not p.endswith((".yaml", ".yml")) or p in TEMPLATE_ALLOW or p.startswith("tests/fixtures/rules/"):
-            continue
-        f = repo / p
-        if not f.exists():
-            continue
-        text = f.read_text(encoding="utf-8", errors="replace")
-        if any(rx.search(text) for rx in SHAPE_KEYS) and not SYNTHETIC.search(text):
-            problems.append(f"offer/profile file without 'synthetic: true': {p}")
     terms = load_terms(denylist)
-    if terms:
-        for p in paths:
-            f = repo / p
-            if f.exists() and f.is_file():
-                hay = normalise(f.read_text(encoding="utf-8", errors="replace"))
-                for i, t in enumerate(terms, 1):
-                    if t in hay:
-                        problems.append(f"denylist term #{i} found in tracked file {p}")
-        if history and git(repo, "rev-parse", "--verify", "-q", "HEAD").strip():
-            msgs = normalise(git(repo, "log", "--all", "--format=%an %ae %s %b"))
-            for i, t in enumerate(terms, 1):
-                if t in msgs:
-                    problems.append(f"denylist term #{i} found in commit metadata")
-            objs = git(repo, "rev-list", "--all", "--objects").splitlines()
-            seen = set()
-            for line in objs:
-                sha, _, name = line.partition(" ")
-                if not name or sha in seen:
-                    continue
-                seen.add(sha)
-                if git(repo, "cat-file", "-t", sha).strip() != "blob":
-                    continue
-                hay = normalise(git(repo, "cat-file", "-p", sha, binary=True).decode("utf-8", "replace"))
-                for i, t in enumerate(terms, 1):
-                    if t in hay:
-                        problems.append(f"denylist term #{i} found in history blob {name} ({sha[:10]})")
+    entries = index_entries(repo)
+    if not entries:
+        problems.append("no tracked files found - is this the right repository?")
+    staged = read_blobs(repo, [sha for _, sha in entries])
+    for path, sha in entries:
+        if any(rx.search(path) for rx in PRIVATE_PATTERNS):
+            problems.append(f"private path is tracked or staged: {path}")
+        versions = [(f"staged file {path}", staged.get(sha, b""))]
+        f = repo / path
+        if f.is_file():
+            disk = f.read_bytes()
+            if disk != versions[0][1]:
+                versions.append((f"working copy of {path}", disk))
+        for where, data in versions:
+            text = data.decode("utf-8", "replace")
+            if _structural(path, text):
+                problems.append(f"offer/profile file without 'synthetic: true' ({where})")
+            for i in _hits(terms, data):
+                problems.append(f"denylist term #{i} found in {where}")
+    if history and git(repo, "rev-parse", "--verify", "-q", "HEAD").strip():
+        pairs = history_entries(repo)
+        for path in sorted({p for p, _ in pairs}):
+            if any(rx.search(path) for rx in PRIVATE_PATTERNS):
+                problems.append(f"private path in history: {path}")
+        blobs = read_blobs(repo, [sha for _, sha in pairs])
+        for path, sha in sorted(pairs):
+            if _structural(path, blobs.get(sha, b"").decode("utf-8", "replace")):
+                problems.append(f"offer/profile file without 'synthetic: true' in history: "
+                                f"{path} ({sha[:10]})")
+        names: dict[str, str] = {}
+        for path, sha in sorted(pairs):
+            names.setdefault(sha, path)
+        for sha, data in sorted(blobs.items()):
+            for i in _hits(terms, data):
+                problems.append(f"denylist term #{i} found in history blob {names[sha]} "
+                                f"({sha[:10]})")
+        meta = git(repo, "log", "--all", "--format=%an%n%ae%n%cn%n%ce%n%B%n")
+        tags = git(repo, "for-each-ref", "refs/tags",
+                   "--format=%(taggername)%0a%(taggeremail)%0a%(contents)")
+        refs = git(repo, "for-each-ref", "--format=%(refname)")
+        for label, text in (("commit metadata", meta), ("tag metadata", tags),
+                            ("ref names", refs)):
+            for i in _hits(terms, text.encode("utf-8")):
+                problems.append(f"denylist term #{i} found in {label}")
     return problems
 
 
@@ -115,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", default=".", help="repository root")
     ap.add_argument("--denylist", default=None, help="denylist file (default private/denylist.txt)")
     ap.add_argument("--history", action="store_true",
-                    help="also scan all reachable blobs and commit metadata")
+                    help="also scan every reachable commit, tree, blob, tag and ref name")
     ap.add_argument("--require-denylist", action="store_true",
                     help="fail if the denylist is missing or empty")
     a = ap.parse_args(argv)
@@ -131,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         problems.append(f"denylist missing or empty: {denylist}")
     for p in problems:
         print(f"PRIVACY: {p}", file=sys.stderr)
-    scope = "history and tree" if a.history else "tree"
+    scope = "index, working copy and history" if a.history else "index and working copy"
     print(f"privacy check: {len(problems)} problem(s); {len(tracked_paths(repo))} tracked paths; "
           f"{len(terms)} denylist term(s); scope {scope}")
     return 1 if problems else 0

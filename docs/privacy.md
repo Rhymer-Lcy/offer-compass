@@ -20,14 +20,22 @@ inside another repository. The repository `.gitignore` also ignores `private/`, 
 
 ## Enforcement
 
-`scripts/privacy_check.py` fails when:
+`scripts/privacy_check.py` checks what git would publish, not only what is on disk. It fails
+when:
 
-1. a tracked or staged path lies in a private location (`private/`, `reports/`, `*.local.*`, `.env`);
-2. a tracked offer- or profile-shaped YAML lacks `synthetic: true` (packaged templates excepted);
+1. a path in the index, or in any tree of any reachable commit (`--history`), lies in a private
+   location (`private/`, `reports/`, `*.local.*`, `.env`), even if it was deleted later;
+2. an offer- or profile-shaped YAML lacks `synthetic: true` (packaged templates excepted), in
+   the staged blob, the working copy or, with `--history`, any historical blob;
 3. a term from your denylist (`private/denylist.txt`, one per line: employer names, your name,
-   project names) appears in any tracked file, any blob reachable from any ref (`--history`) or
-   any commit author, e-mail or message. Matching ignores case and collapses whitespace, so a
-   name wrapped across lines is still found. The script prints where a term matched, never the term.
+   project names) appears in a staged blob, the working copy of a tracked file, any blob
+   reachable from any ref, any commit author, committer, e-mail or message, any annotated
+   tag's tagger or message, or any ref name. Matching ignores case and collapses whitespace, so
+   a name wrapped across lines is still found. The script prints where a term matched, never
+   the term.
+
+Scanning the staged blob matters: a term that was staged and then removed from the file on disk
+without restaging would otherwise pass the pre-commit hook and still be committed.
 
 Enable the hooks once per clone:
 

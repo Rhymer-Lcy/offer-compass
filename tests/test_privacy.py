@@ -70,7 +70,7 @@ def test_denylist_term_wrapped_across_lines_is_caught(repo):
     (repo / "doc.md").write_text("we compared Acme\n  hidden\nROBOTICS today\n", encoding="utf-8")
     git(repo, "add", "doc.md")
     found = problems(repo, history=False)
-    assert any("denylist term #1 found in tracked file doc.md" in p for p in found)
+    assert any("denylist term #1 found in staged file doc.md" in p for p in found)
     assert all(SECRET.lower() not in p.lower() for p in found)  # never echo the term
 
 
@@ -95,3 +95,51 @@ def test_require_denylist_flag(repo, capsys):
 def test_this_repository_is_clean():
     """Structural checks on the real repository (no denylist in CI)."""
     assert pc.check(REPO, REPO / "nonexistent-denylist.txt", history=False) == []
+
+
+def test_staged_content_is_scanned_not_the_working_copy(repo):
+    # Review finding F01: stage a term, restore the file on disk without restaging.
+    (repo / "README.md").write_text(f"public {SECRET}\n", encoding="utf-8")
+    git(repo, "add", "README.md")
+    (repo / "README.md").write_text("public\n", encoding="utf-8")
+    assert any("staged file README.md" in p for p in problems(repo, history=False))
+
+
+def test_unstaged_working_copy_is_scanned_too(repo):
+    (repo / "README.md").write_text(f"public {SECRET}\n", encoding="utf-8")
+    assert any("working copy of README.md" in p for p in problems(repo, history=False))
+
+
+def test_deleted_private_path_and_real_offer_in_history(repo):
+    # Review finding F02: content without a denylist term, committed and deleted again.
+    (repo / "reports").mkdir()
+    (repo / "reports" / "r.md").write_text("salary 1\n", encoding="utf-8")
+    (repo / "o.yaml").write_text("compensation: {monthly_base: 1}\n", encoding="utf-8")
+    git(repo, "add", "-f", "reports/r.md", "o.yaml")
+    git(repo, "commit", "-q", "-m", "add")
+    git(repo, "rm", "-q", "reports/r.md", "o.yaml")
+    git(repo, "commit", "-q", "-m", "remove")
+    assert problems(repo, history=False) == []
+    found = problems(repo, history=True)
+    assert "private path in history: reports/r.md" in found
+    assert any("without 'synthetic: true' in history: o.yaml" in p for p in found)
+
+
+@pytest.mark.parametrize("where", ["tag", "committer", "ref"])
+def test_terms_in_tags_committer_and_ref_names(repo, where):
+    if where == "tag":
+        git(repo, "tag", "-a", "v1", "-m", f"release for {SECRET}")
+        label = "tag metadata"
+    elif where == "committer":
+        (repo / "a.txt").write_text("a\n", encoding="utf-8")
+        git(repo, "add", "a.txt")
+        git(repo, "-c", f"user.name={SECRET}", "commit", "-q", "-m", "x",
+            "--author", "t <t@example.invalid>")
+        label = "commit metadata"
+    else:
+        git(repo, "branch", "acme-hidden-robotics")
+        (repo / "private" / "denylist.txt").write_text("acme-hidden-robotics\n", encoding="utf-8")
+        label = "ref names"
+    found = problems(repo, history=True)
+    assert any(label in p for p in found)
+    assert all(SECRET.lower() not in p.lower() for p in found)
