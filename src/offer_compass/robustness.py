@@ -37,8 +37,24 @@ def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
     return out
 
 
+def annuity(p: Profile, years: int) -> float:
+    return sum((1 + p.discount_rate) ** -(t - 0.5) for t in range(1, years + 1))
+
+
+def horizon_scale(p: Profile, metric: str, h: int) -> float:
+    """Factor that keeps a fixed anchor's per-year meaning when the horizon changes from the
+    profile's to `h`: present values scale with the annuity factor, totals with the years."""
+    if metric.startswith("pv."):
+        return annuity(p, h) / annuity(p, p.horizon_years)
+    if metric.startswith("total."):
+        return h / p.horizon_years
+    return 1.0
+
+
 def horizon_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:
-    """Re-evaluate under each alternative horizon (anchors re-derived when local)."""
+    """Re-evaluate under each alternative horizon. Local anchors are re-derived; fixed anchors on
+    present-value or total metrics are rescaled (see `horizon_scale`), so the money-per-year
+    exchange rate the anchors encode stays the same at every horizon."""
     from .evaluate import evaluate
 
     base_h = ev.profile.horizon_years
@@ -52,6 +68,10 @@ def horizon_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:
         prof.horizon_years = h
         prof.robustness.samples = 0
         prof.robustness.horizons = []
+        for c in prof.criteria.values():
+            if c.metric is not None and c.worst is not None and c.best is not None:
+                k = horizon_scale(ev.profile, c.metric, h)
+                c.worst, c.best = c.worst * k, c.best * k
         alt = evaluate(prof, offers, ev.rules, robustness=False)
         rows[h] = {r.offer_id: {"rank": r.rank, "score": r.point} for r in alt.results}
     leaders = {h: next((o for o, v in r.items() if v["rank"] == 1), None)
@@ -139,11 +159,13 @@ def implied_tradeoffs(p: Profile, weights: dict[str, float], anchors: dict[str, 
     per_unit = (w_w / w_f) * abs(af.best - af.worst) / abs(aw.worst - aw.best)
     metric = fin.metric or ""
     per_year = None
+    years = 1.0
     if metric.startswith("pv."):
-        annuity = sum((1 + p.discount_rate) ** -(t - 0.5) for t in range(1, p.horizon_years + 1))
-        per_year = per_unit / annuity
+        years = annuity(p, p.horizon_years)
+        per_year = per_unit / years
     elif metric.startswith("total."):
-        per_year = per_unit / p.horizon_years
+        years = float(p.horizon_years)
+        per_year = per_unit / years
     elif metric.startswith("year"):
         per_year = per_unit
     out = {
@@ -159,6 +181,10 @@ def implied_tradeoffs(p: Profile, weights: dict[str, float], anchors: dict[str, 
         out["stated_per_year"] = stated
         out["ratio"] = ratio
         out["consistent"] = 0.5 <= ratio <= 2.0
+        # The anchor spans that would reproduce the stated trade-off exactly (one at a time).
+        out["calibrated_financial_span"] = abs(af.best - af.worst) / ratio
+        out["calibrated_workload_span"] = abs(aw.worst - aw.best) * ratio
+        out["years_factor"] = years
     return out
 
 

@@ -264,10 +264,15 @@ fitted utility function.
   worth `(w_work / w_fin) x |fin_best - fin_worst| / |hours_worst - hours_best|` in units of the
   financial metric (converted to per year for present-value metrics). The profile's stated
   trade-off is compared with it; a ratio outside [0.5, 2] is flagged as inconsistent for you to
-  resolve. Nothing is adjusted automatically.
+  resolve. Nothing is adjusted automatically; the report and `offer-compass profile` print the
+  financial anchor span (or, alternatively, the workload span) that would reproduce the stated
+  trade-off exactly, which is how fixed anchors are calibrated.
 - **Horizon sensitivity.** The whole evaluation is repeated for each horizon in
   `robustness.horizons` (local scales re-derived per horizon), giving each offer's rank and
-  score by horizon and whether the leader is stable. Offers with steep raises or back-loaded
+  score by horizon and whether the leader is stable. Fixed anchors on present-value or total
+  metrics are rescaled by the annuity factor (or the number of years), so the money-per-year
+  exchange rate they encode does not drift with the horizon; without this, a longer horizon
+  would silently give money more weight. Offers with steep raises or back-loaded
   vesting typically gain with longer horizons.
 - **Monte Carlo.** Seeded. Three modes: inputs sampled independently from triangular
   distributions on their ranges; weights perturbed from a Dirichlet distribution with mean equal

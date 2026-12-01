@@ -122,6 +122,11 @@ def cmd_profile(a: argparse.Namespace) -> int:
         print(f"Implied: one fewer weekly hour is worth ~{to['per_weekly_hour_per_year']:,.0f} "
               "per year.")
         if "ratio" in to:
+            print(f"Stated: {to['stated_per_year']:,.0f} per year (implied/stated = "
+                  f"{to['ratio']:.2f}). Anchor spans that match it: financial "
+                  f"{to['calibrated_financial_span']:,.0f}, or workload "
+                  f"{to['calibrated_workload_span']:,.1f}.")
+        if "ratio" in to:
             flag = "consistent" if to["consistent"] else "INCONSISTENT - revisit swings"
             print(f"Stated: {to['stated_per_year']:,.0f} per year; ratio {to['ratio']:.2f} ({flag})")
     else:

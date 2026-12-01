@@ -321,6 +321,13 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                        "INCONSISTENT: revisit the swing weights or the stated trade-off")
             L.append(f"You stated {money(to['stated_per_year'])}; the implied value is "
                      f"{to['ratio']:.2f} times that, {verdict}.")
+            if abs(to["ratio"] - 1.0) > 0.01:
+                L.append(f"To match the stated value exactly, the financial anchors would span "
+                         f"{money(to['calibrated_financial_span'])} (now "
+                         f"{money(to['calibrated_financial_span'] * to['ratio'])}), or the "
+                         f"workload anchors {to['calibrated_workload_span']:,.1f} burden hours "
+                         f"(now {to['calibrated_workload_span'] / to['ratio']:,.1f}). Nothing is "
+                         "changed automatically.")
         L.append("")
 
     # 6. data quality

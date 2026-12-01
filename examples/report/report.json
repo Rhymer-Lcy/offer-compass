@@ -4506,7 +4506,10 @@
       "nonlinear": false,
       "stated_per_year": 6000.0,
       "ratio": 0.999253,
-      "consistent": true
+      "consistent": true,
+      "calibrated_financial_span": 861218.097618,
+      "calibrated_workload_span": 29.977594,
+      "years_factor": 2.870727
     },
     "monte_carlo": {
       "samples": 1000,
