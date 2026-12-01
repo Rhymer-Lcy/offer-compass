@@ -155,6 +155,9 @@ class Evaluator:
         m["workload.effective_hours"] = hours - low_value
         m["workload.annual_hours"] = annual_hours
         m["workload.effective_hourly"] = m["year1.disposable_cash"] / annual_hours
+        cash = sum(proj.evidence.values())
+        m["evidence.year1_written_share"] = (proj.evidence.get("verified", 0.0) / cash
+                                             if cash > 0 else 0.0)
         if offer.equity is not None:
             eq = offer.equity
             unit = fx_rate(p, eq.currency or offer.currency, p.base_currency, rates)

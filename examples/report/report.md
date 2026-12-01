@@ -150,14 +150,14 @@ You stated 6,000; the implied value is 1.00 times that, consistent (within a fac
 
 ## 6. Data quality
 
-How much of each offer rests on documents versus estimates and placeholders. Weight shares count rating criteria only; the money inputs are listed by tag.
+How much of each offer rests on documents versus estimates and placeholders. Year-1 gross cash is split by the tag of the input each amount comes from (verified = in writing); `evidence.year1_written_share` can be used in a constraint. Weight shares count rating criteria only; the money inputs are listed by tag.
 
-| Offer | Rating weight by source | Money/time inputs by source |
-|---|---|---|
-| `remote-overseas` | unknown 1%, unspecified 52% | estimate 5, unspecified 1, verified 1 |
-| `bank-shenzhen` | unspecified 53% | estimate 1, stated 2, unspecified 5, verified 3 |
-| `bigtech-shanghai` | unspecified 50%, verified 3% | estimate 3, stated 3, unspecified 5, verified 2 |
-| `startup-hangzhou` | estimate 3%, unknown 4%, unspecified 45% | estimate 4, stated 2, unspecified 4, verified 1 |
+| Offer | Year-1 gross cash by source | Rating weight by source | Money/time inputs by source |
+|---|---|---|---|
+| `remote-overseas` | verified 100% | unknown 1%, unspecified 52% | estimate 5, unspecified 1, verified 1 |
+| `bank-shenzhen` | stated 13%, verified 87% | unspecified 53% | estimate 1, stated 2, unspecified 5, verified 3 |
+| `bigtech-shanghai` | stated 6%, verified 94% | unspecified 50%, verified 3% | estimate 3, stated 3, unspecified 5, verified 2 |
+| `startup-hangzhou` | stated 14%, verified 86% | estimate 3%, unknown 4%, unspecified 45% | estimate 4, stated 2, unspecified 4, verified 1 |
 
 ## 7. Notes, assumptions and rules
 

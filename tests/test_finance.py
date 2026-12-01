@@ -235,3 +235,17 @@ def test_housing_fund_value_range_and_offer_override(rules):
         pytest.approx(33600 * 0.5 + 19200 + 4800)
     with pytest.raises(ValueError, match="0..1.2"):
         make_profile(valuation={"housing_fund": [0.5, 1.5]})
+
+
+def test_year1_cash_evidence_by_source(rules):
+    from offer_compass.evaluate import Evaluator
+
+    o = make_offer(compensation={
+        "monthly_base": {"value": 20000, "source": "verified"}, "months_per_year": 13,
+        "performance_bonus_months": {"low": 0, "base": 2, "high": 3, "source": "stated"},
+        "signing_bonus": {"value": 20000, "source": "estimate"}})
+    p = year1(o, rules=rules)
+    assert p.evidence == pytest.approx({"verified": 13 * 20000, "stated": 40000,
+                                        "estimate": 20000})
+    m, _, _ = Evaluator(make_profile(), [o], rules).metrics(o, BASE)
+    assert m["evidence.year1_written_share"] == pytest.approx(260000 / 320000)

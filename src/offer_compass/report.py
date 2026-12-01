@@ -347,7 +347,10 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     L.append("## 6. Data quality")
     L.append("")
     L.append("How much of each offer rests on documents versus estimates and placeholders. "
-             "Weight shares count rating criteria only; the money inputs are listed by tag.")
+             "Year-1 gross cash is split by the tag of the input each amount comes from "
+             "(verified = in writing); `evidence.year1_written_share` can be used in a "
+             "constraint. Weight shares count rating criteria only; the money inputs are "
+             "listed by tag.")
     L.append("")
     rows = []
     for i in ids:
@@ -366,8 +369,13 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                 tags.update(input_sources(sub, part + ".").values())
         rating_txt = ", ".join(f"{k} {pct(v)}" for k, v in sorted(share.items())) or "-"
         money_txt = ", ".join(f"{k} {v}" for k, v in sorted(tags.items())) or "-"
-        rows.append([f"`{i}`", rating_txt, money_txt])
-    L += _table(["Offer", "Rating weight by source", "Money/time inputs by source"], rows)
+        ev_cash = d.projections["base"].evidence
+        tot = sum(ev_cash.values())
+        cash_txt = ", ".join(f"{k} {pct(v / tot)}" for k, v in sorted(ev_cash.items())
+                             ) if tot > 0 else "-"
+        rows.append([f"`{i}`", cash_txt, rating_txt, money_txt])
+    L += _table(["Offer", "Year-1 gross cash by source", "Rating weight by source",
+                 "Money/time inputs by source"], rows)
     L.append("")
 
     # 7. notes

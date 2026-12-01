@@ -163,6 +163,13 @@ Every projection produces `year<t>.<item>`, `total.<item>` and `pv.<item>` for e
 `contract.noncompete_months` and `offer.city`. Each metric is a triple (pessimistic, base,
 optimistic). Criteria and constraints can reference any of them ([inputs.md](inputs.md)).
 
+**Evidence quality.** Year-1 gross cash is split by the provenance tag of the input each amount
+comes from (base salary and guaranteed months, allowances, guaranteed bonus, variable bonus,
+sign-on). `evidence.year1_written_share` is the part backed by written terms (`verified`); a
+discretionary bonus that is only "target" or verbal should be tagged `stated` with a range whose
+low end is what the contract guarantees (often 0), so its uncertainty enters the band and its
+weakness shows here.
+
 ## 6. Hard constraints
 
 Constraints are conjunctive screens applied before compensatory scoring, because no amount of

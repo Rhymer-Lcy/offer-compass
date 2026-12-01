@@ -101,6 +101,8 @@ class Projection:
     notes: list[str] = field(default_factory=list)
     rules_used: list[str] = field(default_factory=list)
     plain_notes: list[str] = field(default_factory=list)
+    # Year-1 gross cash by the provenance tag of the input it comes from (shares matter only).
+    evidence: dict[str, float] = field(default_factory=dict)
     yearly_notes: dict[str, list[int]] = field(default_factory=dict)
 
     def total(self, name: str) -> float:
@@ -291,6 +293,7 @@ def project(
 
     years: list[Year] = []
     pieces: list[_Piece] = []
+    evidence: dict[str, float] = {}
     # Income tax is settled per calendar year. When the job starts after January, the last
     # calendar year of the horizon is completed with one more (discarded) job year, so that its
     # annual deductions are not spread over a part-year of income.
@@ -314,6 +317,18 @@ def project(
             perf = 0.0
         y.annual_bonus = ((comp.months_per_year - 12) * base_t + guaranteed) * months / 12.0 + perf
         y.signing_bonus = signing if t == 1 else 0.0
+        if t == 1:
+            perf_q = comp.performance_bonus_months or comp.performance_bonus_amount
+            for q, amount in (
+                (comp.monthly_base, y.regular_wages - allowance * months
+                 + (comp.months_per_year - 12) * base_t * months / 12.0),
+                (comp.cash_allowances_monthly, allowance * months),
+                (comp.guaranteed_bonus, guaranteed * months / 12.0),
+                (perf_q, perf),
+                (comp.signing_bonus, signing),
+            ):
+                if q is not None and amount > 0:
+                    evidence[q.source.value] = evidence.get(q.source.value, 0.0) + amount
         y.gross_cash = y.regular_wages + y.annual_bonus + y.signing_bonus
 
         # ---------------- contributions (China income tax is settled per calendar year below)
@@ -463,7 +478,8 @@ def project(
         y.net_value = y.cash_savings + y.restricted_valued + y.equity_valued
 
     return Projection(years=years, notes=notes.render(), rules_used=used,
-                      plain_notes=list(notes), yearly_notes=dict(notes._yearly))
+                      plain_notes=list(notes), yearly_notes=dict(notes._yearly),
+                      evidence=evidence)
 
 
 @dataclass

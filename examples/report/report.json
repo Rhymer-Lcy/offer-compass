@@ -485,6 +485,11 @@
         0.0,
         0.0
       ],
+      "evidence.year1_written_share": [
+        0.928571,
+        0.866667,
+        0.8125
+      ],
       "pv.annual_bonus": [
         189467.981476,
         292642.795615,
@@ -1362,6 +1367,11 @@
         0.100189,
         0.150153
       ],
+      "evidence.year1_written_share": [
+        1.0,
+        0.942029,
+        0.844156
+      ],
       "pv.annual_bonus": [
         344487.239047,
         477564.739559,
@@ -2238,6 +2248,11 @@
         0.0,
         0.0,
         0.0
+      ],
+      "evidence.year1_written_share": [
+        1.0,
+        1.0,
+        1.0
       ],
       "fact.cross_border_tax_compliant": [
         1.0,
@@ -3130,6 +3145,11 @@
         0.0,
         0.030089,
         0.182499
+      ],
+      "evidence.year1_written_share": [
+        0.937965,
+        0.863014,
+        0.799154
       ],
       "pv.annual_bonus": [
         0.0,
