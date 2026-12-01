@@ -54,3 +54,35 @@ def test_random_picker_stays_in_range_and_is_seeded():
 def test_scaled_keeps_order_for_negative_factor():
     q = Q.model_validate([1, 2, 3]).scaled(-1)
     assert (q.low, q.base, q.high) == (-3, -2, -1)
+
+
+def test_temporary_quantities_never_share_a_draw():
+    # Review finding F11: a quantity created and dropped inside one sample (an unrated
+    # sub-criterion) must not inherit the draw of an earlier, already released one.
+    pick = Picker(rng=random.Random(0))
+    draws = [pick(Q.model_validate([1, 3, 5])) for _ in range(10)]
+    assert len(set(draws)) == 10
+
+
+def test_unrated_subcriteria_are_independent_and_profile_values_shared(rules):
+    from conftest import make_offer, make_profile
+
+    from offer_compass.evaluate import Evaluator
+
+    prof = make_profile(valuation={"housing_fund": [0.5, 0.8, 1.0]},
+                        criteria={"career": {"swing": 50, "sub": {f"s{k}": 1 for k in range(8)}}})
+    a, b = make_offer(id="a"), make_offer(id="b")
+    ev = Evaluator(prof, [a, b], rules)
+    for seed in range(4):
+        pick = Picker(rng=random.Random(seed))
+        ma, pa, _ = ev.metrics(a, pick, with_stress=False)
+        mb, pb, _ = ev.metrics(b, pick, with_stress=False)
+        ratings = [ma[f"rating.career.s{k}"] for k in range(8)]
+        assert len(set(ratings)) == 8  # independent within an offer
+        assert ma["rating.career.s0"] != mb["rating.career.s0"]  # and across offers
+        # the profile's housing-fund value is one draw shared by both offers
+        ya, yb = pa.years[0], pb.years[0]
+        assert ya.restricted_valued - ya.enterprise_annuity - ya.pension_account \
+            - ya.medical_account == pytest.approx(
+                (yb.restricted_valued - yb.enterprise_annuity - yb.pension_account
+                 - yb.medical_account) * ya.housing_fund / yb.housing_fund)

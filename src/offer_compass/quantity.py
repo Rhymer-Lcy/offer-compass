@@ -108,7 +108,8 @@ class Picker:
     """
 
     def __init__(self, scenario: str = "base", rng: random.Random | None = None,
-                 shared: dict[int, float] | None = None, pinned: dict[int, float] | None = None):
+                 shared: dict[int, tuple[Q, float]] | None = None,
+                 pinned: dict[int, float] | None = None):
         """With `rng`, each quantity is drawn at most once per picker: the same `Q` object
         (an exchange rate or a personal valuation factor in the profile) gets the same value
         wherever it is used, so one picker reused for every offer makes one coherent sample of
@@ -117,7 +118,10 @@ class Picker:
             raise ValueError(f"unknown scenario {scenario!r}")
         self.scenario = scenario if rng is None else "sample"
         self.rng = rng
-        self.shared: dict[int, float] = {} if shared is None else shared
+        # The cache keeps a reference to every quantity it has sampled: while the picker lives,
+        # no other object can be given the same id(), so a temporary quantity (an unrated
+        # sub-criterion is created afresh each time) never inherits another's draw.
+        self.shared: dict[int, tuple[Q, float]] = {} if shared is None else shared
         # `pinned` fixes chosen quantities (by object) to a value inside their range, e.g. a
         # bonus just above a tax threshold when searching a scenario for its true extreme.
         self.pinned: dict[int, float] = pinned or {}
@@ -131,9 +135,11 @@ class Picker:
             if q.low == q.high:
                 return q.base
             key = id(q)
-            if key not in self.shared:
-                self.shared[key] = self.rng.triangular(q.low, q.high, q.base)
-            return self.shared[key]
+            hit = self.shared.get(key)
+            if hit is None or hit[0] is not q:
+                hit = (q, self.rng.triangular(q.low, q.high, q.base))
+                self.shared[key] = hit
+            return hit[1]
         if self.scenario == "base":
             return q.base
         good = self.scenario == "optimistic"

@@ -4702,10 +4702,10 @@
           "startup-hangzhou": 0.0
         },
         "both": {
-          "remote-overseas": 0.892,
-          "bank-shenzhen": 0.032,
-          "bigtech-shanghai": 0.074,
-          "startup-hangzhou": 0.002
+          "remote-overseas": 0.904,
+          "bank-shenzhen": 0.027,
+          "bigtech-shanghai": 0.068,
+          "startup-hangzhou": 0.001
         }
       }
     },
