@@ -158,3 +158,30 @@ def test_weight_sets_reject_unknown_criteria():
 
     with pytest.raises(ValidationError, match="unknown criteria"):
         make_profile(robustness={"weight_sets": {"old": {"remote": 50}}})
+
+
+def test_monte_carlo_splits_exact_ties_and_shares_common_draws(rules):
+    # Review finding F08: identical offers must not split 100% / 0% under weight perturbation.
+    prof = make_profile(fx={"USD": {"rate": [6.0, 7.0, 8.0]}},
+                        robustness={"samples": 200, "seed": 3})
+    a = make_offer(id="a", currency="USD", city=None, social_insurance={"base": "none"},
+                   compensation={"monthly_base": 3000, "income_type": "service_fee"},
+                   ratings={"career": {"learning": 3, "team_quality": 3}})
+    b = make_offer(id="b", currency="USD", city=None, social_insurance={"base": "none"},
+                   compensation={"monthly_base": 3000, "income_type": "service_fee"},
+                   ratings={"career": {"learning": 3, "team_quality": 3}})
+    modes = evaluate(prof, [a, b], rules).robustness["monte_carlo"]["modes"]
+    # The only uncertainty is the shared exchange rate, so every sample is an exact tie.
+    for mode in ("inputs", "weights", "both"):
+        assert modes[mode] == pytest.approx({"a": 0.5, "b": 0.5})
+
+
+def test_one_picker_draws_each_shared_quantity_once():
+    import random
+
+    from offer_compass.quantity import Picker, Q
+
+    q = Q(low=1, base=2, high=3)
+    pick = Picker(rng=random.Random(1))
+    assert pick(q) == pick(q)
+    assert Picker(rng=random.Random(1))(q) == pick(q)

@@ -107,11 +107,17 @@ class Picker:
     end of every range at once, which is the widest band the stated ranges allow.
     """
 
-    def __init__(self, scenario: str = "base", rng: random.Random | None = None):
+    def __init__(self, scenario: str = "base", rng: random.Random | None = None,
+                 shared: dict[int, float] | None = None):
+        """With `rng`, each quantity is drawn at most once per picker: the same `Q` object
+        (an exchange rate or a personal valuation factor in the profile) gets the same value
+        wherever it is used, so one picker reused for every offer makes one coherent sample of
+        the shared uncertainties, while each offer's own inputs stay independent."""
         if rng is None and scenario not in SCENARIOS:
             raise ValueError(f"unknown scenario {scenario!r}")
         self.scenario = scenario if rng is None else "sample"
         self.rng = rng
+        self.shared: dict[int, float] = {} if shared is None else shared
 
     def __call__(self, q: Q | None, benefit: bool = True, default: float = 0.0) -> float:
         if q is None:
@@ -119,7 +125,10 @@ class Picker:
         if self.rng is not None:
             if q.low == q.high:
                 return q.base
-            return self.rng.triangular(q.low, q.high, q.base)
+            key = id(q)
+            if key not in self.shared:
+                self.shared[key] = self.rng.triangular(q.low, q.high, q.base)
+            return self.shared[key]
         if self.scenario == "base":
             return q.base
         good = self.scenario == "optimistic"

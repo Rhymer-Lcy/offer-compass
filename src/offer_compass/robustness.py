@@ -7,8 +7,10 @@
   person said directly - a consistency check on the elicited weights.
 * Monte Carlo (seeded, so reproducible): the share of samples in which each offer comes first
   when inputs vary within their stated ranges (triangular), when weights are perturbed
-  (Dirichlet), and both. This is stability under the stated ranges, not a probability that an
-  offer is "really" best.
+  (Dirichlet), and both. Shared uncertainties (exchange rates, personal valuation factors) are
+  drawn once per sample for all offers; each offer's own inputs are drawn independently; an
+  exact tie is split equally. This is stability under the stated ranges, not a probability that
+  an offer is "really" best.
 """
 
 from __future__ import annotations
@@ -279,23 +281,24 @@ def monte_carlo(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResul
     out = {"samples": cfg.samples, "seed": cfg.seed, "modes": {}}
     for mode_i, mode in enumerate(("inputs", "weights", "both")):
         rng = random.Random(cfg.seed + mode_i)
-        wins = dict.fromkeys(ids, 0)
+        wins = dict.fromkeys(ids, 0.0)
         for _ in range(cfg.samples):
             weights = ev.weights
             if mode in ("weights", "both"):
                 weights = _dirichlet(rng, ev.weights, cfg.weight_concentration)
-            best_id, best_score = None, -1e18
+            pick = Picker(rng=rng)  # one sample of the shared uncertainties for every offer
+            scores = {}
             for oid in ids:
                 if mode == "weights":
                     vals = base_vals[oid]
                 else:
-                    m, _, _ = ev.metrics(evaluation.offers[oid].offer, Picker(rng=rng),
+                    m, _, _ = ev.metrics(evaluation.offers[oid].offer, pick,
                                          with_stress=need_stress)
                     vals = ev.criterion_values(m)
-                score = ev.total(vals, weights)
-                if score > best_score:
-                    best_id, best_score = oid, score
-            assert best_id is not None
-            wins[best_id] += 1
+                scores[oid] = ev.total(vals, weights)
+            top = max(scores.values())
+            leaders = [oid for oid, s in scores.items() if s >= top - 1e-9]
+            for oid in leaders:  # an exact tie is shared, whatever the order of the offers
+                wins[oid] += 1.0 / len(leaders)
         out["modes"][mode] = {oid: wins[oid] / cfg.samples for oid in ids}
     return out

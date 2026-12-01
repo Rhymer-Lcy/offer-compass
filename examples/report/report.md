@@ -12,9 +12,9 @@ The score is 0-100 (100 = best on every criterion at the anchors). The band runs
 
 | Rank | Offer | Score | Band | First in samples (inputs / weights / both) | Constraints |
 |---|---|---|---|---|---|
-| 1 | Example Overseas SaaS Co. - Remote Engineer (contractor) (`remote-overseas`) | 55.4 | 47.8 to 66.1 | 100% / 97% / 92% | ok |
-| 2 | Example Foreign Bank Tech Centre - Engineer (`bank-shenzhen`) | 47.6 | 42.7 to 54.7 | 0% / 1% / 2% | ok |
-| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.5 | 38.8 to 59.2 | 0% / 3% / 6% | review |
+| 1 | Example Overseas SaaS Co. - Remote Engineer (contractor) (`remote-overseas`) | 55.4 | 47.8 to 66.1 | 100% / 97% / 89% | ok |
+| 2 | Example Foreign Bank Tech Centre - Engineer (`bank-shenzhen`) | 47.6 | 42.7 to 54.7 | 0% / 1% / 3% | ok |
+| 3 | Example Listed Internet Co. - Senior Engineer (`bigtech-shanghai`) | 44.5 | 38.8 to 59.2 | 0% / 3% / 7% | review |
 | 4 | Example Robotics Startup - Lead Engineer (`startup-hangzhou`) | 39.3 | 30.4 to 67.5 | 0% / 0% / 0% | to verify |
 
 Constraints: ok = every applicable hard constraint holds even in the pessimistic case; to verify = at least one depends on missing or uncertain information (see section 2); review = a provisional limit (on_fail: review) is violated and needs your decision; excluded = at least one is violated even in the optimistic case.

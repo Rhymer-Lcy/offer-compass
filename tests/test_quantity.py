@@ -40,14 +40,15 @@ def test_picker_directions():
 
 
 def test_random_picker_stays_in_range_and_is_seeded():
+    # One picker is one sample; a stream of samples uses a fresh picker per draw.
     q = Q.model_validate([10, 20, 40])
-    p1, p2 = Picker(rng=random.Random(1)), Picker(rng=random.Random(1))
-    first = [p1(q) for _ in range(5)]
-    assert first == [p2(q) for _ in range(5)]
+    r1, r2 = random.Random(1), random.Random(1)
+    first = [Picker(rng=r1)(q) for _ in range(5)]
+    assert first == [Picker(rng=r2)(q) for _ in range(5)]
     assert len(set(first)) == 5  # a real sequence, not one value repeated
-    p = Picker(rng=random.Random(2))
-    assert all(10 <= p(q) <= 40 for _ in range(500))
-    assert p(Q.model_validate(3)) == 3
+    r = random.Random(2)
+    assert all(10 <= Picker(rng=r)(q) <= 40 for _ in range(500))
+    assert Picker(rng=r)(Q.model_validate(3)) == 3
 
 
 def test_scaled_keeps_order_for_negative_factor():
