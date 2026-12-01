@@ -226,6 +226,7 @@ def project(
     unit = fx_rate(profile, offer.currency, calc_cur)
     to_base = fx_rate(profile, calc_cur, profile.base_currency)
     v = profile.valuation
+    hf_value = pick(offer.social_insurance.housing_fund_value or v.housing_fund)
 
     base0 = pick(comp.monthly_base) * unit
     allowance = pick(comp.cash_allowances_monthly) * unit
@@ -438,7 +439,7 @@ def project(
 
         y.restricted_nominal = (y.housing_fund + y.enterprise_annuity + y.pension_account
                                 + y.medical_account)
-        y.restricted_valued = (y.housing_fund * v.housing_fund
+        y.restricted_valued = (y.housing_fund * hf_value
                                + y.enterprise_annuity * v.enterprise_annuity
                                + y.pension_account * v.pension_account
                                + y.medical_account * v.medical_account)

@@ -79,6 +79,12 @@ class SocialInsurance(Strict):
     housing_fund_employer_rate: float | None = Field(None, ge=0, le=0.12)
     enterprise_annuity_employer_rate: float = Field(0.0, ge=0, le=0.08)
     enterprise_annuity_employee_rate: float = Field(0.0, ge=0, le=0.08)
+    housing_fund_value: Q | None = Field(
+        None,
+        description="Offer-specific cash value of one unit of housing fund, overriding the "
+        "profile: usability depends on the contributing city, the property location, the loan "
+        "type and the extraction rules and limits that apply to this job.",
+    )
     city_overrides: dict[str, float] = Field(
         default_factory=dict, description="Replace individual city rule values for this offer."
     )
@@ -297,13 +303,22 @@ class RiskAttitude(Strict):
 class Valuation(Strict):
     """How much one unit of a restricted or in-kind benefit is worth to you in cash."""
 
-    housing_fund: float = Field(ge=0, le=1.2)
+    housing_fund: Q = Field(
+        description="Cash value of one unit of housing fund; a range when usability is uncertain "
+        "(e.g. 0.9, or 1.0 once mortgage-repayment extraction is confirmed)."
+    )
     medical_account: float = Field(ge=0, le=1.2)
     pension_account: float = Field(ge=0, le=1.2)
     enterprise_annuity: float = Field(ge=0, le=1.2)
     in_kind: float = Field(ge=0, le=1.2)
     equity_realization_listed: Q
     equity_realization_private: Q
+
+    @model_validator(mode="after")
+    def _hf_range(self) -> Valuation:
+        if not (self.housing_fund.low >= 0 and self.housing_fund.high <= 1.2):
+            raise ValueError("housing_fund value must lie within 0..1.2")
+        return self
 
 
 class TaxPersonal(Strict):

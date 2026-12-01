@@ -219,3 +219,19 @@ def test_city_without_rule_pack_is_estimated_not_dropped(rules):
     assert any("atlantis: no social insurance rule pack" in n and "to verify" in n
                for n in p.notes)
     assert any("marked 'estimated'" in n for n in p.notes)
+
+
+def test_housing_fund_value_range_and_offer_override(rules):
+    # 20000 x 7% x 2 sides x 12 = 33600 of housing fund in the year
+    prof = make_profile(valuation={"housing_fund": {"low": 0.9, "base": 0.9, "high": 1.0}})
+    o = make_offer()
+    assert project(o, prof, rules, Picker("base")).years[0].restricted_valued == \
+        pytest.approx(33600 * 0.9 + 19200 + 4800)
+    assert project(o, prof, rules, Picker("optimistic")).years[0].restricted_valued == \
+        pytest.approx(33600 * 1.0 + 19200 + 4800)
+    # an offer whose city cannot use the fund for this mortgage overrides the profile
+    o2 = make_offer(social_insurance={"housing_fund_value": 0.5})
+    assert project(o2, prof, rules, Picker("base")).years[0].restricted_valued == \
+        pytest.approx(33600 * 0.5 + 19200 + 4800)
+    with pytest.raises(ValueError, match="0..1.2"):
+        make_profile(valuation={"housing_fund": [0.5, 1.5]})
