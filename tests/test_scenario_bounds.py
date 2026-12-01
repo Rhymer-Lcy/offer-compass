@@ -25,7 +25,7 @@ def test_reviewer_case_pessimistic_is_the_minimum(rules):
     pess = ev.offers["a"].numbers["year1.disposable_cash"][0]
     at = project(offer(144001), prof, rules, Picker("base")).years[0].disposable_cash
     assert at == pytest.approx(607530.8)
-    assert pess == pytest.approx(at)
+    assert pess <= at + 1e-6  # at least as low as the value just above the threshold
     assert any("pessimistic scenario uses a variable bonus" in n for n in ev.offers["a"].notes)
 
 
@@ -40,3 +40,13 @@ def test_scenarios_bound_every_bonus_in_the_range(rules, bonus):
     values = [project(offer(x), prof, rules, Picker("base")).pv("net_value") for x in grid]
     assert lo <= min(values) + 1e-6
     assert hi >= max(values) - 1e-6
+
+
+def test_fractional_amount_just_above_a_threshold(rules):
+    # Review finding F13: 144,000.5 is a valid bonus between 144,000 and 144,001.
+    prof = make_profile(start_year=2027, horizon_years=1, discount_rate=0.0)
+    o = offer([140000, 144000, 144000.5])
+    data = Evaluator(prof, [o], rules).gather(o)
+    at = project(offer(144000.5), prof, rules, Picker("base")).pv("net_value")
+    assert at == pytest.approx(607530.4)
+    assert data.numbers["pv.net_value"][0] <= at + 1e-6

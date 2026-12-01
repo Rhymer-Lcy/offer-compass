@@ -251,9 +251,11 @@ class Evaluator:
         """Make the pessimistic (optimistic) scenario the true minimum (maximum) over the range
         of the variable bonus. Separate annual-bonus taxation has thresholds at which one more
         yuan of bonus costs thousands in tax, so a bonus just above a threshold inside the range
-        can leave less than the low end. Every threshold crossing inside the range (just above
-        and at the threshold, for each year of the horizon) is evaluated and the worst (best)
-        present value of net economic value is kept; the report says when that happened."""
+        can leave less than the low end. Every threshold crossing inside the range (at the
+        threshold and one fen above it, for each year of the horizon) is evaluated and the worst
+        (best) present value of net economic value is kept; the report says when that happened.
+        This bounds that metric over the bonus range with every other input at its scenario end;
+        it is not a proof of a global bound (see docs/methodology.md, section 2)."""
         comp = offer.compensation
         q = comp.performance_bonus_months or comp.performance_bonus_amount
         if offer.jurisdiction != "cn" or comp.income_type != "wages" or q is None \
@@ -274,7 +276,8 @@ class Evaluator:
             for b in pol.monthly_brackets:
                 if b.upto is None:
                     continue
-                for total in (12 * b.upto, 12 * b.upto + 1.0):
+                # at the threshold, and one fen (the smallest unit of money) above it
+                for total in (12 * b.upto, 12 * b.upto + 0.01):
                     perf = total - fixed
                     v = (perf / (base0 * growth) if comp.performance_bonus_months is not None
                          else perf / (unit * growth))

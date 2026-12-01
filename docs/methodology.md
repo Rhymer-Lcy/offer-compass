@@ -35,11 +35,18 @@ is better, more rent is worse), so taking every input at its unfavourable end gi
 value the stated ranges allow. Separate annual-bonus taxation breaks that monotonicity: at each
 threshold of its monthly table one more yuan of bonus can cost thousands in tax, so a bonus just
 above a threshold *inside* the range can leave less than the low end. For a variable bonus with a
-range, the pessimistic (optimistic) scenario therefore also evaluates the bonus at and just above
-every threshold inside the range, for each year of the horizon, and keeps the lowest (highest)
-present value of net economic value; the report notes when an interior point replaced the end.
-The ends are then bounds on that metric over the bonus range; other metrics of the chosen
-scenario follow from the same inputs. The Monte Carlo samples interior points directly.
+range, the pessimistic (optimistic) scenario therefore also evaluates the bonus at every
+threshold inside the range and one fen (0.01, the smallest unit of money) above it, for each year
+of the horizon, and keeps the lowest (highest) present value of net economic value; the report
+notes when an interior point replaced the end.
+
+What this does and does not prove: with every other input held at its scenario end, the
+scenario's present value of net economic value bounds that metric over the variable-bonus range
+(amounts are in fen). It is not a proven global bound. A guaranteed extra month or a fixed bonus
+can itself cross a threshold as the salary varies inside its range, and a raise moves later
+years' thresholds; those joint interior points are not searched. The scenarios are therefore
+coherent, representative extremes, exact for the bonus dimension; the Monte Carlo samples
+interior points of all inputs.
 
 ## 3. Cash-flow projection (`finance.py`)
 
