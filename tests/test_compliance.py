@@ -85,3 +85,15 @@ def test_review_constraint_flags_without_excluding(rules):
     hard = make_profile(constraints=[{"metric": "contract.noncompete_months", "max": 6}])
     ev = evaluate(hard, [long, short], rules, robustness=False)
     assert {r.offer_id: r.excluded for r in ev.results} == {"long": True, "short": False}
+
+
+def test_probation_without_a_contract_term_warns(rules):
+    o = make_offer(compensation={"monthly_base": 20000, "probation_months": 6,
+                                 "probation_pay_ratio": 0.9})
+    found = contract_checks(o, rules)
+    assert ("warning", "a: probation of 6 months but no contract term stated; it is lawful only "
+            "with a fixed term of at least 3 years or an open-ended contract - confirm the "
+            "term") in found
+    o2 = make_offer(compensation={"monthly_base": 20000, "probation_months": 2},
+                    contract={"term_years": 3})
+    assert not any("no contract term" in m for _, m in contract_checks(o2, rules))
