@@ -74,3 +74,17 @@ def test_stale_undated_and_unsourced_rates_warn():
     assert w == ["exchange rate HKD has no as_of date", "exchange rate HKD has no source"]
     w = fx_warnings(p, date(2027, 6, 1))
     assert any("USD is dated 2026-11-30, more than 90 days ago" in x for x in w)
+
+
+def test_direction_follows_net_exposure(rules):
+    # Review finding F07: pay of 1,000 USD a month but rent of 3,000 USD: net short USD, so a
+    # stronger USD is the pessimistic case.
+    p = make_profile(fx={"USD": USD})
+    o = make_offer(currency="USD", social_insurance={"base": "none"}, city=None,
+                   compensation={"monthly_base": 1000, "income_type": "service_fee"},
+                   living_costs={"currency": "USD", "rent_monthly": 3000})
+    nv = {s: project(o, p, rules, Picker(s)).years[0].net_value
+          for s in ("pessimistic", "base", "optimistic")}
+    assert nv["pessimistic"] < nv["base"] < nv["optimistic"]
+    assert project(o, p, rules, Picker("pessimistic")).years[0].living_costs == \
+        pytest.approx(12 * 3000 * 7.5)

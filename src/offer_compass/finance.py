@@ -131,15 +131,44 @@ class FxError(ValueError):
 Rates = dict[str, float]
 
 
+def currency_exposure(offer: Offer) -> dict[str, float]:
+    """Net base-case amount held in each currency over one year: pay, bonuses, sign-on and the
+    equity grant's intrinsic value, minus living and relocation costs. Only the sign is used: a
+    currency you are long in (positive) hurts when it weakens, one you are short in when it
+    strengthens. Taxes are ignored, which matters only for a currency whose income and costs
+    nearly cancel."""
+    comp = offer.compensation
+    out: dict[str, float] = {}
+
+    def add(cur: str, amount: float) -> None:
+        out[cur] = out.get(cur, 0.0) + amount
+
+    def base(q) -> float:
+        return q.base if q is not None else 0.0
+
+    salary = base(comp.monthly_base)
+    add(offer.currency, salary * comp.months_per_year + 12 * base(comp.cash_allowances_monthly)
+        + salary * base(comp.performance_bonus_months) + base(comp.performance_bonus_amount)
+        + base(comp.guaranteed_bonus) + base(comp.signing_bonus))
+    eq = offer.equity
+    if eq is not None:
+        add(eq.currency or offer.currency,
+            eq.units * max(eq.price_per_unit.base - eq.strike_price, 0.0))
+    lc = offer.living_costs
+    add(lc.currency or offer.currency,
+        -(12 * (base(lc.rent_monthly) + base(lc.other_monthly)) + base(lc.relocation_one_off)
+          - base(lc.relocation_reimbursed)))
+    return out
+
+
 def pick_rates(profile: Profile, offer: Offer, pick: Picker) -> Rates:
     """One exchange rate per currency for one scenario (or sample), drawn once so that every
-    conversion in the projection uses the same rate. Currencies the offer pays in (salary,
-    equity) are benefits: the pessimistic scenario takes the low end of their range; any other
-    currency (living costs abroad) takes the high end."""
-    income = {offer.currency}
-    if offer.equity is not None:
-        income.add(offer.equity.currency or offer.currency)
-    return {cur: pick(fx.rate, benefit=cur in income) for cur, fx in profile.fx.items()}
+    conversion in the projection uses the same rate. The direction follows the offer's net
+    exposure: for a currency it is long in (more income than costs), the pessimistic scenario
+    takes the low end of the range; for one it is short in, the high end."""
+    exposure = currency_exposure(offer)
+    return {cur: pick(fx.rate, benefit=exposure.get(cur, 0.0) >= 0.0)
+            for cur, fx in profile.fx.items()}
 
 
 def fx_rate(profile: Profile, cur_from: str, cur_to: str, rates: Rates | None = None) -> float:
