@@ -196,6 +196,14 @@ the profile (comparable across runs) or, if absent, from the range spanned by th
 scale; the report says so). If every offer has the same value, the criterion scores a neutral 50
 and cannot change the ranking.
 
+Fixed anchors make scores comparable across runs and immune to rank reversal (section 8), but a
+clamped scale ignores differences beyond an anchor; the report lists every offer that reaches
+beyond fixed anchors in any scenario. A linear criterion may set `extrapolate: true`: the scale
+then continues past the anchors (scores below 0 or above 100), so the anchors fix the exchange
+rate between criteria (for example money per weekly hour) without capping it. This is the
+natural choice for money and hours once their anchors have been calibrated against a stated
+trade-off.
+
 **Ratings.** Rated criteria average their sub-criteria with sub-weights; a rating `r` in 1-5 maps
 to `(r - 1) / 4 x 100`. Anchored rubrics (1 / 3 / 5) are in `data/criteria.yaml`. An unrated
 sub-criterion is the range [1, 5] with base `missing.rating_base` (default 3), so missing

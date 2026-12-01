@@ -145,3 +145,33 @@ def test_profile_template_parses():
     import yaml
     text = (resources.files("offer_compass") / "data" / "profile.template.yaml").read_text("utf-8")
     Profile.model_validate(yaml.safe_load(text))
+
+
+def test_extrapolated_linear_scale_is_not_clamped():
+    assert value_function(150, 0, 100) == 100.0
+    assert value_function(150, 0, 100, extrapolate=True) == 150.0
+    assert value_function(-20, 0, 100, extrapolate=True) == -20.0
+    assert value_function(30, 50, 10, extrapolate=True) == 50.0  # lower is better
+
+
+def test_extrapolate_needs_fixed_linear_anchors():
+    with pytest.raises(ValidationError, match="extrapolate"):
+        make_profile(criteria={"financial": {"swing": 100, "extrapolate": True}})
+    with pytest.raises(ValidationError, match="extrapolate"):
+        make_profile(criteria={"financial": {"swing": 100, "worst": 0, "best": 1e6,
+                                             "shape": 2, "extrapolate": True}})
+
+
+def test_offers_beyond_fixed_anchors_are_reported(rules):
+    a = make_offer(id="a", workload={"weekly_hours": 70})
+    b = make_offer(id="b")
+    clamp = make_profile(criteria={"workload": {"swing": 50, "worst": 60, "best": 40}})
+    ev = evaluate(clamp, [a, b], rules, robustness=False)
+    assert any("criterion 'workload': a reach beyond the anchors" in n for n in ev.notes)
+    work = {r.offer_id: r.criteria["workload"].mid for r in ev.results}
+    assert work["a"] == 0.0
+    ext = make_profile(criteria={"workload": {"swing": 50, "worst": 60, "best": 40,
+                                              "extrapolate": True}})
+    ev = evaluate(ext, [a, b], rules, robustness=False)
+    assert not any("beyond the anchors" in n for n in ev.notes)
+    assert {r.offer_id: r.criteria["workload"].mid for r in ev.results}["a"] == -50.0

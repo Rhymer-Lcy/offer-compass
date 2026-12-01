@@ -79,6 +79,7 @@ class Anchor:
     best: float
     local: bool
     shape: float
+    extrapolate: bool = False
 
 
 @dataclass
@@ -231,7 +232,19 @@ class Evaluator:
                 raise KeyError(f"criterion '{key}': unknown metric '{c.metric}' (missing for some "
                                "offers; set a default in the criterion if that is intended)")
             if c.worst is not None and c.best is not None:
-                self.anchors[key] = Anchor(c.worst, c.best, False, c.shape)
+                self.anchors[key] = Anchor(c.worst, c.best, False, c.shape, c.extrapolate)
+                if not c.extrapolate:
+                    lo, hi = sorted((c.worst, c.best))
+                    out = sorted(oid for oid, d in data.items()
+                                 if any(x < lo or x > hi
+                                        for x in d.numbers.get(c.metric, (c.default,) * 3)
+                                        if x is not None))
+                    if out:
+                        notes.append(
+                            f"criterion '{key}': {', '.join(out)} reach beyond the anchors "
+                            f"({_fmt(c.worst)} to {_fmt(c.best)}) in at least one scenario; scores "
+                            "are clamped there, so differences beyond an anchor do not count. "
+                            "Widen the anchors, or set extrapolate: true for a linear criterion.")
                 continue
             trios = [d.numbers.get(c.metric, (c.default,) * 3) for d in data.values()]
             lows = [min(x) for x in trios]
@@ -260,7 +273,7 @@ class Evaluator:
             x = m.get(c.metric, c.default)
             if x is None:
                 raise KeyError(f"criterion '{key}': metric '{c.metric}' missing")
-            return value_function(x, a.worst, a.best, a.shape)
+            return value_function(x, a.worst, a.best, a.shape, a.extrapolate)
         total = sum(c.sub.values())
         return sum(w / total * (m[f"rating.{key}.{sub}"] - 1.0) / 4.0 * 100.0
                    for sub, w in c.sub.items())
@@ -330,14 +343,18 @@ def burden(profile: Profile, weekly_time: float, low_value_hours: float,
     return b
 
 
-def value_function(x: float, worst: float, best: float, shape: float = 0.0) -> float:
-    """0 at `worst`, 100 at `best`, clamped; `shape` > 0 gives diminishing returns.
+def value_function(x: float, worst: float, best: float, shape: float = 0.0,
+                   extrapolate: bool = False) -> float:
+    """0 at `worst`, 100 at `best`, clamped; `shape` > 0 gives diminishing returns. With
+    `extrapolate` (linear only) the scale continues beyond the anchors.
 
     A degenerate scale (worst == best: every offer is identical on this metric) scores a
     neutral 50, so the criterion shifts all offers equally and cannot change the ranking."""
     if best == worst:
         return 50.0
     u = (x - worst) / (best - worst)
+    if extrapolate:
+        return 100.0 * u
     u = max(0.0, min(1.0, u))
     if abs(shape) > 1e-9:
         u = (1.0 - math.exp(-shape * u)) / (1.0 - math.exp(-shape))

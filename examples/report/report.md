@@ -160,6 +160,7 @@ How much of each offer rests on documents versus estimates and placeholders. Wei
 ## 7. Notes, assumptions and rules
 
 - criterion 'financial' uses a local scale (927,903 to 1,788,478 across these offers); its weight then means 'importance of this range'. Set worst/best anchors in the profile to make scores comparable across runs.
+- criterion 'workload': bigtech-shanghai, startup-hangzhou reach beyond the anchors (70.00 to 40.00) in at least one scenario; scores are clamped there, so differences beyond an anchor do not count. Widen the anchors, or set extrapolate: true for a linear criterion.
 - remote-overseas: stress test assumes no statutory severance (no local labour contract with social insurance)
 - shenzhen social insurance rules (2026-07-01 to 2027-06-30) are marked 'partial': Medical tier 1 (mandatory for local hukou; employer 6% + 0.5% maternity), medical base for calendar 2026. Unemployment 0.8%/0.2% confirmed only to 2024-12-31. Employer pension 16% is the national rate (a local 1% for local hukou not confirmed). Housing fund bounds from a non-official site. No common housing fund rate: set it in the offer.
 - social insurance (shenzhen): no published version is in force on 1 July of 2027-2029; reused the version effective 2026-07-01 to 2027-06-30

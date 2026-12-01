@@ -242,6 +242,12 @@ class Criterion(Strict):
     shape: float = Field(
         0.0, ge=-10, le=10, description="0 = linear value function; > 0 = diminishing returns."
     )
+    extrapolate: bool = Field(
+        False,
+        description="Linear criteria only: continue the scale beyond the anchors (scores below "
+        "0 or above 100) instead of clamping, so the anchors fix the exchange rate between "
+        "criteria without capping it.",
+    )
     sub: dict[str, float] = Field(default_factory=dict, description="Rating groups: sub-weights.")
 
     @model_validator(mode="after")
@@ -250,6 +256,8 @@ class Criterion(Strict):
             raise ValueError("give both worst and best anchors, or neither")
         if self.worst is not None and self.worst == self.best:
             raise ValueError("worst and best anchors must differ")
+        if self.extrapolate and (self.worst is None or abs(self.shape) > 1e-9):
+            raise ValueError("extrapolate needs fixed worst/best anchors and a linear shape")
         if any(w < 0 for w in self.sub.values()):
             raise ValueError("sub-criterion weights must be non-negative")
         return self
