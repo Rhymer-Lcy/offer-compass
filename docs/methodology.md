@@ -350,6 +350,11 @@ fitted utility function.
   exchange rate they encode does not drift with the horizon; without this, a longer horizon
   would silently give money more weight. Offers with steep raises or back-loaded
   vesting typically gain with longer horizons.
+- **Missing information.** An unrated sub-criterion is the range 1-5 around a neutral base,
+  so an offer about which little is known can outscore one whose weaknesses are documented. For
+  each eligible offer every unrated sub-criterion is set to 1 and then to 5, everything else
+  unchanged, and the report says whether the leader would still be first with its own unknowns
+  at worst and every other offer's at best. If not, the ranking depends on what is not known.
 - **Alternative weight sets.** `robustness.weight_sets` names other sets of swing points (for
   example an earlier calibration kept as a comparison group); the evaluation is repeated with
   each, everything else unchanged, and the report shows every offer's rank and score per set.

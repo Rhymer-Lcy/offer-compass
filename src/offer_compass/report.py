@@ -328,6 +328,22 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                  "The leader changes with the horizon: the decision depends on how long you "
                  "expect to stay.")
         L.append("")
+    mi = rb.get("missing_information")
+    if mi:
+        L.append("Missing information: each offer's unrated sub-criteria set to 1 (worst) and to "
+                 "5 (best), everything else unchanged:")
+        L.append("")
+        L += _table(["Offer", "Unrated sub-criteria", "Score", "Unknowns at worst",
+                     "Unknowns at best"],
+                    [[f"`{i}`", str(v["unrated"]), score(v["score"]), score(v["worst"]),
+                      score(v["best"])] for i, v in mi["by_offer"].items()])
+        L.append("")
+        L.append(f"`{mi['leader']}` stays first even with its unknowns at worst and every other "
+                 "offer's at best." if mi["robust"] else
+                 f"The lead of `{mi['leader']}` depends on missing information: with its unknowns "
+                 "at worst and another offer's at best, it would not be first. Rate the unknown "
+                 "sub-criteria before deciding.")
+        L.append("")
     ws = rb.get("weight_sets")
     if ws:
         names = list(ws["by_set"])

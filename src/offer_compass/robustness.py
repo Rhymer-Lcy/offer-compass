@@ -39,6 +39,8 @@ def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
         out["horizons"] = horizon_sensitivity(ev, evaluation)
     if ev.profile.robustness.weight_sets:
         out["weight_sets"] = weight_set_sensitivity(ev, evaluation)
+    if len(eligible) >= 2:
+        out["missing_information"] = missing_information(ev, evaluation, eligible)
     local = any(a.local for a in ev.anchors.values())
     if local and len(eligible) >= 2 and len(evaluation.results) >= 3:
         out["rank_reversal"] = rank_reversal(ev, evaluation)
@@ -110,6 +112,43 @@ def horizon_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:
                for h, r in rows.items()}
     return {"base": base_h, "by_horizon": dict(sorted(rows.items())), "leaders": leaders,
             "stable": len(set(leaders.values())) == 1}
+
+
+def missing_information(ev: Evaluator, evaluation: Evaluation,
+                        eligible: list[OfferResult]) -> dict:
+    """Does the ranking depend on what is not known? An unrated sub-criterion is scored as the
+    range 1-5 around a neutral base, so an unknown can look better than a known weakness. For
+    each eligible offer, every unrated sub-criterion is set to 1 (worst) and then to 5 (best),
+    everything else unchanged. The leader is robust to missing information only if its score
+    with its own unknowns at worst still beats every other offer's score with theirs at best."""
+    from .evaluate import evaluate
+    from .quantity import Q, Source
+
+    prof = ev.profile.model_copy(deep=True)
+    prof.robustness.samples = 0
+    prof.robustness.horizons = []
+    prof.robustness.weight_sets = {}
+    offers = [d.offer for d in evaluation.offers.values()]
+    rows: dict[str, dict] = {}
+    for r in eligible:
+        d = evaluation.offers[r.offer_id]
+        unrated = [(g, s) for g, c in ev.profile.criteria.items() if c.metric is None
+                   for s in c.sub if d.rating_sources[f"{g}.{s}"] == Source.UNKNOWN]
+        row = {"unrated": len(unrated), "score": r.point, "worst": r.point, "best": r.point}
+        for label, value in (("worst", 1.0), ("best", 5.0)):
+            if not unrated:
+                continue
+            o = d.offer.model_copy(deep=True)
+            for g, s in unrated:
+                o.ratings.setdefault(g, {})[s] = Q.exact(value, Source.ASSUMPTION)
+            alt = evaluate(prof, [o if x.id == o.id else x for x in offers], ev.rules,
+                           robustness=False)
+            row[label] = next(x.point for x in alt.results if x.offer_id == o.id)
+        rows[r.offer_id] = row
+    leader = eligible[0].offer_id
+    others = [v["best"] for k, v in rows.items() if k != leader]
+    return {"by_offer": rows, "leader": leader,
+            "robust": rows[leader]["worst"] > max(others)}
 
 
 def weight_set_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:

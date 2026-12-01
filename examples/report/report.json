@@ -4848,6 +4848,36 @@
       },
       "stable": true
     },
+    "missing_information": {
+      "by_offer": {
+        "remote-overseas": {
+          "unrated": 1,
+          "score": 55.40556,
+          "worst": 55.098543,
+          "best": 55.975735
+        },
+        "bank-shenzhen": {
+          "unrated": 0,
+          "score": 47.567246,
+          "worst": 47.567246,
+          "best": 47.567246
+        },
+        "bigtech-shanghai": {
+          "unrated": 0,
+          "score": 44.524031,
+          "worst": 44.524031,
+          "best": 44.524031
+        },
+        "startup-hangzhou": {
+          "unrated": 3,
+          "score": 39.339617,
+          "worst": 37.865932,
+          "best": 42.339617
+        }
+      },
+      "leader": "remote-overseas",
+      "robust": true
+    },
     "rank_reversal": {
       "local": [
         "financial"

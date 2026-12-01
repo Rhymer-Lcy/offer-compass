@@ -185,3 +185,19 @@ def test_one_picker_draws_each_shared_quantity_once():
     pick = Picker(rng=random.Random(1))
     assert pick(q) == pick(q)
     assert Picker(rng=random.Random(1))(q) == pick(q)
+
+
+def test_missing_information_check(rules):
+    # A known-weak offer against an unknown one: the unknown one leads only by default.
+    prof = make_profile(criteria={"financial": {"swing": 10},
+                                  "career": {"swing": 100, "sub": {"learning": 1,
+                                                                   "team_quality": 1}}})
+    known = make_offer(id="known", ratings={"career": {"learning": 2, "team_quality": 2}})
+    unknown = make_offer(id="unknown")
+    mi = evaluate(prof, [known, unknown], rules).robustness["missing_information"]
+    assert mi["leader"] == "unknown" and not mi["robust"]
+    assert mi["by_offer"]["unknown"]["unrated"] == 2
+    assert mi["by_offer"]["unknown"]["worst"] < mi["by_offer"]["known"]["score"]
+    assert mi["by_offer"]["known"]["worst"] == mi["by_offer"]["known"]["best"]
+    strong = make_offer(id="strong", ratings={"career": {"learning": 5, "team_quality": 5}})
+    assert evaluate(prof, [known, strong], rules).robustness["missing_information"]["robust"]

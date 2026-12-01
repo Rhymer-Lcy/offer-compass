@@ -155,6 +155,17 @@ Horizon sensitivity (base 3 years; local scales re-derived for each horizon, so 
 
 The leader is the same at every horizon.
 
+Missing information: each offer's unrated sub-criteria set to 1 (worst) and to 5 (best), everything else unchanged:
+
+| Offer | Unrated sub-criteria | Score | Unknowns at worst | Unknowns at best |
+|---|---|---|---|---|
+| `remote-overseas` | 1 | 55.4 | 55.1 | 56.0 |
+| `bank-shenzhen` | 0 | 47.6 | 47.6 | 47.6 |
+| `bigtech-shanghai` | 0 | 44.5 | 44.5 | 44.5 |
+| `startup-hangzhou` | 3 | 39.3 | 37.9 | 42.3 |
+
+`remote-overseas` stays first even with its unknowns at worst and every other offer's at best.
+
 Rank reversal check (local scales: financial): removing any single offer leaves the order of the others unchanged.
 
 Implied trade-off: under these weights and scales, one fewer hour per week is worth about 5,996 per year.
