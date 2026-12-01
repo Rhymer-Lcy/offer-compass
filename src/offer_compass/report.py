@@ -333,8 +333,20 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     return "\n".join(L)
 
 
+def _rounded(x: Any) -> Any:
+    """Round floats so the JSON is identical across Python versions (3.12 changed float
+    summation, which moves the last bits of some sums)."""
+    if isinstance(x, float):
+        return round(x, 6)
+    if isinstance(x, dict):
+        return {k: _rounded(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_rounded(v) for v in x]
+    return x
+
+
 def to_json(ev: Evaluation, meta: dict[str, Any]) -> dict[str, Any]:
-    return {
+    return _rounded({
         "tool": {"name": "offer-compass", "version": __version__},
         "inputs": meta.get("inputs", {}),
         "profile": {"name": ev.profile.name, "synthetic": ev.profile.synthetic,
@@ -355,4 +367,4 @@ def to_json(ev: Evaluation, meta: dict[str, Any]) -> dict[str, Any]:
         "projections": {i: d.projections["base"].as_dict() for i, d in ev.offers.items()},
         "robustness": ev.robustness,
         "notes": ev.notes + [n for d in ev.offers.values() for n in d.notes],
-    }
+    })
