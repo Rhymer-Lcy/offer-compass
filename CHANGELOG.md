@@ -2,6 +2,12 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.5.0 - 2026-12-01
+
+- Housing-fund value may be a range and may be overridden per offer
+  (`social_insurance.housing_fund_value`); guidance against double counting fund-paid housing.
+- Commit-message convention enforced by a `commit-msg` hook.
+
 ## 0.4.0 - 2026-12-01
 
 - Cities without a rule pack are estimated with national standard rates and flagged "to verify"

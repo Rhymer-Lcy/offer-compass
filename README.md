@@ -108,7 +108,7 @@ what would have to change for the ranking to change. Details, formulas and limit
 
 ## Status and limitations
 
-Version 0.4.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
+Version 0.5.0 (alpha). City social-insurance parameters for Beijing, Shanghai, Shenzhen, Guangzhou
 and Hangzhou are marked `partial`: several values (notably 2026 unemployment-insurance rates) could
 not be confirmed from official pages, and each report says which. Check a payslip before relying
 on contribution figures, and override per offer (`social_insurance.city_overrides`) or add your
