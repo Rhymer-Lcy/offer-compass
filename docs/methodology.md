@@ -87,6 +87,11 @@ test, and no city is required. With `income_type: service_fee` the pay is labour
 which enters annual comprehensive income at 80% and has no separate annual-bonus taxation. Self-paid
 flexible-employment social insurance belongs in living costs. Foreign tax credits are not modelled.
 
+**Cities without a rule pack.** A China offer in a city with no built-in or user rule pack
+is still evaluated: contributions are estimated with national standard rates on the full
+contractual wage, with no city floor or ceiling and no severance cap, and the report flags the
+estimate as "to verify". Correct it with `social_insurance.city_overrides` or a rules file.
+
 **Flat jurisdiction.** For other countries the offer supplies an effective income-tax rate, an
 employee contribution rate and an employer retirement contribution rate; amounts are converted to
 the base currency with the profile's exchange rates.
@@ -117,6 +122,10 @@ convex penalty: beyond the threshold, each hour of sustained overwork costs more
 parameters (1, none, 1) burden equals weekly time. `workload.effective_hours` reports the
 productive part separately.
 
+Hours worked at night local time (22:00-07:00), typically meetings that overlap with a
+distant time zone, are declared as `night_hours_per_week` (part of the weekly hours) and add
+`(night_hour_weight - 1) x night_hours` to the burden.
+
 Time-limited project sprints are kept apart from chronic overload, so a crunch is not penalised
 twice. `weekly_hours` describes a normal week; an offer may add `sprint_weeks_per_year` at
 `sprint_weekly_hours`. The burden is the week-weighted average of a normal-week burden (with
@@ -140,6 +149,12 @@ pay should buy back a deal-breaker. For a range `[lo, hi]`: **pass** if the whol
 the bound, **fail** if none of it does, **uncertain** otherwise, **unknown** if the metric is
 missing. Failing offers are excluded from the ranking (still shown); uncertain ones are flagged,
 or excluded when the constraint is `strict`.
+
+A constraint with `when: <metric>` applies only to offers where that metric is set and
+positive, and is reported as n/a elsewhere; this is how conditions that matter only for some
+offers (for example the lawful basis and cross-border tax treatment of an overseas remote
+contract) avoid flagging every other offer. The report shows uncertain and unknown results as
+"to verify": insufficient information is never turned into a pass or a fail.
 
 Red lines are constraints, never criteria, so a tolerant employment-risk coefficient cannot
 offset them. `contract.statutory_violations` counts terms that breach Chinese labour law as

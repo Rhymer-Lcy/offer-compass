@@ -33,6 +33,12 @@ The most important open item is national: the 1% phased unemployment-insurance r
 only to 2025-12-31, and no 2026 extension was found. The employee share is 0.2%-0.5% of the base,
 so the effect on take-home pay is small.
 
+## Cities without a rule pack
+
+An offer in any other city is not excluded. It is evaluated with the `_national_fallback`
+version (national standard rates on the full contractual wage, no floors, ceilings or severance
+cap) and its report carries a "to verify" note. Add the city (below) to remove the estimate.
+
 ## Adding or correcting a city
 
 Either override fields for one offer:
