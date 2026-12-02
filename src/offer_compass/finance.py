@@ -316,6 +316,15 @@ def project(
 
     eq = offer.equity
     eq_price = eq_strike = eq_real = 0.0
+    voluntary = stress and profile.stress.exit == "voluntary"
+    # Leaver terms: on an early exit only this share of the equity vested so far is kept.
+    retained = 1.0
+    if eq is not None and stress:
+        retained = (eq.retained_on_exit.voluntary if voluntary
+                    else eq.retained_on_exit.involuntary)
+        if retained < 1.0:
+            _add(notes, f"{offer.id}: stress test keeps {retained:.0%} of the vested equity "
+                 f"({'voluntary' if voluntary else 'involuntary'} exit)")
     if eq is not None:
         # price and strike are quoted in the equity currency: convert both at the same rate
         eq_unit = fx_rate(profile, eq.currency or offer.currency, calc_cur, rates)
@@ -493,7 +502,7 @@ def project(
         if eq is not None:
             frac = vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1) + months) \
                 - vested_fraction(eq.vesting_schedule, eq.cliff_months, 12 * (t - 1))
-            y.equity_vest_value = eq.units * frac * max(eq_price - eq_strike, 0.0)
+            y.equity_vest_value = eq.units * frac * retained * max(eq_price - eq_strike, 0.0)
             y.equity_tax = _equity_tax(offer, rules, profile, y, comp_taxable.get(t, 0.0),
                                        notes)
             y.equity_valued = (y.equity_vest_value - y.equity_tax) * eq_real
@@ -509,7 +518,9 @@ def project(
             y.living_costs += monthly_living * profile.stress.gap_months
             no_contract = (offer.social_insurance.base == "none"
                            or comp.income_type == "service_fee" or offer.city is None)
-            if profile.stress.severance == "statutory" and offer.jurisdiction == "cn" \
+            if voluntary:
+                pass  # a resignation earns no statutory severance
+            elif profile.stress.severance == "statutory" and offer.jurisdiction == "cn" \
                     and no_contract:
                 _add(notes, f"{offer.id}: stress test assumes no statutory severance (no local "
                      "labour contract with social insurance)")

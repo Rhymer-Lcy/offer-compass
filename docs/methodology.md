@@ -164,6 +164,13 @@ from income tax covers severance up to 3x the local *annual* average wage (36 av
 wages); within the tool's maximum stress tenure of 10 years N is at most 10, so statutory
 severance (at most 10 x 3 average monthly wages) stays inside it and is treated as untaxed.
 
+`stress.exit` says who ends the job. `involuntary` (the default) is the case above. `voluntary`
+is a resignation: no severance. Equity vested by the exit is kept only in the share that the
+offer's `equity.retained_on_exit` gives for that kind of exit, and it is taxed on that share.
+The rest counts as lost, because repurchase terms for it are rarely known; value any repurchase
+separately. The horizon projection assumes continued employment, so its vested equity is kept
+in full: the end of the horizon is not treated as an exit.
+
 ## 4. Workload burden
 
 Hours are not all equally costly. `workload.weekly_time` is actual hours + commute (two ways x

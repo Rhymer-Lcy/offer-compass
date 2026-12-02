@@ -37,6 +37,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | `flat_tax` | `income_tax_rate`, `employee_contribution_rate`, `restricted_contribution_rate`, `equity_tax_rate` | effective rates for non-CN offers |
 | `benefits` | `in_kind_monthly`, `in_kind_annual` (Q) | untaxed benefit value |
 | `equity` | `kind` (`rsu`, `option`, `restricted_stock`), `units`, `strike_price`, `price_per_unit` (Q), `currency` | |
+| | `retained_on_exit` | `{voluntary, involuntary}`: share of the vested equity kept on leaving (leaver terms; default 1). Used by the stress test; the part not kept counts as lost |
 | | `vesting_schedule` (fractions per year), `cliff_months`, `listed` | |
 | | `realization_factor` (Q) | overrides the profile default |
 | | `tax_treatment` | `auto`, `listed_separate`, `private_deferral`, `flat` (+ `flat_tax_rate`) |
@@ -59,7 +60,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | `workload_model` | `low_value_weight`, `overload_threshold`, `overload_multiplier`, `sprint_overload_multiplier`, `night_hour_weight` (see methodology section 4) |
 | `missing.rating_base` | base value of an unrated sub-criterion (range stays 1-5) |
 | `constraints` | list of `{metric, min, max, in, when, when_missing, label, strict, on_fail}`; `when` restricts a constraint to offers where that metric is set and positive (`when_missing: verify` makes an unset metric "to verify" instead of assumed not applicable); `on_fail: review` flags a violation for your decision instead of excluding the offer |
-| `stress` | `tenure_months`, `gap_months`, `severance` (`statutory` or `none`) |
+| `stress` | `tenure_months`, `gap_months`, `severance` (`statutory` or `none`), `exit` (`involuntary`, default, or `voluntary`: no severance and the voluntary equity retention) |
 | `robustness` | `horizons` (extra horizons for the sensitivity table), `samples`, `seed`, `weight_concentration`, `weight_sets: {name: {criterion: swing}}` (alternative swing points to compare with) |
 | `checks.hours_tradeoff_annual` | stated annual pay you would give up per weekly hour |
 

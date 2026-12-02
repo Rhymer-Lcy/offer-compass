@@ -154,6 +154,15 @@ class Benefits(NonNegative):
     in_kind_annual: Q | None = Field(None, description="Insurance, health checks, etc. per year.")
 
 
+class ExitRetention(Strict):
+    """Leaver terms: the share of the equity vested so far that you keep when you leave."""
+
+    voluntary: float = Field(1.0, ge=0, le=1, description="Share kept if you resign.")
+    involuntary: float = Field(
+        1.0, ge=0, le=1, description="Share kept if the employer ends the employment."
+    )
+
+
 class Equity(NonNegative):
     kind: Literal["rsu", "option", "restricted_stock"]
     units: float = Field(gt=0)
@@ -170,6 +179,12 @@ class Equity(NonNegative):
     )
     tax_treatment: Literal["auto", "listed_separate", "private_deferral", "flat"] = "auto"
     flat_tax_rate: float | None = Field(None, ge=0, lt=1)
+    retained_on_exit: ExitRetention = Field(
+        default_factory=ExitRetention,
+        description="Share of the vested equity kept on leaving, by who ends the employment "
+        "(good and bad leaver terms). Applied in the stress test; the part not kept is "
+        "treated as lost, because repurchase terms for it are not modelled.",
+    )
 
     @field_validator("vesting_schedule")
     @classmethod
@@ -449,6 +464,11 @@ class Stress(Strict):
     tenure_months: int = Field(12, ge=1, le=120)
     gap_months: int = Field(3, ge=0, le=36)
     severance: Literal["statutory", "none"] = "statutory"
+    exit: Literal["involuntary", "voluntary"] = Field(
+        "involuntary",
+        description="Who ends the job in the stress test: the employer (severance as set "
+        "above, involuntary equity retention) or you (no severance, voluntary retention).",
+    )
 
 
 class WorkloadModel(Strict):
