@@ -177,8 +177,10 @@ class Evaluator:
         m["workload.weekly_time"] = weekly
         m["workload.sprint_weekly_time"] = sprint
         m["workload.average_weekly_time"] = average
-        low_value = pick(w.low_value_hours_per_week, benefit=False)
-        night = pick(w.night_hours_per_week, benefit=False)
+        # Low-value and night hours are part of the week's hours: a draw above the hours drawn
+        # for the same scenario or sample is capped there, so ranges can overlap safely.
+        low_value = min(pick(w.low_value_hours_per_week, benefit=False), hours)
+        night = min(pick(w.night_hours_per_week, benefit=False), hours)
         m["workload.night_hours"] = night
         m["workload.burden"] = ((1.0 - share) * burden(p, weekly, low_value, night=night)
                                 + share * burden(p, sprint, low_value, chronic=False,

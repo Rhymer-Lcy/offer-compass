@@ -68,3 +68,19 @@ def test_night_hours_from_time_zone_overlap(rules):
     assert n["workload.night_hours"][1] == 6
     assert n["workload.burden"][1] == 45 + 2 * 2 + 1 * 6
     assert burden(make_profile(), 45, 0, night=6) == 45  # neutral weight: no extra cost
+
+
+def test_low_value_hours_never_exceed_the_hours_of_the_same_draw(rules):
+    # Review finding F21: overlapping ranges must not produce more low-value than total hours.
+    import random
+
+    from offer_compass.evaluate import Evaluator
+    from offer_compass.quantity import Picker
+
+    o = make_offer(workload={"weekly_hours": [20, 40, 60],
+                             "low_value_hours_per_week": [30, 35, 40]})
+    ev = Evaluator(make_profile(), [o], rules)
+    for pick in [Picker(s) for s in ("pessimistic", "base", "optimistic")] + [
+            Picker(rng=random.Random(k)) for k in range(50)]:
+        m, _, _ = ev.metrics(o, pick, with_stress=False)
+        assert m["workload.effective_hours"] >= 0

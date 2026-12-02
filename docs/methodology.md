@@ -177,7 +177,8 @@ Low-value hours (inefficient overtime, face-time, avoidable meetings) are the pa
 hours the offer file marks as such; productive R&D hours count once. The overload term is a
 convex penalty: beyond the threshold, each hour of sustained overwork costs more. With neutral
 parameters (1, none, 1) burden equals weekly time. `workload.effective_hours` reports the
-productive part separately.
+productive part separately. Low-value and night hours are part of the weekly hours: in each scenario
+and sample they are capped at the hours drawn for that scenario or sample.
 
 Hours worked at night local time (22:00-07:00), typically meetings that overlap with a
 distant time zone, are declared as `night_hours_per_week` (part of the weekly hours) and add
