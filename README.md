@@ -112,6 +112,7 @@ what would have to change for the ranking to change. Details, formulas and limit
 - [docs/inputs.md](docs/inputs.md): profile and offer fields, metrics usable in criteria and constraints
 - [docs/rules.md](docs/rules.md): rule packs, their sources and status, adding a city
 - [docs/privacy.md](docs/privacy.md): what stays private and how that is enforced
+- [docs/backlog.md](docs/backlog.md): deferred improvements, by priority
 - Questionnaire: [Chinese](src/offer_compass/data/questionnaire.zh.md), [English](src/offer_compass/data/questionnaire.en.md)
 
 ## Status and limitations
