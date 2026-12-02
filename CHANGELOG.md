@@ -2,6 +2,24 @@
 
 All notable changes are recorded here. The project follows semantic versioning.
 
+## 0.9.0 - 2026-12-01
+
+Remediation of a third independent review (F17-F21) and decision-oriented reporting.
+
+- Publication policy in the privacy check: tracked files must be regular UTF-8 text; symbolic
+  links, submodules, Git LFS pointers, binaries, UTF-16/32 and other encodings, archives and
+  compressed documents are refused; offer-shaped JSON is found in any text file (F17).
+- Readiness flags every placeholder input and every placeholder rating carrying at least 1% of
+  the weight; untagged inputs are an advisory (F18).
+- Conditional constraints distinguish an activation fact set to false ("not applicable") from
+  an absent one ("assumed not applicable", or "to verify" with `when_missing: verify`) (F19).
+- Exchange-rate direction measured per scenario (F20).
+- Low-value and night hours are capped at the weekly hours of the same draw (F21).
+- Monte Carlo reports first shares on the financial criterion alone beside the weighted ones.
+- Decision frontier: rating shifts, extra weekly hours and the no-bonus case that would make the
+  leader and the runner-up tie.
+- Prioritised maintenance backlog (`docs/backlog.md`).
+
 ## 0.8.0 - 2026-12-01
 
 Remediation of a second independent review (findings F11-F16), each reproduced first.

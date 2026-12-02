@@ -1,7 +1,7 @@
 {
   "tool": {
     "name": "offer-compass",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "inputs": {
     "profile.yaml": "196760492c36",
