@@ -370,6 +370,12 @@ def _dirichlet(rng: random.Random, weights: dict[str, float], kappa: float) -> d
     return {k: v / s for k, v in draws.items()} if s > 0 else dict(weights)
 
 
+def _beats(a: float, b: float) -> float:
+    if abs(a - b) <= 1e-9:
+        return 0.5
+    return 1.0 if a > b else 0.0
+
+
 def monte_carlo(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResult]) -> dict:
     cfg = ev.profile.robustness
     ids = [r.offer_id for r in eligible]
@@ -379,9 +385,16 @@ def monte_carlo(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResul
         m = {k: v[1] for k, v in evaluation.offers[oid].numbers.items()}
         base_vals[oid] = ev.criterion_values(m)
     out = {"samples": cfg.samples, "seed": cfg.seed, "modes": {}}
+    # Package variants of one employer: how often each is ahead of its original offer.
+    pairs = [(oid, ev.root[oid]) for oid in ids if ev.root.get(oid, oid) in ids
+             and ev.root[oid] != oid]
+    if pairs:
+        out["variants"] = {}
     for mode_i, mode in enumerate(("inputs", "weights", "both")):
         rng = random.Random(cfg.seed + mode_i)
         wins = dict.fromkeys(ids, 0.0)
+        ahead = {pair: 0.0 for pair in pairs}
+        ahead_fin = {pair: 0.0 for pair in pairs}
         money = dict.fromkeys(ids, 0.0)  # first on the financial criterion alone (inputs mode)
         for _ in range(cfg.samples):
             weights = ev.weights
@@ -403,12 +416,20 @@ def monte_carlo(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResul
             leaders = [oid for oid, s in scores.items() if s >= top - 1e-9]
             for oid in leaders:  # an exact tie is shared, whatever the order of the offers
                 wins[oid] += 1.0 / len(leaders)
+            for v, o in pairs:
+                ahead[(v, o)] += _beats(scores[v], scores[o])
+                ahead_fin[(v, o)] += _beats(fin[v], fin[o])
             if mode == "inputs" and "financial" in ev.weights:
                 best = max(fin.values())
                 tops = [oid for oid, v in fin.items() if v >= best - 1e-9]
                 for oid in tops:
                     money[oid] += 1.0 / len(tops)
         out["modes"][mode] = {oid: wins[oid] / cfg.samples for oid in ids}
+        for v, o in pairs:
+            row = out["variants"].setdefault(f"{v}|{o}", {"variant": v, "original": o})
+            row[mode] = ahead[(v, o)] / cfg.samples
+            if mode == "inputs":
+                row["financial_only"] = ahead_fin[(v, o)] / cfg.samples
         if mode == "inputs" and "financial" in ev.weights:
             out["financial_only"] = {oid: money[oid] / cfg.samples for oid in ids}
     return out

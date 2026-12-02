@@ -46,6 +46,7 @@ and `note`. Ratings are `Q` values within 1-5.
 | `contract` | `term_years`, `noncompete_months`, `noncompete_compensation_ratio` | `noncompete_months: 0` means none; leave it unset when unknown, so a constraint on it reports "to verify" |
 | `ratings` | `<group>: {<sub>: Q}` | 1-5 against the rubrics in `data/criteria.yaml` |
 | `facts` | `<key>: number, text or boolean` | referenced by constraints as `fact.<key>`; red-line conventions: `written_contract`, `wage_arrears`, `illegal_practices`; for overseas remote work `overseas_full_remote`, `remote_legal_basis`, `cross_border_tax_compliant` |
+| `variant_of` | offer id | this offer is an alternative package from the same employer as that offer: identical inputs and unrated sub-criteria share each Monte Carlo draw |
 
 ## Profile
 

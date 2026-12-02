@@ -286,6 +286,13 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
             L.append("First on the financial criterion alone, inputs sampled: "
                      + ", ".join(f"`{i}` {pct(v)}" for i, v in fo.items()) + ".")
             L.append("")
+        for row in rb["monte_carlo"].get("variants", {}).values():
+            L.append(f"Package variant `{row['variant']}` against `{row['original']}` (same "
+                     "employer; identical inputs and unrated sub-criteria share each draw): "
+                     f"ahead in {pct(row['inputs'])} of input samples, {pct(row['both'])} with "
+                     f"weights perturbed too, {pct(row['financial_only'])} on the financial "
+                     "criterion alone.")
+            L.append("")
     wb = rb.get("weight_breakeven")
     leader = next((r for r in ev.results if r.rank == 1), None)
     if wb and leader:

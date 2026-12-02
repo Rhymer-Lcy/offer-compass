@@ -281,6 +281,13 @@ class Offer(Strict):
     contract: Contract = Field(default_factory=Contract)
     ratings: dict[str, dict[str, Q | None]] = Field(default_factory=dict)
     facts: dict[str, float | str | bool] = Field(default_factory=dict)
+    variant_of: str | None = Field(
+        None,
+        description="Id of another offer from the same employer of which this is an "
+        "alternative package (for example less salary and more equity). Inputs entered "
+        "identically in both, and their unrated sub-criteria, then share one draw in the "
+        "Monte Carlo, so the packages are compared under the same employer-level uncertainty.",
+    )
     notes: str = ""
 
     @field_validator("id")

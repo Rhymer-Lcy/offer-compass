@@ -400,7 +400,10 @@ fitted utility function.
   stress projections of an offer use the same draw. Each offer's own inputs are sampled
   independently, each from a triangular distribution on its stated range. An exact tie in a
   sample is split equally between the tied offers, so the result does not depend on the order
-  of the offers. Within an offer, some inputs are correlated in reality (a company's
+  of the offers. Two packages from one employer are not independent: an offer marked
+  `variant_of` another shares each draw of every input entered identically in both (hours,
+  living costs, ratings) and of every sub-criterion neither has rated, and the report gives the
+  share of samples in which the variant is ahead of its original. Within an offer, some inputs are correlated in reality (a company's
   bonus pool, equity value and raise move together). Independence lets errors partly cancel, so
   the "inputs" share understates how often a risky offer loses; the pessimistic and optimistic
   scenarios are the opposite, fully correlated case, and the truth lies between the two. The

@@ -121,6 +121,8 @@ class Evaluator:
                         for k, c in profile.criteria.items()}
         self.anchors: dict[str, Anchor] = {}
         self._fx_directions: dict[tuple[str, str], dict[str, bool]] = {}
+        self.root = link_variants(offers)
+        self._unknowns: dict[tuple[str, str, str], Q] = {}
 
     def directions(self, offer: Offer, scenario: str = "base") -> dict[str, bool]:
         """Exchange-rate directions of an offer in a scenario, measured once (see
@@ -229,8 +231,15 @@ class Evaluator:
         return unknown_rating(self.profile.missing.rating_base)
 
     def rating(self, offer: Offer, group: str, sub: str) -> Q:
+        """The offer's rating, or one placeholder per employer and sub-criterion: package
+        variants of one employer then share the draw of a rating neither has entered."""
         q = offer.ratings.get(group, {}).get(sub)
-        return q if q is not None else self._unknown()
+        if q is not None:
+            return q
+        key = (self.root.get(offer.id, offer.id), group, sub)
+        if key not in self._unknowns:
+            self._unknowns[key] = self._unknown()
+        return self._unknowns[key]
 
     def gather(self, offer: Offer) -> OfferData:
         per: dict[str, dict[str, float]] = {}
@@ -417,6 +426,43 @@ class Evaluator:
         w = self.weights
         totals = tuple(sum(w[k] * per[k][i] for k in per) for i in range(4))
         return per, totals
+
+
+LINKED_SECTIONS = ("compensation", "social_insurance", "benefits", "equity", "workload",
+                   "living_costs")
+
+
+def link_variants(offers: list[Offer]) -> dict[str, str]:
+    """Offer id -> id of its employer's original offer (`variant_of`). A variant's inputs that
+    equal the original's at the same place are replaced by the original's objects, so a
+    sample draws them once for both packages. Values never change, only object identity."""
+    by_id = {o.id: o for o in offers}
+    root = {o.id: o.id for o in offers}
+    for o in offers:
+        if o.variant_of is None:
+            continue
+        base = by_id.get(o.variant_of)
+        if base is None or base is o:
+            raise ValueError(f"{o.id}: variant_of names no other offer in this evaluation "
+                             f"({o.variant_of!r})")
+        if base.variant_of is not None:
+            raise ValueError(f"{o.id}: variant_of must name the original offer, not the "
+                             f"variant {base.id!r}")
+        root[o.id] = base.id
+        for section in LINKED_SECTIONS:
+            mine, theirs = getattr(o, section), getattr(base, section)
+            if mine is None or theirs is None:
+                continue
+            for name in type(mine).model_fields:
+                q, r = getattr(mine, name), getattr(theirs, name)
+                if isinstance(q, Q) and isinstance(r, Q) and q == r and q is not r:
+                    setattr(mine, name, r)
+        for group, subs in o.ratings.items():
+            for sub, q in subs.items():
+                r = base.ratings.get(group, {}).get(sub)
+                if q is not None and r is not None and q == r:
+                    subs[sub] = r
+    return root
 
 
 def burden(profile: Profile, weekly_time: float, low_value_hours: float,
