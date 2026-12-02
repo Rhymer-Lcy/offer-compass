@@ -120,21 +120,25 @@ class Evaluator:
         self.lambdas = {k: profile.risk_attitude.for_domain(c.risk_domain or "general")
                         for k, c in profile.criteria.items()}
         self.anchors: dict[str, Anchor] = {}
-        self._fx_directions: dict[str, dict[str, bool]] = {}
+        self._fx_directions: dict[tuple[str, str], dict[str, bool]] = {}
 
-    def directions(self, offer: Offer) -> dict[str, bool]:
-        """Exchange-rate directions of an offer, measured once (see `fx_directions`)."""
-        if offer.id not in self._fx_directions:
+    def directions(self, offer: Offer, scenario: str = "base") -> dict[str, bool]:
+        """Exchange-rate directions of an offer in a scenario, measured once (see
+        `fx_directions`); samples use the base-case directions, which only matter for the
+        scenario ends."""
+        scenario = scenario if scenario in SCENARIOS else "base"
+        key = (offer.id, scenario)
+        if key not in self._fx_directions:
             rules = self.rules if offer.jurisdiction == "cn" else None
-            self._fx_directions[offer.id] = fx_directions(self.profile, offer, rules)
-        return self._fx_directions[offer.id]
+            self._fx_directions[key] = fx_directions(self.profile, offer, rules, scenario)
+        return self._fx_directions[key]
 
     # one scenario -> flat metric dict
     def metrics(self, offer: Offer, pick: Picker, extra_annual_cash: float = 0.0,
                 with_stress: bool = True) -> tuple[dict[str, float], Projection, Projection | None]:
         p = self.profile
         rules = self.rules if offer.jurisdiction == "cn" else None
-        rates = pick_rates(p, offer, pick, self.directions(offer))
+        rates = pick_rates(p, offer, pick, self.directions(offer, pick.scenario))
         proj = project(offer, p, rules, pick, extra_annual_cash=extra_annual_cash, rates=rates)
         m = proj.metrics()
         stress = None
@@ -279,7 +283,7 @@ class Evaluator:
             return m, proj, stress
         pick = Picker(scenario)
         unit = fx_rate(self.profile, offer.currency, "CNY",
-                       pick_rates(self.profile, offer, pick, self.directions(offer)))
+                       pick_rates(self.profile, offer, pick, self.directions(offer, scenario)))
         base0 = pick(comp.monthly_base) * unit
         raise_ = pick(comp.annual_raise, default=0.0)
         guaranteed = pick(comp.guaranteed_bonus) * unit

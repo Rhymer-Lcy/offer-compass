@@ -117,8 +117,10 @@ pooled funds and are not counted as personal assets.
 currency; amounts are converted to CNY with the profile's exchange rates before China rules apply
 (living costs may carry their own currency). Each rate is dated and sourced and may be a range.
 Within one scenario every conversion uses the same rate. The direction is measured for each
-offer: the base case is projected with the rate at the low and at the high end of its range, and
-the end with the lower present value of net economic value is the pessimistic one. This uses the
+offer and each scenario: the scenario (every other input at that scenario's end) is projected
+with the rate at the low and at the high end of its range, and the end with the lower (for the
+pessimistic scenario) or higher (optimistic) present value of net economic value is taken. This
+is a one-input-at-a-time choice, not a joint optimisation over all ranged inputs. This uses the
 after-tax exposure, including vesting, equity realization and the horizon: pay that is long a
 currency before tax can be short after tax when costs in that currency are large. The Monte Carlo samples each rate once per draw and uses that draw for
 every offer, because the exchange rate is the same for all of them. The report

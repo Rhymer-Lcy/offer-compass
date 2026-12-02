@@ -102,3 +102,19 @@ def test_direction_uses_after_tax_exposure(rules):
     lo, base, hi = Evaluator(p, [o], rules).gather(o).numbers["pv.net_value"]
     assert lo == pytest.approx(-12 * 1000 * 7.5)
     assert lo < base < hi
+
+
+def test_direction_is_measured_per_scenario(rules):
+    # Review finding F20: long USD in the base case (7,000 after tax against 6,500 rent), short at
+    # the pessimistic pay (5,600 against 6,500): the pessimistic scenario must use the high rate.
+    from offer_compass.evaluate import Evaluator
+
+    p = make_profile(fx={"USD": {"rate": [6.5, 7.0, 7.5]}})
+    o = make_offer(currency="USD", jurisdiction="flat", city=None,
+                   flat_tax={"income_tax_rate": 0.3},
+                   compensation={"monthly_base": [8000, 10000, 12000]},
+                   living_costs={"currency": "USD", "rent_monthly": 6500})
+    lo, base, hi = Evaluator(p, [o], rules).gather(o).numbers["pv.net_value"]
+    assert lo == pytest.approx(-(6500 - 5600) * 12 * 7.5)
+    assert base == pytest.approx((7000 - 6500) * 12 * 7.0)
+    assert hi == pytest.approx((8400 - 6500) * 12 * 7.5)

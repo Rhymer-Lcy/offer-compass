@@ -135,14 +135,18 @@ class FxError(ValueError):
 Rates = dict[str, float]
 
 
-def fx_directions(profile: Profile, offer: Offer, rules: RuleBook | None) -> dict[str, bool]:
+def fx_directions(profile: Profile, offer: Offer, rules: RuleBook | None,
+                  scenario: str = "base") -> dict[str, bool]:
     """For each currency with a rate range: True when a higher rate is better for this offer.
 
-    Measured, not estimated: the offer is projected in the base case with that rate at the low
-    and at the high end of its range (every other rate at its base value), and the present value
-    of net economic value is compared. This includes tax, contributions, vesting, the equity
-    realization factor and the horizon, so an offer that is long a currency before tax but short
-    after tax gets the right direction. Exact rates need no direction."""
+    Measured, not estimated: the offer is projected in `scenario` (every other input at that
+    scenario's end, every other rate at its base value) with that rate at the low and at the
+    high end of its range, and the present value of net economic value is compared. Measuring
+    per scenario matters when the exposure changes sign between scenarios (pay that covers
+    foreign costs in the base case but not at its pessimistic end). This includes tax,
+    contributions, vesting, the equity realization factor and the horizon, so an offer that is
+    long a currency before tax but short after tax gets the right direction. Exact rates need no
+    direction."""
     base = {cur: fx.rate.base for cur, fx in profile.fx.items()}
     out: dict[str, bool] = {}
     for cur, fx in profile.fx.items():
@@ -150,7 +154,7 @@ def fx_directions(profile: Profile, offer: Offer, rules: RuleBook | None) -> dic
         if q.low == q.high:
             out[cur] = True
             continue
-        values = [project(offer, profile, rules, Picker("base"), rates={**base, cur: r})
+        values = [project(offer, profile, rules, Picker(scenario), rates={**base, cur: r})
                   .pv("net_value") for r in (q.low, q.high)]
         out[cur] = values[1] >= values[0]
     return out
@@ -277,7 +281,9 @@ def project(
     # China rules are in CNY: a foreign-currency China offer is converted first.
     calc_cur = "CNY" if offer.jurisdiction == "cn" else offer.currency
     if rates is None:
-        rates = pick_rates(profile, offer, pick, fx_directions(profile, offer, rules))
+        scenarios = ("pessimistic", "base", "optimistic")
+        scenario = pick.scenario if pick.scenario in scenarios else "base"
+        rates = pick_rates(profile, offer, pick, fx_directions(profile, offer, rules, scenario))
     unit = fx_rate(profile, offer.currency, calc_cur, rates)
     to_base = fx_rate(profile, calc_cur, profile.base_currency, rates)
     v = profile.valuation
