@@ -278,8 +278,14 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                  "weight perturbation, not probabilities that an offer is truly best. Samples are "
                  "ranked on sampled values without the pessimism adjustment, so an offer with more "
                  "upside can win more samples than the leader by point score; a split like that "
-                 "means the choice turns on your risk attitude.")
+                 "means the choice turns on your risk attitude. The three shares in section 1 "
+                 "rank the full weighted score (unrated sub-criteria are sampled across 1-5 too).")
         L.append("")
+        fo = rb["monte_carlo"].get("financial_only")
+        if fo:
+            L.append("First on the financial criterion alone, inputs sampled: "
+                     + ", ".join(f"`{i}` {pct(v)}" for i, v in fo.items()) + ".")
+            L.append("")
     wb = rb.get("weight_breakeven")
     leader = next((r for r in ev.results if r.rank == 1), None)
     if wb and leader:

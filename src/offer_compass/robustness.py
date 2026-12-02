@@ -321,12 +321,14 @@ def monte_carlo(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResul
     for mode_i, mode in enumerate(("inputs", "weights", "both")):
         rng = random.Random(cfg.seed + mode_i)
         wins = dict.fromkeys(ids, 0.0)
+        money = dict.fromkeys(ids, 0.0)  # first on the financial criterion alone (inputs mode)
         for _ in range(cfg.samples):
             weights = ev.weights
             if mode in ("weights", "both"):
                 weights = _dirichlet(rng, ev.weights, cfg.weight_concentration)
             pick = Picker(rng=rng)  # one sample of the shared uncertainties for every offer
             scores = {}
+            fin = {}
             for oid in ids:
                 if mode == "weights":
                     vals = base_vals[oid]
@@ -335,9 +337,17 @@ def monte_carlo(ev: Evaluator, evaluation: Evaluation, eligible: list[OfferResul
                                          with_stress=need_stress)
                     vals = ev.criterion_values(m)
                 scores[oid] = ev.total(vals, weights)
+                fin[oid] = vals.get("financial", 0.0)
             top = max(scores.values())
             leaders = [oid for oid, s in scores.items() if s >= top - 1e-9]
             for oid in leaders:  # an exact tie is shared, whatever the order of the offers
                 wins[oid] += 1.0 / len(leaders)
+            if mode == "inputs" and "financial" in ev.weights:
+                best = max(fin.values())
+                tops = [oid for oid, v in fin.items() if v >= best - 1e-9]
+                for oid in tops:
+                    money[oid] += 1.0 / len(tops)
         out["modes"][mode] = {oid: wins[oid] / cfg.samples for oid in ids}
+        if mode == "inputs" and "financial" in ev.weights:
+            out["financial_only"] = {oid: money[oid] / cfg.samples for oid in ids}
     return out

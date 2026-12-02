@@ -4748,6 +4748,12 @@
           "bigtech-shanghai": 0.068,
           "startup-hangzhou": 0.001
         }
+      },
+      "financial_only": {
+        "remote-overseas": 0.0,
+        "bank-shenzhen": 0.0,
+        "bigtech-shanghai": 1.0,
+        "startup-hangzhou": 0.0
       }
     },
     "horizons": {

@@ -125,7 +125,9 @@ Ratings (1-5) and their provenance:
 
 ## 5. Robustness
 
-Monte Carlo: 1000 samples per mode, seed 20261201. Shares are stability under the stated ranges and weight perturbation, not probabilities that an offer is truly best. Samples are ranked on sampled values without the pessimism adjustment, so an offer with more upside can win more samples than the leader by point score; a split like that means the choice turns on your risk attitude.
+Monte Carlo: 1000 samples per mode, seed 20261201. Shares are stability under the stated ranges and weight perturbation, not probabilities that an offer is truly best. Samples are ranked on sampled values without the pessimism adjustment, so an offer with more upside can win more samples than the leader by point score; a split like that means the choice turns on your risk attitude. The three shares in section 1 rank the full weighted score (unrated sub-criteria are sampled across 1-5 too).
+
+First on the financial criterion alone, inputs sampled: `remote-overseas` 0%, `bank-shenzhen` 0%, `bigtech-shanghai` 100%, `startup-hangzhou` 0%.
 
 Weight break-even for the leader `remote-overseas` (other weights rescaled proportionally):
 

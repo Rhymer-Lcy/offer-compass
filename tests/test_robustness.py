@@ -201,3 +201,18 @@ def test_missing_information_check(rules):
     assert mi["by_offer"]["known"]["worst"] == mi["by_offer"]["known"]["best"]
     strong = make_offer(id="strong", ratings={"career": {"learning": 5, "team_quality": 5}})
     assert evaluate(prof, [known, strong], rules).robustness["missing_information"]["robust"]
+
+
+def test_monte_carlo_reports_the_financial_criterion_separately(rules):
+    # Money favours "rich"; the career ratings favour "poor" by far more weight.
+    prof = make_profile(criteria={"financial": {"swing": 10},
+                                  "career": {"swing": 100, "sub": {"learning": 1,
+                                                                   "team_quality": 1}}},
+                        robustness={"samples": 100, "seed": 1})
+    rich = make_offer(id="rich", compensation={"monthly_base": 40000},
+                      ratings={"career": {"learning": 1, "team_quality": 1}})
+    poor = make_offer(id="poor", compensation={"monthly_base": 20000},
+                      ratings={"career": {"learning": 5, "team_quality": 5}})
+    mc = evaluate(prof, [rich, poor], rules).robustness["monte_carlo"]
+    assert mc["financial_only"] == pytest.approx({"poor": 0.0, "rich": 1.0})
+    assert mc["modes"]["inputs"]["poor"] == pytest.approx(1.0)
