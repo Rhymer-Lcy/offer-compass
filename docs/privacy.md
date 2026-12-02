@@ -40,8 +40,18 @@ when:
 5. a YAML or JSON file holds an offer (`compensation`) or a profile (`criteria` with
    `valuation` or `risk_attitude`) anywhere in it - flow style, nested or in a list - without
    `synthetic: true` on that object or the file's root;
-6. a file is an archive or compressed document (zip and the office formats built on it, gzip,
-   7z, rar, xz, bzip2, PDF): its content cannot be scanned as text, so it is refused.
+6. a file falls outside the publication policy below.
+
+**Publication policy.** The scanner is a bounded check, not a general data-loss-prevention
+system, so it only accepts what it can read completely. Every tracked file, now and in history,
+must be a regular file containing UTF-8 text. Refused, because their content cannot be scanned
+as text or lives elsewhere: symbolic links, submodules, Git LFS pointers, archives and
+compressed documents (zip and the office formats built on it, gzip, 7z, rar, xz, bzip2, PDF),
+files containing NUL bytes (binaries, UTF-16 and UTF-32 text) and any other non-UTF-8 encoding.
+Offer- and profile-shaped data is searched for in every text file whose content is JSON,
+whatever its extension, and in `.yaml`, `.yml`, `.txt` and extensionless files parsed as YAML.
+The repository has no need for binary assets; if one is ever needed, the policy has to be
+changed deliberately rather than bypassed.
 
 Scanning the staged blob matters: a term that was staged and then removed from the file on disk
 without restaging would otherwise pass the pre-commit hook and still be committed.

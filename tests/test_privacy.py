@@ -190,3 +190,44 @@ def test_archives_are_refused(repo):
         z.writestr("note.txt", f"about {SECRET} " * 50)
     git(repo, "add", "bundle.zip")
     assert any("archive or compressed document" in p for p in problems(repo, history=False))
+
+
+@pytest.mark.parametrize("name,data,expect", [
+    # Review finding F17: other encodings and structured data in other file types.
+    ("notes.txt", f"about {SECRET}\n".encode("utf-16"), "binary or UTF-16/32 file"),
+    ("o.yaml", "compensation:\n  monthly_base: 50000\n".encode("utf-16"), "binary or UTF-16/32"),
+    ("dump.txt", b'{"compensation": {"monthly_base": 50000}}\n', "without 'synthetic: true'"),
+    ("latin.txt", "café\n".encode("latin-1"), "not UTF-8 text"),
+    ("data.bin", b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"0" * 64
+     + b"\nsize 12\n", "Git LFS pointer"),
+])
+def test_publication_policy_refuses_what_cannot_be_scanned(repo, name, data, expect):
+    (repo / name).write_bytes(data)
+    git(repo, "add", name)
+    assert any(expect in p for p in problems(repo, history=False))
+
+
+@pytest.mark.parametrize("mode,label", [("120000", "symbolic link"), ("160000", "submodule")])
+def test_symlinks_and_submodules_are_refused(repo, mode, label):
+    sha = subprocess.run(["git", "-C", str(repo), "hash-object", "-w", "--stdin"],
+                         input=b"private/offer.yaml", capture_output=True,
+                         check=True).stdout.decode().strip()
+    if mode == "160000":
+        sha = "1" * 40
+    git(repo, "update-index", "--add", "--cacheinfo", f"{mode},{sha},special")
+    assert f"{label} is tracked or staged: special" in problems(repo, history=False)
+    git(repo, "commit", "-q", "-m", "special")
+    git(repo, "rm", "-q", "--cached", "special")
+    git(repo, "commit", "-q", "-m", "remove")
+    assert f"{label} in history: special" in problems(repo, history=True)
+
+
+def test_utf16_file_removed_from_the_tree_is_still_found_in_history(repo):
+    (repo / "n.txt").write_bytes(f"{SECRET}\n".encode("utf-16"))
+    git(repo, "add", "n.txt")
+    git(repo, "commit", "-q", "-m", "add")
+    git(repo, "rm", "-q", "n.txt")
+    git(repo, "commit", "-q", "-m", "remove")
+    assert problems(repo, history=False) == []
+    assert any("binary or UTF-16/32 file" in p and "history blob n.txt" in p
+               for p in problems(repo, history=True))

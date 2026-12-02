@@ -22,6 +22,7 @@ Exit 0 when clean, 1 when something must be fixed, 2 on usage errors.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import re
@@ -90,16 +91,20 @@ def read_blobs(repo: Path, shas: list[str]) -> dict[str, bytes]:
     return out
 
 
-def index_entries(repo: Path) -> list[tuple[str, str]]:
-    """(path, blob sha) for every entry of the index, i.e. what the next commit contains."""
+REGULAR_MODES = {"100644", "100755"}
+SPECIAL_MODES = {"120000": "symbolic link", "160000": "submodule"}
+
+
+def index_entries(repo: Path, modes: bool = False) -> list:
+    """Every entry of the index, i.e. what the next commit contains: (path, sha), or
+    (mode, path, sha) with `modes`."""
     out = []
     for rec in git(repo, "ls-files", "-s", "-z").split("\0"):
         if not rec:
             continue
         meta, _, path = rec.partition("\t")
         mode, sha, _stage = meta.split()
-        if mode != "160000":  # skip submodules
-            out.append((path, sha))
+        out.append((mode, path, sha) if modes else (path, sha))
     return out
 
 
@@ -107,8 +112,9 @@ def tracked_paths(repo: Path) -> list[str]:
     return sorted({p for p, _ in index_entries(repo)})
 
 
-def history_entries(repo: Path) -> set[tuple[str, str]]:
-    """(path, blob sha) for every file in every commit reachable from any ref."""
+def history_entries(repo: Path, specials: set | None = None) -> set[tuple[str, str]]:
+    """(path, blob sha) for every regular file in every commit reachable from any ref; symbolic
+    links and submodules are collected into `specials` as (mode, path)."""
     pairs: set[tuple[str, str]] = set()
     for commit in git(repo, "rev-list", "--all").split():
         for rec in git(repo, "ls-tree", "-r", "-z", commit).split("\0"):
@@ -116,7 +122,10 @@ def history_entries(repo: Path) -> set[tuple[str, str]]:
                 continue
             meta, _, path = rec.partition("\t")
             mode, kind, sha = meta.split()
-            if kind == "blob":
+            if mode in SPECIAL_MODES:
+                if specials is not None:
+                    specials.add((mode, path))
+            elif kind == "blob":
                 pairs.add((path, sha))
     return pairs
 
@@ -158,28 +167,49 @@ def _shaped(node: Any) -> bool:
 
 
 def _structural(path: str, data: bytes) -> bool:
-    """True when a YAML or JSON file holds a real-looking offer or profile anywhere in it
-    (flow style, nested or in a list included). A synthetic root marks the whole file."""
-    if not path.lower().endswith((".yaml", ".yml", ".json")) or path in TEMPLATE_ALLOW \
-            or path.startswith("tests/fixtures/rules/"):
+    """True when a text file holds a real-looking offer or profile anywhere in it (flow style,
+    nested or in a list included). Any file whose content is JSON is parsed as JSON, whatever
+    its extension; .yaml, .yml, .txt and extensionless files are also parsed as YAML. A
+    synthetic root marks the whole file."""
+    if path in TEMPLATE_ALLOW or path.startswith("tests/fixtures/rules/"):
         return False
     text = data.decode("utf-8", "replace")
-    try:
-        if path.lower().endswith(".json"):
-            doc = json.loads(text)
-        elif yaml is not None:
-            doc = yaml.safe_load(text)
-        else:
-            raise ValueError("PyYAML not available")
-    except Exception:  # unparsable: fall back to the line patterns
+    ext = Path(path).suffix.lower()
+    docs = []
+    if text.lstrip().startswith(("{", "[")):
+        with contextlib.suppress(ValueError):
+            docs.append(json.loads(text))
+    if ext in (".yaml", ".yml", ".txt", "") and yaml is not None:
+        with contextlib.suppress(Exception):  # not YAML
+            docs.append(yaml.safe_load(text))
+    if not docs and ext in (".yaml", ".yml", ".json"):  # unparsable: fall back to line patterns
         return any(rx.search(text) for rx in SHAPE_KEYS) and not SYNTHETIC.search(text)
-    if isinstance(doc, dict) and doc.get("synthetic") is True:
-        return False
-    return _shaped(doc)
+    for doc in docs:
+        if isinstance(doc, dict) and doc.get("synthetic") is True:
+            continue
+        if _shaped(doc):
+            return True
+    return False
 
 
 def _opaque(data: bytes) -> bool:
     return data.startswith(OPAQUE_MAGIC)
+
+
+def _unpublishable(data: bytes) -> str | None:
+    """Publication policy: a tracked file must be UTF-8 text that this scanner can read. Returns
+    the reason a blob violates it (it is then refused, not half-scanned), or None."""
+    if data.startswith(b"version https://git-lfs"):
+        return "Git LFS pointer (the real content is stored elsewhere)"
+    if _opaque(data):
+        return "archive or compressed document"
+    if b"\0" in data:
+        return "binary or UTF-16/32 file"
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return "not UTF-8 text"
+    return None
 
 
 def _hits(terms: list[str], data: bytes) -> list[int]:
@@ -188,8 +218,9 @@ def _hits(terms: list[str], data: bytes) -> list[int]:
 
 
 def _content(problems: list[str], terms: list[str], path: str, where: str, data: bytes) -> None:
-    if _opaque(data):
-        problems.append(f"archive or compressed document cannot be scanned ({where})")
+    reason = _unpublishable(data)
+    if reason:
+        problems.append(f"{reason} cannot be scanned and is not publishable ({where})")
         return
     if _structural(path, data):
         problems.append(f"offer/profile data without 'synthetic: true' ({where})")
@@ -208,7 +239,12 @@ def _path(problems: list[str], terms: list[str], path: str, where: str) -> None:
 def check(repo: Path, denylist: Path, history: bool) -> list[str]:
     problems: list[str] = []
     terms = load_terms(denylist)
-    entries = index_entries(repo)
+    entries = []
+    for mode, path, sha in index_entries(repo, modes=True):
+        if mode in SPECIAL_MODES:
+            problems.append(f"{SPECIAL_MODES[mode]} is tracked or staged: {_show(path, terms)}")
+        else:
+            entries.append((path, sha))
     if not entries:
         problems.append("no tracked files found - is this the right repository?")
     staged = read_blobs(repo, [sha for _, sha in entries])
@@ -223,7 +259,10 @@ def check(repo: Path, denylist: Path, history: bool) -> list[str]:
             if disk != data:
                 _content(problems, terms, path, f"working copy of {shown}", disk)
     if history and git(repo, "rev-parse", "--verify", "-q", "HEAD").strip():
-        pairs = history_entries(repo)
+        specials: set[tuple[str, str]] = set()
+        pairs = history_entries(repo, specials)
+        for mode, path in sorted(specials):
+            problems.append(f"{SPECIAL_MODES[mode]} in history: {_show(path, terms)}")
         for path in sorted({p for p, _ in pairs}):
             _path(problems, terms, path, "in history")
         blobs = read_blobs(repo, [sha for _, sha in pairs])
@@ -236,8 +275,9 @@ def check(repo: Path, denylist: Path, history: bool) -> list[str]:
             if sha in seen:
                 continue
             seen.add(sha)
-            if _opaque(data):
-                problems.append(f"archive or compressed document cannot be scanned ({where})")
+            reason = _unpublishable(data)
+            if reason:
+                problems.append(f"{reason} cannot be scanned and is not publishable ({where})")
                 continue
             for i in _hits(terms, data):
                 problems.append(f"denylist term #{i} found in {where}")
