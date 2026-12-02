@@ -56,3 +56,23 @@ def test_variant_must_name_an_original_offer():
     d = make_offer(id="d", name="D", variant_of="zzz")
     with pytest.raises(ValueError, match="names no other offer"):
         link_variants([a, d])
+
+
+def test_frontier_and_missing_information_compare_other_employers(rules):
+    a, b = pair(variant=True)
+    c = make_offer(id="c", name="C", compensation={"monthly_base": 15000},
+                   workload={"weekly_hours": [40, 60]},
+                   ratings={"career": {"learning": 2, "team_quality": 2}})
+    prof = make_profile(criteria={
+        "financial": {"swing": 100, "worst": 100000, "best": 400000},
+        "workload": {"swing": 50, "worst": 70, "best": 40},
+        "career": {"swing": 50, "sub": {"learning": 1, "team_quality": 1}}})
+    ev = evaluate(prof, [a, b, c], rules)
+    assert [r.offer_id for r in ev.results][:2] == ["b", "a"]
+    fr = ev.robustness["frontier"]
+    assert fr["leader"] == "b" and fr["runner_up"] == "c"  # not its own variant `a`
+    mi = ev.robustness["missing_information"]
+    # b's unknowns at worst still beat c (fully rated); a's best (above b's worst) is no rival
+    rows = mi["by_offer"]
+    assert rows["c"]["best"] < rows["b"]["worst"] < rows["a"]["best"]
+    assert mi["robust"] is True

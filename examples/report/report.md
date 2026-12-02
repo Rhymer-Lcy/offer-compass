@@ -157,7 +157,7 @@ Horizon sensitivity (base 3 years; local scales re-derived for each horizon, so 
 
 The leader is the same at every horizon.
 
-Decision frontier: `remote-overseas` leads `bank-shenzhen` by 7.8 points. It would tie if:
+Decision frontier: `remote-overseas` leads `bank-shenzhen`, the best offer from another employer, by 7.8 points. It would tie if:
 
 - Career development: `bank-shenzhen` were rated 1.70 points higher on average than `remote-overseas` on every sub-criterion
 - Location and lifestyle: `bank-shenzhen` were rated 2.98 points higher on average than `remote-overseas` on every sub-criterion
@@ -176,7 +176,7 @@ Missing information: each offer's unrated sub-criteria set to 1 (worst) and to 5
 | `bigtech-shanghai` | 0 | 44.5 | 44.5 | 44.5 |
 | `startup-hangzhou` | 3 | 39.3 | 37.9 | 42.3 |
 
-`remote-overseas` stays first even with its unknowns at worst and every other offer's at best.
+`remote-overseas` stays first even with its unknowns at worst and those of every other employer's offers at best.
 
 Rank reversal check (local scales: financial): removing any single offer leaves the order of the others unchanged.
 

@@ -125,10 +125,16 @@ def decision_frontier(ev: Evaluator, evaluation: Evaluation,
     * hours: extra normal weekly hours at the leader's job (all scenarios) that would tie, by
       bisection up to 40 hours.
     * no variable bonus: the order when neither offer pays any variable bonus.
-    The cash the runner-up would need is the cash break-even above."""
+    The cash the runner-up would need is the cash break-even above. The runner-up is the best
+    offer from another employer: a package variant of the leader's own employer shares its
+    ratings and hours, so neither can separate the two (the Monte Carlo compares them)."""
     from .evaluate import evaluate
 
-    leader, runner = eligible[0], eligible[1]
+    leader = eligible[0]
+    root = ev.root.get(leader.offer_id, leader.offer_id)
+    runner = next((r for r in eligible[1:] if ev.root.get(r.offer_id, r.offer_id) != root), None)
+    if runner is None:
+        return {}
     gap = leader.point - runner.point
     ratings = {}
     for key, c in ev.profile.criteria.items():
@@ -207,7 +213,11 @@ def missing_information(ev: Evaluator, evaluation: Evaluation,
             row[label] = next(x.point for x in alt.results if x.offer_id == o.id)
         rows[r.offer_id] = row
     leader = eligible[0].offer_id
-    others = [v["best"] for k, v in rows.items() if k != leader]
+    # a package variant of the leader's employer shares its unknowns: it is not a rival here
+    root = ev.root.get(leader, leader)
+    others = [v["best"] for k, v in rows.items() if ev.root.get(k, k) != root]
+    if not others:
+        return {"by_offer": rows, "leader": leader, "robust": True}
     return {"by_offer": rows, "leader": leader,
             "robust": rows[leader]["worst"] > max(others)}
 

@@ -344,8 +344,8 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
     fr = rb.get("frontier")
     if fr:
         lead, run = fr["leader"], fr["runner_up"]
-        L.append(f"Decision frontier: `{lead}` leads `{run}` by {score(fr['gap'])} points. It "
-                 "would tie if:")
+        L.append(f"Decision frontier: `{lead}` leads `{run}`, the best offer from another "
+                 f"employer, by {score(fr['gap'])} points. It would tie if:")
         L.append("")
         for key, shift in sorted(fr["rating_shift"].items(), key=lambda kv: kv[1]):
             name = p.criteria[key].label or label(key)
@@ -370,11 +370,11 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                     [[f"`{i}`", str(v["unrated"]), score(v["score"]), score(v["worst"]),
                       score(v["best"])] for i, v in mi["by_offer"].items()])
         L.append("")
-        L.append(f"`{mi['leader']}` stays first even with its unknowns at worst and every other "
-                 "offer's at best." if mi["robust"] else
+        L.append(f"`{mi['leader']}` stays first even with its unknowns at worst and those of "
+                 "every other employer's offers at best." if mi["robust"] else
                  f"The lead of `{mi['leader']}` depends on missing information: with its unknowns "
-                 "at worst and another offer's at best, it would not be first. Rate the unknown "
-                 "sub-criteria before deciding.")
+                 "at worst and another employer's at best, it would not be first. Rate the "
+                 "unknown sub-criteria before deciding.")
         L.append("")
     ws = rb.get("weight_sets")
     if ws:

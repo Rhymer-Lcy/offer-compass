@@ -371,7 +371,10 @@ fitted utility function.
   is 25 value points; over 4 points is out of reach), the extra normal weekly hours at the
   leader's job that would make them tie (bisection, every scenario shifted), and the gap when
   neither pays a variable bonus. Together with the cash break-even this says which unknowns can
-  change the choice and by how much.
+  change the choice and by how much. The runner-up is the best offer from another employer:
+  a package variant (`variant_of`) shares the leader's ratings and hours, so only money
+  separates them, and the Monte Carlo line compares the two. The missing-information check
+  likewise compares the leader only with other employers' offers.
 - **Missing information.** An unrated sub-criterion is the range 1-5 around a neutral base,
   so an offer about which little is known can outscore one whose weaknesses are documented. For
   each eligible offer every unrated sub-criterion is set to 1 and then to 5, everything else
