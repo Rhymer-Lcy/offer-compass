@@ -161,9 +161,9 @@ Decision frontier: `remote-overseas` leads `bank-shenzhen`, the best offer from 
 
 - Career development: `bank-shenzhen` were rated 1.70 points higher on average than `remote-overseas` on every sub-criterion
 - Location and lifestyle: `bank-shenzhen` were rated 2.98 points higher on average than `remote-overseas` on every sub-criterion
-- Company health: `bank-shenzhen` were rated 3.40 points higher on average than `remote-overseas` on every sub-criterion
+- Company health: `bank-shenzhen` were rated 3.40 points higher on average than `remote-overseas` on every sub-criterion (out of reach: the 1-5 scale allows at most 3.25 from the current ratings)
 - Organisation and management: `bank-shenzhen` were rated 3.97 points higher on average than `remote-overseas` on every sub-criterion
-- Employment security and terms: `bank-shenzhen` were rated 4.77 points higher on average than `remote-overseas` on every sub-criterion (out of reach: over 4 points)
+- Employment security and terms: `bank-shenzhen` were rated 4.77 points higher on average than `remote-overseas` on every sub-criterion (out of reach: the 1-5 scale allows at most 2.80 from the current ratings)
 - workload: the job at `remote-overseas` took 12.6 more hours a normal week
 - with no variable bonus at either, `remote-overseas` still leads by 13.9 points
 

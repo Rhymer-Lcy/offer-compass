@@ -347,11 +347,14 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
         L.append(f"Decision frontier: `{lead}` leads `{run}`, the best offer from another "
                  f"employer, by {score(fr['gap'])} points. It would tie if:")
         L.append("")
+        reach = fr.get("rating_reach", {})
         for key, shift in sorted(fr["rating_shift"].items(), key=lambda kv: kv[1]):
             name = p.criteria[key].label or label(key)
+            r = reach.get(key)
             L.append(f"- {name}: `{run}` were rated {shift:.2f} points higher on average than "
-                     f"`{lead}` on every sub-criterion" + (" (out of reach: over 4 points)"
-                                                          if shift > 4 else ""))
+                     f"`{lead}` on every sub-criterion"
+                     + (f" (out of reach: the 1-5 scale allows at most {r:.2f} from the "
+                        "current ratings)" if r is not None and shift > r else ""))
         L.append("- workload: " + (f"the job at `{lead}` took {fr['extra_hours']:.1f} more hours a "
                                    "normal week" if fr["extra_hours"] is not None else
                                    "not even 40 more hours a week at `" + lead + "` would do it"))

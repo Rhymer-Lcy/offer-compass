@@ -4900,6 +4900,13 @@
         "security": 4.765695,
         "lifestyle": 2.978559
       },
+      "rating_reach": {
+        "career": 5.0,
+        "company": 3.25,
+        "organization": 4.0,
+        "security": 2.8,
+        "lifestyle": 5.2
+      },
       "extra_hours": 12.637711,
       "gap_without_bonus": 13.934393
     },

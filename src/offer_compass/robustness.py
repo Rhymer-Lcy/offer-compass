@@ -121,7 +121,9 @@ def decision_frontier(ev: Evaluator, evaluation: Evaluation,
 
     * ratings: for each rated criterion, the average rating shift (on every sub-criterion) the
       runner-up would need relative to the leader to tie: gap / (weight x 25), since one rating
-      point is 25 value points. Over 4 points is out of reach.
+      point is 25 value points. `rating_reach` is the largest such shift the 1-5 scale allows
+      from the current base ratings (runner-up to 5, leader to 1; unrated = 3), sub-weighted;
+      a required shift above it is out of reach.
     * hours: extra normal weekly hours at the leader's job (all scenarios) that would tie, by
       bisection up to 40 hours.
     * no variable bonus: the order when neither offer pays any variable bonus.
@@ -136,15 +138,25 @@ def decision_frontier(ev: Evaluator, evaluation: Evaluation,
     if runner is None:
         return {}
     gap = leader.point - runner.point
-    ratings = {}
+    offers = {oid: d.offer for oid, d in evaluation.offers.items()}
+
+    def base(oid: str, key: str, sub: str) -> float:
+        q = (offers[oid].ratings.get(key) or {}).get(sub)
+        return 3.0 if q is None else q.base
+
+    ratings, reach = {}, {}
     for key, c in ev.profile.criteria.items():
         if c.metric is None and ev.weights[key] > 0:
             ratings[key] = gap / (ev.weights[key] * 25.0)
+            total = sum(c.sub.values())
+            if total > 0:
+                reach[key] = sum(w * ((5.0 - base(runner.offer_id, key, s))
+                                      + (base(leader.offer_id, key, s) - 1.0))
+                                 for s, w in c.sub.items()) / total
     prof = ev.profile.model_copy(deep=True)
     prof.robustness.samples = 0
     prof.robustness.horizons = []
     prof.robustness.weight_sets = {}
-    offers = {oid: d.offer for oid, d in evaluation.offers.items()}
 
     def gap_with(changed: dict) -> float:
         alt = evaluate(prof, [changed.get(oid, o) for oid, o in offers.items()], ev.rules,
@@ -178,7 +190,8 @@ def decision_frontier(ev: Evaluator, evaluation: Evaluation,
 
     nb_gap = gap_with({oid: no_bonus(o) for oid, o in offers.items()})
     return {"leader": leader.offer_id, "runner_up": runner.offer_id, "gap": gap,
-            "rating_shift": ratings, "extra_hours": hours, "gap_without_bonus": nb_gap}
+            "rating_shift": ratings, "rating_reach": reach, "extra_hours": hours,
+            "gap_without_bonus": nb_gap}
 
 
 def missing_information(ev: Evaluator, evaluation: Evaluation,

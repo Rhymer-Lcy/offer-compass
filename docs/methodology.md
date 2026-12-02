@@ -368,7 +368,10 @@ fitted utility function.
   vesting typically gain with longer horizons.
 - **Decision frontier.** For the leader and the runner-up: the average rating shift on each
   rated criterion that would make them tie (gap divided by weight x 25, since one rating point
-  is 25 value points; over 4 points is out of reach), the extra normal weekly hours at the
+  is 25 value points). A shift is out of reach when it exceeds the largest one the 1-5 scale
+  allows from the current base ratings: the runner-up raised to 5 and the leader lowered to 1
+  on every sub-criterion, unrated counted as 3, sub-weighted. That bound depends on both
+  offers, so it is not a fixed 4 points. Then come the extra normal weekly hours at the
   leader's job that would make them tie (bisection, every scenario shifted), and the gap when
   neither pays a variable bonus. Together with the cash break-even this says which unknowns can
   change the choice and by how much. The runner-up is the best offer from another employer:

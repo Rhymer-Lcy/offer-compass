@@ -4,6 +4,7 @@ import pytest
 from conftest import make_offer, make_profile
 
 from offer_compass.evaluate import evaluate
+from offer_compass.report import to_markdown
 
 
 def offers():
@@ -240,3 +241,41 @@ def test_decision_frontier_values_reproduce_a_tie(rules):
     pts = {r.offer_id: r.point for r in evaluate(prof, [a2, b], rules, robustness=False).results}
     assert pts["a"] == pytest.approx(pts["b"], abs=1e-6)
     assert fr["gap_without_bonus"] == pytest.approx(fr["gap"])  # no bonuses in either offer
+
+
+def test_frontier_reach_depends_on_both_offers_not_a_fixed_four_points(rules):
+    prof = make_profile(criteria={"financial": {"swing": 100, "worst": 0, "best": 1000000},
+                                  "career": {"swing": 50, "sub": {"learning": 1,
+                                                                  "team_quality": 1}}})
+    a = make_offer(id="a", compensation={"monthly_base": 30000},
+                   ratings={"career": {"learning": 5, "team_quality": 5}})
+    b = make_offer(id="b", compensation={"monthly_base": 25000},
+                   ratings={"career": {"learning": 1, "team_quality": 1}})
+    ev = evaluate(prof, [a, b], rules)
+    fr = ev.robustness["frontier"]
+    shift, reach = fr["rating_shift"]["career"], fr["rating_reach"]["career"]
+    assert reach == pytest.approx(8.0)  # b up to 5 (+4), a down to 1 (-4)
+    assert 4.0 < shift < reach
+    # reachable: move both sides by the required relative shift and the two tie
+    down = shift - 4.0
+    a2 = make_offer(id="a", compensation={"monthly_base": 30000},
+                    ratings={"career": {"learning": 5 - down, "team_quality": 5 - down}})
+    b2 = make_offer(id="b", compensation={"monthly_base": 25000},
+                    ratings={"career": {"learning": 5, "team_quality": 5}})
+    pts = {r.offer_id: r.point for r in evaluate(prof, [a2, b2], rules, robustness=False).results}
+    assert pts["a"] == pytest.approx(pts["b"], abs=1e-6)
+    md = to_markdown(ev, {"inputs": {}})
+    assert "out of reach" not in md
+    # unreachable: equal neutral ratings leave a reach of 4, below a large money gap
+    c = make_offer(id="c", compensation={"monthly_base": 60000},
+                   ratings={"career": {"learning": 3, "team_quality": 3}})
+    d = make_offer(id="d", compensation={"monthly_base": 20000},
+                   ratings={"career": {"learning": 3, "team_quality": 3}})
+    prof2 = make_profile(criteria={"financial": {"swing": 100, "worst": 0, "best": 1000000},
+                                   "career": {"swing": 10, "sub": {"learning": 1,
+                                                                   "team_quality": 1}}})
+    ev2 = evaluate(prof2, [c, d], rules)
+    fr2 = ev2.robustness["frontier"]
+    assert fr2["rating_reach"]["career"] == pytest.approx(4.0)
+    assert fr2["rating_shift"]["career"] > 4.0
+    assert "out of reach: the 1-5 scale allows at most 4.00" in to_markdown(ev2, {"inputs": {}})
