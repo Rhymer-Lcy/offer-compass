@@ -156,7 +156,9 @@
           "1% of the total weight rests on unrated sub-criteria"
         ],
         "provisional": [],
-        "advisories": []
+        "advisories": [
+          "1 numeric input(s) carry no source tag"
+        ]
       }
     },
     {
@@ -265,6 +267,7 @@
         "gaps": [],
         "provisional": [],
         "advisories": [
+          "5 numeric input(s) carry no source tag",
           "city contribution rules not fully verified (see notes)"
         ]
       }
@@ -379,6 +382,7 @@
         ],
         "provisional": [],
         "advisories": [
+          "5 numeric input(s) carry no source tag",
           "city contribution rules not fully verified (see notes)"
         ]
       }
@@ -493,6 +497,7 @@
         ],
         "provisional": [],
         "advisories": [
+          "4 numeric input(s) carry no source tag",
           "city contribution rules not fully verified (see notes)"
         ]
       }

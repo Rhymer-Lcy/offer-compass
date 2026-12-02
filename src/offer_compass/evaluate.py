@@ -506,6 +506,32 @@ def contract_checks(offer: Offer, rules: RuleBook) -> list[tuple[str, str]]:
 
 
 PLACEHOLDER = (Source.UNKNOWN, Source.ASSUMPTION)
+MATERIAL_WEIGHT = 0.01  # a placeholder rating below this share of the weight is only an advisory
+OFFER_SECTIONS = ("compensation", "social_insurance", "benefits", "equity", "workload",
+                  "living_costs")
+FRIENDLY = {
+    "workload.weekly_hours": "weekly hours",
+    "workload.commute_minutes_one_way": "commute",
+    "workload.low_value_hours_per_week": "low-value hours",
+    "workload.night_hours_per_week": "night hours",
+    "living_costs.rent_monthly": "rent",
+    "living_costs.other_monthly": "other living costs",
+    "compensation.monthly_base": "base salary",
+    "compensation.performance_bonus_months": "variable bonus",
+    "compensation.performance_bonus_amount": "variable bonus",
+}
+
+
+def offer_inputs(o: Offer):
+    """Every quantity entered in an offer, as (section.field, Q)."""
+    for section in OFFER_SECTIONS:
+        model = getattr(o, section)
+        if model is None:
+            continue
+        for name in type(model).model_fields:
+            q = getattr(model, name)
+            if isinstance(q, Q):
+                yield f"{section}.{name}", q
 
 
 def readiness(profile: Profile, weights: dict[str, float], d: OfferData,
@@ -548,12 +574,23 @@ def readiness(profile: Profile, weights: dict[str, float], d: OfferData,
             missing.append(f"to verify: {c.label}")
         elif c.status == "review":
             missing.append(f"review: {c.label}")
-    for label, q in (("weekly hours", w.weekly_hours), ("rent", lc.rent_monthly),
-                     ("other living costs", lc.other_monthly),
-                     ("commute", w.commute_minutes_one_way),
-                     ("base salary", comp.monthly_base), ("variable bonus", bonus)):
-        if q is not None and q.source in PLACEHOLDER:
-            provisional.append(f"{label} ({q.source.value})")
+    untagged = 0
+    for path, q in offer_inputs(o):
+        if q.source in PLACEHOLDER:
+            provisional.append(f"{FRIENDLY.get(path, path)} ({q.source.value})")
+        elif q.source == Source.UNSPECIFIED and (q.base or q.high):
+            untagged += 1
+    for group, subs in o.ratings.items():
+        crit = profile.criteria.get(group)
+        for sub, q in subs.items():
+            if q is None or q.source not in PLACEHOLDER:
+                continue
+            share = (weights.get(group, 0.0) * crit.sub.get(sub, 0.0) / sum(crit.sub.values())
+                     if crit is not None and crit.sub else 0.0)
+            text = f"rating {group}.{sub} ({q.source.value}, {share:.0%} of the weight)"
+            (provisional if share >= MATERIAL_WEIGHT else advisories).append(text)
+    if untagged:
+        advisories.append(f"{untagged} numeric input(s) carry no source tag")
     if any("are marked '" in n for n in d.notes):
         advisories.append("city contribution rules not fully verified (see notes)")
     if comp.performance_bonus_certainty == "guaranteed" and bonus is not None \

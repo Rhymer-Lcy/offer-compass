@@ -226,10 +226,13 @@ is not a zero (write `0` for a cost known to be zero). Each offer gets three lis
   an office job, weight resting on unrated sub-criteria, a variable bonus of unknown certainty
   or, when it is not guaranteed, without stated payment conditions, a probation without a
   contract term, and every constraint that is "to verify" or "review";
-- *provisional*: material inputs that are still placeholders (source `assumption` or
-  `unknown`): weekly hours, rent, other living costs, commute, base salary, variable bonus;
+- *provisional*: any entered quantity that is still a placeholder (source `assumption` or
+  `unknown`) - pay, bonus, benefits, equity, hours of any kind, commute, living costs - and any
+  placeholder rating whose sub-criterion carries at least 1% of the total weight (below that it
+  is an advisory);
 - *advisories*: caveats that do not block on their own, such as city contribution rules not
-  fully verified, or a bonus classed as guaranteed that is not in writing.
+  fully verified, a bonus classed as guaranteed that is not in writing, or numeric inputs
+  without a source tag (tagging is recommended, not required).
 
 An offer is *decision-ready* only when nothing is missing or provisional; otherwise its result
 is a preliminary comparison of what is known, not a recommendation.

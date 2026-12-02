@@ -23,10 +23,10 @@ Decision readiness: an offer is decision-ready only when no material information
 
 | Offer | Readiness | Missing or unresolved | Provisional inputs | Advisories |
 |---|---|---|---|---|
-| `remote-overseas` | preliminary | 1% of the total weight rests on unrated sub-criteria | - | - |
-| `bank-shenzhen` | decision-ready | - | - | city contribution rules not fully verified (see notes) |
-| `bigtech-shanghai` | preliminary | variable bonus payment conditions not stated; to verify: Weekly time <= 72 h; review: Non-compete <= 6 months (provisional: weigh compensation and scope) | - | city contribution rules not fully verified (see notes) |
-| `startup-hangzhou` | preliminary | 4% of the total weight rests on unrated sub-criteria; variable bonus payment conditions not stated; to verify: Weekly time <= 72 h | - | city contribution rules not fully verified (see notes) |
+| `remote-overseas` | preliminary | 1% of the total weight rests on unrated sub-criteria | - | 1 numeric input(s) carry no source tag |
+| `bank-shenzhen` | decision-ready | - | - | 5 numeric input(s) carry no source tag; city contribution rules not fully verified (see notes) |
+| `bigtech-shanghai` | preliminary | variable bonus payment conditions not stated; to verify: Weekly time <= 72 h; review: Non-compete <= 6 months (provisional: weigh compensation and scope) | - | 5 numeric input(s) carry no source tag; city contribution rules not fully verified (see notes) |
+| `startup-hangzhou` | preliminary | 4% of the total weight rests on unrated sub-criteria; variable bonus payment conditions not stated; to verify: Weekly time <= 72 h | - | 4 numeric input(s) carry no source tag; city contribution rules not fully verified (see notes) |
 
 ## 2. Hard constraints
 

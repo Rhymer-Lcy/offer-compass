@@ -156,3 +156,31 @@ def test_placeholders_and_unstated_conditions_keep_an_offer_preliminary(rules):
     assert "variable bonus payment conditions not stated" in r.gaps
     assert "contract term not stated (it limits the lawful probation)" in r.gaps
     assert r.provisional == ["rent (assumption)"]
+
+
+def test_any_placeholder_input_or_material_rating_blocks_readiness(rules):
+    # Review finding F18: placeholders outside the previously enumerated fields.
+    prof = make_profile(criteria={"financial": {"swing": 100},
+                                  "career": {"swing": 50, "sub": {"learning": 1,
+                                                                  "team_quality": 1}}})
+    o = make_offer(living_costs={"rent_monthly": 0, "other_monthly": 0},
+                   workload={"weekly_hours": {"value": 45, "source": "stated"},
+                             "commute_minutes_one_way": 20,
+                             "low_value_hours_per_week": {"value": 10, "source": "assumption"}},
+                   ratings={"career": {"learning": {"value": 4, "source": "assumption"},
+                                       "team_quality": {"value": 3, "source": "stated"}}})
+    r = evaluate(prof, [o], rules, robustness=False).results[0]
+    assert not r.ready
+    assert r.provisional == ["low-value hours (assumption)",
+                             "rating career.learning (assumption, 12% of the weight)"]
+    tiny = make_profile(criteria={"financial": {"swing": 1000},
+                                  "career": {"swing": 5, "sub": {"learning": 1,
+                                                                 "team_quality": 1}}})
+    o2 = make_offer(living_costs={"rent_monthly": 0, "other_monthly": 0},
+                    workload={"weekly_hours": {"value": 45, "source": "stated"},
+                              "commute_minutes_one_way": 20},
+                    ratings={"career": {"learning": {"value": 4, "source": "assumption"},
+                                        "team_quality": {"value": 3, "source": "stated"}}})
+    r2 = evaluate(tiny, [o2], rules, robustness=False).results[0]
+    assert r2.ready  # an immaterial placeholder rating is only an advisory
+    assert any(a.startswith("rating career.learning (assumption") for a in r2.advisories)
