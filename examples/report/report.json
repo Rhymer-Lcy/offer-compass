@@ -4889,6 +4889,20 @@
       "leader": "remote-overseas",
       "robust": true
     },
+    "frontier": {
+      "leader": "remote-overseas",
+      "runner_up": "bank-shenzhen",
+      "gap": 7.838314,
+      "rating_shift": {
+        "career": 1.702034,
+        "company": 3.404068,
+        "organization": 3.971412,
+        "security": 4.765695,
+        "lifestyle": 2.978559
+      },
+      "extra_hours": 12.637711,
+      "gap_without_bonus": 13.934393
+    },
     "rank_reversal": {
       "local": [
         "financial"

@@ -157,6 +157,16 @@ Horizon sensitivity (base 3 years; local scales re-derived for each horizon, so 
 
 The leader is the same at every horizon.
 
+Decision frontier: `remote-overseas` leads `bank-shenzhen` by 7.8 points. It would tie if:
+
+- Career development: `bank-shenzhen` were rated 1.70 points higher on average than `remote-overseas` on every sub-criterion
+- Location and lifestyle: `bank-shenzhen` were rated 2.98 points higher on average than `remote-overseas` on every sub-criterion
+- Company health: `bank-shenzhen` were rated 3.40 points higher on average than `remote-overseas` on every sub-criterion
+- Organisation and management: `bank-shenzhen` were rated 3.97 points higher on average than `remote-overseas` on every sub-criterion
+- Employment security and terms: `bank-shenzhen` were rated 4.77 points higher on average than `remote-overseas` on every sub-criterion (out of reach: over 4 points)
+- workload: the job at `remote-overseas` took 12.6 more hours a normal week
+- with no variable bonus at either, `remote-overseas` still leads by 13.9 points
+
 Missing information: each offer's unrated sub-criteria set to 1 (worst) and to 5 (best), everything else unchanged:
 
 | Offer | Unrated sub-criteria | Score | Unknowns at worst | Unknowns at best |

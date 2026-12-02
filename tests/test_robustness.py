@@ -216,3 +216,27 @@ def test_monte_carlo_reports_the_financial_criterion_separately(rules):
     mc = evaluate(prof, [rich, poor], rules).robustness["monte_carlo"]
     assert mc["financial_only"] == pytest.approx({"poor": 0.0, "rich": 1.0})
     assert mc["modes"]["inputs"]["poor"] == pytest.approx(1.0)
+
+
+def test_decision_frontier_values_reproduce_a_tie(rules):
+    prof = make_profile(criteria={"financial": {"swing": 100, "worst": 0, "best": 1000000},
+                                  "workload": {"swing": 50, "worst": 70, "best": 40},
+                                  "career": {"swing": 50, "sub": {"learning": 1,
+                                                                  "team_quality": 1}}})
+    a = make_offer(id="a", compensation={"monthly_base": 26000},
+                   ratings={"career": {"learning": 3, "team_quality": 3}})
+    b = make_offer(id="b", compensation={"monthly_base": 25000},
+                   ratings={"career": {"learning": 3, "team_quality": 3}})
+    fr = evaluate(prof, [a, b], rules).robustness["frontier"]
+    assert (fr["leader"], fr["runner_up"]) == ("a", "b")
+    shift = fr["rating_shift"]["career"]
+    b2 = make_offer(id="b", compensation={"monthly_base": 25000},
+                    ratings={"career": {"learning": 3 + shift, "team_quality": 3 + shift}})
+    pts = {r.offer_id: r.point for r in evaluate(prof, [a, b2], rules, robustness=False).results}
+    assert pts["a"] == pytest.approx(pts["b"])
+    h = fr["extra_hours"]
+    a2 = make_offer(id="a", compensation={"monthly_base": 26000}, workload={"weekly_hours": 40 + h},
+                    ratings={"career": {"learning": 3, "team_quality": 3}})
+    pts = {r.offer_id: r.point for r in evaluate(prof, [a2, b], rules, robustness=False).results}
+    assert pts["a"] == pytest.approx(pts["b"], abs=1e-6)
+    assert fr["gap_without_bonus"] == pytest.approx(fr["gap"])  # no bonuses in either offer

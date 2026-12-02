@@ -359,6 +359,12 @@ fitted utility function.
   exchange rate they encode does not drift with the horizon; without this, a longer horizon
   would silently give money more weight. Offers with steep raises or back-loaded
   vesting typically gain with longer horizons.
+- **Decision frontier.** For the leader and the runner-up: the average rating shift on each
+  rated criterion that would make them tie (gap divided by weight x 25, since one rating point
+  is 25 value points; over 4 points is out of reach), the extra normal weekly hours at the
+  leader's job that would make them tie (bisection, every scenario shifted), and the gap when
+  neither pays a variable bonus. Together with the cash break-even this says which unknowns can
+  change the choice and by how much.
 - **Missing information.** An unrated sub-criterion is the range 1-5 around a neutral base,
   so an offer about which little is known can outscore one whose weaknesses are documented. For
   each eligible offer every unrated sub-criterion is set to 1 and then to 5, everything else

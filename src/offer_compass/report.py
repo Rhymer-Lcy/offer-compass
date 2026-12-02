@@ -334,6 +334,25 @@ def to_markdown(ev: Evaluation, meta: dict[str, Any]) -> str:
                  "The leader changes with the horizon: the decision depends on how long you "
                  "expect to stay.")
         L.append("")
+    fr = rb.get("frontier")
+    if fr:
+        lead, run = fr["leader"], fr["runner_up"]
+        L.append(f"Decision frontier: `{lead}` leads `{run}` by {score(fr['gap'])} points. It "
+                 "would tie if:")
+        L.append("")
+        for key, shift in sorted(fr["rating_shift"].items(), key=lambda kv: kv[1]):
+            name = p.criteria[key].label or label(key)
+            L.append(f"- {name}: `{run}` were rated {shift:.2f} points higher on average than "
+                     f"`{lead}` on every sub-criterion" + (" (out of reach: over 4 points)"
+                                                          if shift > 4 else ""))
+        L.append("- workload: " + (f"the job at `{lead}` took {fr['extra_hours']:.1f} more hours a "
+                                   "normal week" if fr["extra_hours"] is not None else
+                                   "not even 40 more hours a week at `" + lead + "` would do it"))
+        nb = fr["gap_without_bonus"]
+        L.append(f"- with no variable bonus at either, `{lead}` "
+                 + (f"still leads by {score(nb)} points" if nb > 0 else
+                    f"falls behind by {score(-nb)} points"))
+        L.append("")
     mi = rb.get("missing_information")
     if mi:
         L.append("Missing information: each offer's unrated sub-criteria set to 1 (worst) and to "

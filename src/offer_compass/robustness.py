@@ -41,6 +41,7 @@ def analyse(ev: Evaluator, evaluation: Evaluation) -> dict:
         out["weight_sets"] = weight_set_sensitivity(ev, evaluation)
     if len(eligible) >= 2:
         out["missing_information"] = missing_information(ev, evaluation, eligible)
+        out["frontier"] = decision_frontier(ev, evaluation, eligible)
     local = any(a.local for a in ev.anchors.values())
     if local and len(eligible) >= 2 and len(evaluation.results) >= 3:
         out["rank_reversal"] = rank_reversal(ev, evaluation)
@@ -112,6 +113,66 @@ def horizon_sensitivity(ev: Evaluator, evaluation: Evaluation) -> dict:
                for h, r in rows.items()}
     return {"base": base_h, "by_horizon": dict(sorted(rows.items())), "leaders": leaders,
             "stable": len(set(leaders.values())) == 1}
+
+
+def decision_frontier(ev: Evaluator, evaluation: Evaluation,
+                      eligible: list[OfferResult]) -> dict:
+    """What would change the order of the leader and the runner-up?
+
+    * ratings: for each rated criterion, the average rating shift (on every sub-criterion) the
+      runner-up would need relative to the leader to tie: gap / (weight x 25), since one rating
+      point is 25 value points. Over 4 points is out of reach.
+    * hours: extra normal weekly hours at the leader's job (all scenarios) that would tie, by
+      bisection up to 40 hours.
+    * no variable bonus: the order when neither offer pays any variable bonus.
+    The cash the runner-up would need is the cash break-even above."""
+    from .evaluate import evaluate
+
+    leader, runner = eligible[0], eligible[1]
+    gap = leader.point - runner.point
+    ratings = {}
+    for key, c in ev.profile.criteria.items():
+        if c.metric is None and ev.weights[key] > 0:
+            ratings[key] = gap / (ev.weights[key] * 25.0)
+    prof = ev.profile.model_copy(deep=True)
+    prof.robustness.samples = 0
+    prof.robustness.horizons = []
+    prof.robustness.weight_sets = {}
+    offers = {oid: d.offer for oid, d in evaluation.offers.items()}
+
+    def gap_with(changed: dict) -> float:
+        alt = evaluate(prof, [changed.get(oid, o) for oid, o in offers.items()], ev.rules,
+                       robustness=False)
+        pts = {r.offer_id: r.point for r in alt.results}
+        return pts[leader.offer_id] - pts[runner.offer_id]
+
+    def more_hours(h: float):
+        o = offers[leader.offer_id].model_copy(deep=True)
+        q = o.workload.weekly_hours
+        o.workload.weekly_hours = q.model_copy(update={"low": q.low + h, "base": q.base + h,
+                                                       "high": q.high + h})
+        return o
+
+    hours = None
+    if gap_with({leader.offer_id: more_hours(40.0)}) <= 0:
+        lo, hi = 0.0, 40.0
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            if gap_with({leader.offer_id: more_hours(mid)}) > 0:
+                lo = mid
+            else:
+                hi = mid
+        hours = hi
+
+    def no_bonus(o):
+        o = o.model_copy(deep=True)
+        o.compensation.performance_bonus_months = None
+        o.compensation.performance_bonus_amount = None
+        return o
+
+    nb_gap = gap_with({oid: no_bonus(o) for oid, o in offers.items()})
+    return {"leader": leader.offer_id, "runner_up": runner.offer_id, "gap": gap,
+            "rating_shift": ratings, "extra_hours": hours, "gap_without_bonus": nb_gap}
 
 
 def missing_information(ev: Evaluator, evaluation: Evaluation,
