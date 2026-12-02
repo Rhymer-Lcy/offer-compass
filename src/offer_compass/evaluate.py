@@ -616,8 +616,15 @@ def check_constraint(c: Constraint, d: OfferData) -> ConstraintResult:
 
 def _check(c: Constraint, d: OfferData) -> ConstraintResult:
     label = c.label or _describe(c)
-    if c.when is not None and d.numbers.get(c.when, (0.0, 0.0, 0.0))[1] <= 0:
-        return ConstraintResult(label, "n/a", f"{c.when} not set", False)
+    if c.when is not None:
+        if c.when not in d.numbers:
+            if c.when_missing == "verify":
+                return ConstraintResult(label, "unknown",
+                                        f"applicability unresolved: {c.when} not set", c.strict)
+            return ConstraintResult(label, "n/a", f"{c.when} not set: assumed not applicable",
+                                    False)
+        if d.numbers[c.when][1] <= 0:
+            return ConstraintResult(label, "n/a", f"{c.when} = 0: not applicable", False)
     if c.in_ is not None:
         val = d.texts.get(c.metric)
         if val is None:

@@ -38,7 +38,7 @@ pass = holds even in the pessimistic case; fail = violated even in the optimisti
 | Weekly time <= 72 h | pass (44.00 to 56.00) | pass (45.50 to 53.50) | to verify (range) (62.50 to 73.50) | to verify (range) (53.33 to 73.33) |
 | Non-compete <= 6 months (provisional: weigh compensation and scope) | pass (0.00) | pass (0.00) | review (violated, not excluding) (12.00) | pass (0.00) |
 | Acceptable city (none = remote) | pass (offer.city = none) | pass (offer.city = shenzhen) | pass (offer.city = shanghai) | pass (offer.city = hangzhou) |
-| Lawful remote work | pass (1.00) | n/a (fact.overseas_full_remote not set) | n/a (fact.overseas_full_remote not set) | n/a (fact.overseas_full_remote not set) |
+| Lawful remote work | pass (1.00) | n/a (fact.overseas_full_remote not set: assumed not applicable) | n/a (fact.overseas_full_remote not set: assumed not applicable) | n/a (fact.overseas_full_remote not set: assumed not applicable) |
 
 ## 3. Money (base scenario, CNY)
 

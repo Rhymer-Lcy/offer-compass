@@ -419,6 +419,12 @@ class Constraint(Strict):
         None, description="Apply only to offers where this metric is set and positive "
         "(e.g. fact.overseas_full_remote); elsewhere the constraint is not applicable."
     )
+    when_missing: Literal["not_applicable", "verify"] = Field(
+        "not_applicable",
+        description="When the `when` metric is not set at all: treat the constraint as not "
+        "applicable (reported as an assumption), or as 'to verify' because its applicability is "
+        "unresolved. A `when` metric set to 0 or false is confirmed not applicable either way.",
+    )
     label: str | None = None
     strict: bool = Field(
         False, description="If true, an offer that only might violate it is excluded too."

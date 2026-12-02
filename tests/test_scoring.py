@@ -192,3 +192,18 @@ def test_impossible_inputs_are_rejected(over, match):
 
 def test_a_pay_cut_is_allowed():
     assert make_offer(compensation={"monthly_base": 1000, "annual_raise": -0.1})
+
+
+def test_when_condition_distinguishes_unset_from_false(rules):
+    # Review finding F19: an absent activation fact is not the same as a confirmed "no".
+    def status(facts, when_missing="not_applicable"):
+        prof = make_profile(constraints=[{"metric": "fact.legal", "min": 1, "when": "fact.remote",
+                                          "when_missing": when_missing}])
+        r = evaluate(prof, [make_offer(facts=facts)], rules, robustness=False).results[0]
+        return r.constraints[0].status, r.constraints[0].detail
+
+    assert status({"remote": False}) == ("n/a", "fact.remote = 0: not applicable")
+    assert status({}) == ("n/a", "fact.remote not set: assumed not applicable")
+    assert status({}, "verify") == ("unknown", "applicability unresolved: fact.remote not set")
+    assert status({"remote": False}, "verify")[0] == "n/a"
+    assert status({"remote": True})[0] == "unknown"  # applies, and fact.legal is missing

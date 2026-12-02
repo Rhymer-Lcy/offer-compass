@@ -258,7 +258,7 @@
         {
           "label": "Lawful remote work",
           "status": "n/a",
-          "detail": "fact.overseas_full_remote not set",
+          "detail": "fact.overseas_full_remote not set: assumed not applicable",
           "excludes": false
         }
       ],
@@ -369,7 +369,7 @@
         {
           "label": "Lawful remote work",
           "status": "n/a",
-          "detail": "fact.overseas_full_remote not set",
+          "detail": "fact.overseas_full_remote not set: assumed not applicable",
           "excludes": false
         }
       ],
@@ -484,7 +484,7 @@
         {
           "label": "Lawful remote work",
           "status": "n/a",
-          "detail": "fact.overseas_full_remote not set",
+          "detail": "fact.overseas_full_remote not set: assumed not applicable",
           "excludes": false
         }
       ],

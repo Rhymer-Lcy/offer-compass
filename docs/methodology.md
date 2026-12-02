@@ -249,7 +249,10 @@ because whether it is acceptable depends on terms the screen cannot see (a non-c
 matters together with its compensation, scope and enforceability).
 
 A constraint with `when: <metric>` applies only to offers where that metric is set and
-positive, and is reported as n/a elsewhere; this is how conditions that matter only for some
+positive, and is reported as n/a elsewhere ("= 0: not applicable" when the metric is set to 0
+or false, "not set: assumed not applicable" when it is absent; with `when_missing: verify` an
+absent metric makes the constraint "to verify" instead, for conditions whose applicability must
+be confirmed); this is how conditions that matter only for some
 offers (for example the lawful basis and cross-border tax treatment of an overseas remote
 contract) avoid flagging every other offer. The report shows uncertain and unknown results as
 "to verify": insufficient information is never turned into a pass or a fail.
